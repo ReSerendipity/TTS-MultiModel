@@ -1065,6 +1065,21 @@ def _dispatch_result(fn, args, *, command: str = ""):
         return Result.failure(f"内部错误: {type(exc).__name__}: {exc}", "BUSINESS_ERROR", command=command)
 
 
+def _emit_legacy_json_result(fn, args, *, command: str) -> int:
+    from integrated_app.cli_output import Result, emit
+
+    try:
+        result = _dispatch_result(fn, args, command=command)
+    except SystemExit as exc:
+        code = exc.code if isinstance(exc.code, int) else 1
+        error_code = "USAGE_ERROR" if code == 2 else "BUSINESS_ERROR"
+        message = str(exc.code) if isinstance(exc.code, str) else f"{command} failed with exit code {code}"
+        result = Result.failure(message, error_code, command=command)
+    if not isinstance(result, Result):
+        result = Result.success(data=result or {}, command=command)
+    return emit(result, as_json=True)
+
+
 def _build_parser():
     """构建并返回完整的 argparse 参数解析器。
 
@@ -1765,6 +1780,13 @@ def main():
             from integrated_app.cli_service import run_design
 
             return emit(_dispatch_result(lambda a: run_design(a, parser), args, command="design"), as_json=as_json)
+        if as_json:
+
+            def run_legacy_design(a):
+                cmd_design(a, parser)
+                return {"audio_path": a.output}
+
+            return _emit_legacy_json_result(run_legacy_design, args, command="design")
         return cmd_design(args, parser)
 
     if args.command == "clone":
