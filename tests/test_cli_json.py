@@ -140,6 +140,53 @@ class TestJsonModeIsolation:
         assert out.getvalue().strip().count("\n") == 0
 
 
+class TestLegacyJsonMain:
+    def test_design_json_emits_success(self, monkeypatch, capsys):
+        from integrated_app import cli
+
+        monkeypatch.setattr(
+            sys,
+            "argv",
+            ["tts-multimodel", "design", "--text", "hi", "--output", "out.wav", "--json", "--no-remote"],
+        )
+        monkeypatch.setattr(cli, "validate_ranges", lambda *_: None)
+        monkeypatch.setattr(cli, "cmd_design", lambda *_: None)
+
+        code = cli.main()
+        captured = capsys.readouterr()
+        payload = json.loads(captured.out)
+
+        assert code == EXIT_OK
+        assert payload["ok"] is True
+        assert payload["command"] == "design"
+        assert payload["data"]["audio_path"] == "out.wav"
+        assert captured.out.count("\n") == 1
+
+    def test_design_json_emits_failure(self, monkeypatch, capsys):
+        from integrated_app import cli
+
+        def fail(*_):
+            raise SystemExit(1)
+
+        monkeypatch.setattr(
+            sys,
+            "argv",
+            ["tts-multimodel", "design", "--text", "hi", "--output", "out.wav", "--json", "--no-remote"],
+        )
+        monkeypatch.setattr(cli, "validate_ranges", lambda *_: None)
+        monkeypatch.setattr(cli, "cmd_design", fail)
+
+        code = cli.main()
+        captured = capsys.readouterr()
+        payload = json.loads(captured.out)
+
+        assert code == EXIT_BUSINESS_ERROR
+        assert payload["ok"] is False
+        assert payload["command"] == "design"
+        assert payload["error_code"] == "BUSINESS_ERROR"
+        assert captured.out.count("\n") == 1
+
+
 class TestEngineResolution:
     def test_default_engine(self):
         assert _resolve_engine(_FakeArgs(engine=None)) == "voxcpm2"

@@ -132,7 +132,7 @@ tts-multimodel batch --input texts.txt --output-dir ./outs --reference-audio ref
 
 CLI 目前覆盖 VoxCPM2 的 design / clone / batch 三种模式；IndexTTS 合成、极致克隆、剧本工坊、音色库、语音转换与音频编辑、LoRA 训练等请使用 Web UI 或 HTTP API（含 OpenAI 兼容的 `POST /v1/audio/speech`）。
 
-**给 AI Agent / 脚本用（结构化输出）**：任意命令加 `--json` 可输出单行 JSON 到 stdout（日志走 stderr，可直接 `json.loads`），并带语义化退出码（0 成功 / 1 业务失败 / 2 参数错误 / 3 环境未就绪）：
+**给 AI Agent / 脚本用（结构化输出）**：`generate` 等统一输出层命令，以及顶层 `design`（含 legacy 直调），加 `--json` 可输出单行 JSON 到 stdout（日志走 stderr，可直接 `json.loads`），并带语义化退出码（0 成功 / 1 业务失败 / 2 参数错误 / 3 环境未就绪）：
 
 ```bash
 # 统一服务层入口：--engine 真正生效（voxcpm2 / indextts2）
