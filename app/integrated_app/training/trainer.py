@@ -163,6 +163,7 @@ class LoRATrainer:
         self._tracker: Any = None
         self._optimizer: Any = None
         self._scheduler: Any = None
+        self._training_state: Any = None
 
         # 训练状态
         self.global_step: int = 0
@@ -262,11 +263,13 @@ class LoRATrainer:
 
     def _setup_state_and_tracker(self) -> None:
         """初始化状态管理器和进度追踪器。"""
-        from .state import StateManager
+        from .state import StateManager, TrainingState
         from .tracker import TrainingTracker
 
         logger.info("[LoRATrainer] 初始化状态管理器和进度追踪器...")
         self._state_manager = StateManager(output_dir=self.output_dir)
+        if self._training_state is None:
+            self._training_state = TrainingState(total_epochs=self.config.epochs)
         self._tracker = TrainingTracker(
             output_dir=self.output_dir,
             total_epochs=self.config.epochs,
@@ -381,14 +384,14 @@ class LoRATrainer:
             True 表示应触发早停。
         """
         patience = self.config.early_stopping_patience
-        if patience <= 0:
-            return False
-
         min_delta = self.config.early_stopping_min_delta
 
         if self.best_eval_loss is None or eval_loss < self.best_eval_loss - min_delta:
             self.best_eval_loss = eval_loss
             self.early_stop_counter = 0
+            return False
+
+        if patience <= 0:
             return False
 
         self.early_stop_counter += 1
@@ -397,6 +400,42 @@ class LoRATrainer:
             return True
 
         return False
+
+    @staticmethod
+    def _collect_lora_state_dict(model: Any) -> dict[str, Any]:
+        """只收集参数名含 lora 的可训练参数；为空时明确失败。"""
+        lora_state_dict = {
+            name: param.detach().cpu()
+            for name, param in model.named_parameters()
+            if "lora" in name.lower() and param.requires_grad
+        }
+        if not lora_state_dict:
+            raise RuntimeError("未找到可训练的 LoRA 参数，拒绝保存空 checkpoint")
+        return lora_state_dict
+
+    def _save_checkpoint(self, model: Any) -> None:
+        """在 epoch 边界保存可完整恢复的 checkpoint。"""
+        if self._state_manager is None or self._training_state is None:
+            raise RuntimeError("checkpoint 状态管理器尚未初始化")
+
+        # 先收集并校验权重，避免 StateManager 静默跳过空权重。
+        lora_state_dict = self._collect_lora_state_dict(model)
+        state = self._training_state
+        state.current_epoch = self.current_epoch
+        state.current_step = 0
+        state.total_epochs = self.config.epochs
+        state.global_step = self.global_step
+        state.best_eval_loss = float("inf") if self.best_eval_loss is None else self.best_eval_loss
+        state.early_stop_counter = self.early_stop_counter
+        state.train_loss_history = list(self.train_loss_history)
+        state.eval_loss_history = list(self.eval_loss_history)
+
+        self._state_manager.save(
+            state=state,
+            model_state_dict_fn=lambda: lora_state_dict,
+            optimizer_state_dict=self._optimizer.state_dict(),
+            scheduler_state_dict=self._scheduler.state_dict(),
+        )
 
     def _export_final_lora(self, model: Any) -> str:
         """导出最终 LoRA 权重（.safetensors + 元数据 JSON）。
@@ -416,11 +455,8 @@ class LoRATrainer:
         safetensors_path = self.output_dir / f"{lora_name}.safetensors"
         metadata_path = self.output_dir / f"{lora_name}.json"
 
-        # 收集 LoRA 状态字典
-        lora_state_dict = {}
-        for name, param in model.named_parameters():
-            if "lora" in name.lower() and param.requires_grad:
-                lora_state_dict[name] = param.detach().cpu()
+        # 收集 LoRA 状态字典（为空时明确失败，避免导出空权重）
+        lora_state_dict = self._collect_lora_state_dict(model)
 
         # 尝试使用 safetensors 保存
         try:
@@ -483,22 +519,68 @@ class LoRATrainer:
             self._setup_optimizer(model)
             self._setup_state_and_tracker()
 
-            # 2. 断点续训
+            # 2. 断点续训：先校验并读取状态，prepare 后再恢复运行时对象。
+            resume_state = None
             if resume_from:
                 logger.info("[LoRATrainer] 从 checkpoint 恢复: %s", resume_from)
-                # TODO: 实现 checkpoint 恢复逻辑（state_manager.load）
+                resume_path = Path(resume_from)
+                if resume_path.is_file() and resume_path.name == self._state_manager.STATE_FILE:
+                    resume_path = resume_path.parent
+                resume_state = self._state_manager.load(resume_path, require_full=True)
+                completed_epochs = int(resume_state.current_epoch)
+                if completed_epochs < 0 or completed_epochs > self.config.epochs:
+                    raise ValueError(
+                        f"checkpoint 已完成 epoch 数 {completed_epochs} 超出配置范围 "
+                        f"0..{self.config.epochs}: {resume_path}"
+                    )
+                if int(resume_state.global_step) < 0 or int(resume_state.early_stop_counter) < 0:
+                    raise ValueError(f"checkpoint 包含负步数或负早停计数: {resume_path}")
 
             # 3. 准备模型和优化器（加速器 prepare）
             model, self._optimizer, self._train_loader, self._scheduler = self._accelerator.prepare(
                 model, self._optimizer, self._train_loader, self._scheduler
             )
 
-            # 4. 训练主循环
+            if resume_state is not None:
+                weights = self._state_manager.load_weights(resume_state)
+                if not weights:
+                    raise RuntimeError(f"checkpoint 缺少可用的 LoRA 权重: {resume_state.last_checkpoint_path}")
+
+                model_state = model.state_dict()
+                unexpected_keys = [name for name in weights if name not in model_state]
+                expected_lora_keys = {
+                    name for name, param in model.named_parameters() if "lora" in name.lower() and param.requires_grad
+                }
+                missing_lora_keys = sorted(expected_lora_keys - set(weights))
+                if unexpected_keys:
+                    raise RuntimeError(f"checkpoint LoRA 权重与当前模型不匹配，存在未知参数: {unexpected_keys[:5]}")
+                if missing_lora_keys:
+                    raise RuntimeError(f"checkpoint LoRA 权重不完整，缺少当前模型参数: {missing_lora_keys[:5]}")
+
+                incompatible = model.load_state_dict(weights, strict=False)
+                if incompatible.unexpected_keys:
+                    raise RuntimeError(f"加载 checkpoint LoRA 权重失败: {incompatible.unexpected_keys[:5]}")
+                self._state_manager.load_optimizer(resume_state, self._optimizer)
+                self._state_manager.load_scheduler(resume_state, self._scheduler)
+
+                self.current_epoch = int(resume_state.current_epoch)
+                self.global_step = int(resume_state.global_step)
+                self.train_loss_history = list(resume_state.train_loss_history)
+                self.eval_loss_history = list(resume_state.eval_loss_history)
+                self.best_eval_loss = float(resume_state.best_eval_loss)
+                self.early_stop_counter = int(resume_state.early_stop_counter)
+                self._training_state = resume_state
+                logger.info(
+                    "[LoRATrainer] checkpoint 恢复完成: 已完成 epoch=%d, global_step=%d",
+                    self.current_epoch,
+                    self.global_step,
+                )
+
+            # 4. 训练主循环；current_epoch 始终表示已完成的 epoch 数。
             model.train()
             early_stopped = False
 
-            for epoch in range(self.config.epochs):
-                self.current_epoch = epoch
+            for epoch in range(self.current_epoch, self.config.epochs):
                 logger.info("[LoRATrainer] 开始 Epoch %d/%d", epoch + 1, self.config.epochs)
 
                 epoch_loss = 0.0
@@ -534,30 +616,20 @@ class LoRATrainer:
                         )
 
                 avg_epoch_loss = epoch_loss / max(num_batches, 1)
+                self.current_epoch = epoch + 1
                 logger.info("[LoRATrainer] Epoch %d 完成: avg_loss=%.4f", epoch + 1, avg_epoch_loss)
 
                 # 5. 评估
+                stop_after_epoch = False
                 if eval_step_fn and self._eval_loader:
                     eval_loss = self._run_eval(model, eval_step_fn)
                     self.eval_loss_history.append(eval_loss)
                     logger.info("[LoRATrainer] Eval loss: %.4f", eval_loss)
+                    stop_after_epoch = self._check_early_stopping(eval_loss)
 
-                    # 早停检查
-                    if self._check_early_stopping(eval_loss):
-                        early_stopped = True
-                        logger.info("[LoRATrainer] 早停触发，终止训练")
-                        break
-
-                # 6. 保存 checkpoint
+                # 6. epoch 边界保存完整 checkpoint（早停触发时也先落盘）。
                 if (epoch + 1) % self.config.save_every_n_epochs == 0 and self._state_manager:
-                    self._state_manager.save(
-                        model=model,
-                        optimizer=self._optimizer,
-                        scheduler=self._scheduler,
-                        epoch=epoch,
-                        global_step=self.global_step,
-                        train_loss=avg_epoch_loss,
-                    )
+                    self._save_checkpoint(model)
 
                 # Epoch 结束追踪
                 if self._tracker:
@@ -566,6 +638,11 @@ class LoRATrainer:
                         avg_train_loss=avg_epoch_loss,
                         eval_loss=self.eval_loss_history[-1] if self.eval_loss_history else None,
                     )
+
+                if stop_after_epoch:
+                    early_stopped = True
+                    logger.info("[LoRATrainer] 早停触发，终止训练")
+                    break
 
             # 7. 训练结束
             if self._tracker:
@@ -583,7 +660,7 @@ class LoRATrainer:
                 output_dir=str(self.output_dir),
                 final_lora_path=final_lora_path,
                 total_steps=self.global_step,
-                total_epochs=self.current_epoch + 1,
+                total_epochs=self.current_epoch,
                 final_train_loss=self.train_loss_history[-1] if self.train_loss_history else 0.0,
                 final_eval_loss=self.eval_loss_history[-1] if self.eval_loss_history else None,
                 best_eval_loss=self.best_eval_loss,

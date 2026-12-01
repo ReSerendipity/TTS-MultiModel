@@ -25,6 +25,8 @@ TTS_MultiModel（多引擎语音合成）的开发 / 安全 / 运维 / 治理文
 |---|---|---|
 | [DOD.md](DOD.md) | 完成定义（Definition of Done） | 现行 |
 | [CODING_STANDARDS.md](CODING_STANDARDS.md) | 编码与 Git 规范 | 现行 |
+| [ENGINE_CAPABILITIES.md](ENGINE_CAPABILITIES.md) | 七引擎统一接口、真实能力矩阵、目录职责与运行/测试命令 | 现行（2026-11-28 核对） |
+| [TTS_MULTIMODEL_REVIEW_2026-11-28.md](TTS_MULTIMODEL_REVIEW_2026-11-28.md) | 四块代码审查、checkpoint MVP、安全审计与结构梳理报告 | 历史快照（2026-11-28） |
 | [TRAINING_LEDGER.md](TRAINING_LEDGER.md) | LoRA 训练实验台账（NEXT 评估 P0-3） | 现行（持续追加） |
 
 ## 运维与运行手册

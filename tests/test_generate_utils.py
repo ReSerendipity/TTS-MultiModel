@@ -125,3 +125,27 @@ class TestValidateReferenceAudioQuality:
         """恰好等于阈值时长通过。"""
         path = self._make_wav(tmp_path, duration_s=3.0)
         assert validate_reference_audio_quality(path, min_seconds=3.0) is None
+
+    def test_boundary_exact_max_duration_passes(self, tmp_path):
+        """恰好 30 秒的参考音频通过默认上限校验。"""
+        path = self._make_wav(tmp_path, duration_s=30.0)
+        assert validate_reference_audio_quality(path, min_seconds=3.0, max_seconds=30.0) is None
+
+    def test_over_max_duration_rejected(self, tmp_path):
+        """31 秒参考音频被拒绝并给出可操作的上限提示。"""
+        path = self._make_wav(tmp_path, duration_s=31.0)
+        err = validate_reference_audio_quality(path, min_seconds=3.0, max_seconds=30.0)
+        assert err is not None
+        assert "时长超长" in err
+        assert "30s" in err
+
+    def test_max_seconds_zero_disables_upper_bound(self, tmp_path):
+        """max_seconds=0 关闭上限，下限和近静音校验仍生效。"""
+        path = self._make_wav(tmp_path, duration_s=31.0)
+        assert validate_reference_audio_quality(path, min_seconds=3.0, max_seconds=0.0) is None
+
+    def test_decode_failure_still_fail_open_with_max(self, tmp_path):
+        """新增上限校验不改变解码失败时 fail-open 的既有策略。"""
+        path = tmp_path / "broken.wav"
+        path.write_bytes(b"RIFF\x24\x00\x00\x00WAVE")
+        assert validate_reference_audio_quality(str(path), min_seconds=3.0, max_seconds=30.0) is None

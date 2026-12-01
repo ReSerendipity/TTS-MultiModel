@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from integrated_app.routes.tabs import _TAB_TEMPLATES
+from tests._audio_fixtures import make_wav_bytes
 
 _TABS_DIR = Path(__file__).resolve().parent.parent / "app" / "integrated_app" / "templates" / "tabs"
 
@@ -100,12 +101,10 @@ def _csrf_headers(client) -> dict[str, str]:
     return {"X-CSRF-Token": client.cookies.get("csrf_token") or ""}
 
 
-#: 最小合法 WAV 头（RIFF + WAVE + fmt 块），用于通过 save_uploaded_audio 的
-#: fail-closed 魔术字节校验；纯占位字节会被判为「伪装文件」而拒绝。
-_WAV_BYTES: bytes = (
-    b"RIFF\x24\x00\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00"
-    b"\x44\xac\x00\x00\x88\x58\x01\x00\x02\x00\x10\x00LIST\x1a\x00\x00\x00INFOISFT"
-)
+#: 过 save_uploaded_audio 全部上传校验（魔术字节 + 解码 + 时长 + 非静音）的夹具。
+#: WHY 不再用「只有 RIFF/fmt 头的伪 WAV」：解码闸 fail-closed 后它会在校验早期
+#: 被拒，真正的名称校验、授权与异常脱敏断言永远走不到。
+_WAV_BYTES: bytes = make_wav_bytes()
 
 
 def test_persona_save_route_is_registered(client):

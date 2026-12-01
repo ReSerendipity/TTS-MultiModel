@@ -15,6 +15,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._audio_fixtures import make_wav_bytes
+
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 _APP_DIR = str(_PROJECT_ROOT / "app")
 if _APP_DIR not in sys.path:
@@ -26,11 +28,9 @@ LEAK_MARKERS = ("C:\\", "D:\\", "/home/", "/Users/", "/srv/", "/app/", str(_PROJ
 #: 带目录成分的裸名：``%2F`` 那几条在路由层就匹配不到（404），另两条进白名单（400）
 EVIL_NAMES = ["..%2Fevil", "%2e%2e%2f%2e%2e%2fetc%2fpasswd", "sub%2Fdir", ".hidden", "a" * 80]
 
-#: 最小合法 WAV 头（与 test_routes_htmx 同源），用于过 save_uploaded_audio 的魔术字节
-_WAV_BYTES: bytes = (
-    b"RIFF\x24\x00\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00"
-    b"\x44\xac\x00\x00\x88\x58\x01\x00\x02\x00\x10\x00LIST\x1a\x00\x00\x00INFOISFT"
-)
+#: 过 save_uploaded_audio 全部上传校验的夹具（与 test_routes_htmx 同源）。
+#: 头-only 伪 WAV 会先被 fail-closed 解码闸拦下，导致非法名断言走不到。
+_WAV_BYTES: bytes = make_wav_bytes()
 
 
 def _csrf_headers(client) -> dict[str, str]:

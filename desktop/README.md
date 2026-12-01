@@ -55,7 +55,7 @@ cd desktop/src-tauri
 
 ```powershell
 cd desktop/src-tauri
-cargo test          # 36 项单测（更新器/窗口/托盘/拖拽/配置/端口）
+cargo test          # 40+ 项单测（更新器/窗口/托盘/拖拽/配置/端口）
 cargo clippy --all-targets -- -D warnings   # 零警告
 cargo build         # 产出 target/debug/tts-multimodel-desktop.exe
 ```
@@ -94,6 +94,8 @@ cargo build         # 产出 target/debug/tts-multimodel-desktop.exe
 
 ## 交接与后续
 
-- 6 阶段迁移计划见 `docs/tauri-migration/AI-1-基础壳构建指导.md`
-- 阶段二交付与 AI-3 交接见 `docs/tauri-migration/AI-2-交付与交接说明.md`
-- 打包发布与测试见 `docs/tauri-migration/AI-3-打包发布与测试指导.md`
+Tauri 迁移系列文档（`docs/tauri-migration/AI-1/2/3`）已随阶段收口移除，不再作为现行入口。现行打包与发布见：
+
+- `docs/发布与分发-单文件安装包.md`
+- `docs/release-governance.md`
+- `docs/SRE_RUNBOOK.md`

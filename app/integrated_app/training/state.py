@@ -28,7 +28,7 @@ import uuid
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 logger = logging.getLogger("tts_multimodel.training.state")
 
@@ -56,6 +56,7 @@ class TrainingState:
         global_step: 跨 epoch 的累计 step 数
         best_eval_loss: 迄今最佳 eval loss（inf 表示尚未 eval 过）
         best_epoch: 取得 best_eval_loss 的 epoch 索引
+        early_stop_counter: 早停计数（连续多少个 epoch 的 eval loss 未改善）
         train_loss_history: 每个 step 的 train loss 列表（用于画 loss 曲线）
         eval_loss_history: 每个 epoch 的 eval loss 列表
         last_checkpoint_path: 最近一次保存的 checkpoint 目录路径
@@ -77,6 +78,7 @@ class TrainingState:
     global_step: int = 0
     best_eval_loss: float = float("inf")
     best_epoch: int = 0
+    early_stop_counter: int = 0
     train_loss_history: list[float] = field(default_factory=list)
     eval_loss_history: list[float] = field(default_factory=list)
     last_checkpoint_path: Path | None = None
@@ -100,8 +102,8 @@ class TrainingState:
     batch_processor: Any = None
 
     # 非序列化字段集合（供 StateManager 过滤）
-    PERSISTENT_FIELDS: Any = field(
-        default_factory=lambda: {
+    PERSISTENT_FIELDS: ClassVar[frozenset[str]] = frozenset(
+        {
             "run_id",
             "current_epoch",
             "total_epochs",
@@ -109,6 +111,7 @@ class TrainingState:
             "global_step",
             "best_eval_loss",
             "best_epoch",
+            "early_stop_counter",
             "train_loss_history",
             "eval_loss_history",
             "last_checkpoint_path",
@@ -119,10 +122,7 @@ class TrainingState:
             "text_norm_lang",
             "git_commit",
             "config_snapshot_hash",
-        },
-        init=False,
-        repr=False,
-        compare=False,
+        }
     )
 
 
@@ -153,6 +153,8 @@ class StateManager:
     STATE_FILE: str = "state.json"
     WEIGHTS_FILE: str = "pytorch_model.bin"
     WEIGHTS_SAFE: str = "adapter_model.safetensors"
+    OPTIMIZER_FILE: str = "optimizer.pt"
+    SCHEDULER_FILE: str = "scheduler.pt"
 
     def __init__(self, output_dir: Path) -> None:
         """初始化状态管理器。
@@ -263,14 +265,19 @@ class StateManager:
         state: TrainingState,
         suffix: str = "",
         model_state_dict_fn: Callable[[], dict[str, Any]] | None = None,
+        *,
+        optimizer_state_dict: dict[str, Any] | None = None,
+        scheduler_state_dict: dict[str, Any] | None = None,
     ) -> Path:
-        """保存一次 checkpoint：state.json（原子写） + LoRA safetensors / bin。
+        """保存一次 checkpoint：state.json + LoRA 权重 + 优化器/调度器状态。
 
         Args:
             state: 当前 TrainingState
             suffix: 可选后缀（如 "best" / "latest"），会拼到 checkpoint-xxx_yyy
             model_state_dict_fn: 可选回调，返回需要额外保存的 state dict
                 （LoRA 低秩权重）；若为 None 则只存 state.json
+            optimizer_state_dict: 可选优化器 state_dict，原子写入 optimizer.pt
+            scheduler_state_dict: 可选调度器 state_dict，原子写入 scheduler.pt
 
         Returns:
             本次写入的 checkpoint 目录 Path
@@ -344,7 +351,28 @@ class StateManager:
                             retry_exc,
                         )
                         raise OSError(f"保存 LoRA 权重失败，磁盘空间不足：{retry_exc}") from retry_exc
+
+        # ---- optimizer / scheduler：独立原子写，供 epoch 边界完整恢复 ----
+        if optimizer_state_dict is not None:
+            self._save_torch_state_atomic(ckpt_dir, self.OPTIMIZER_FILE, optimizer_state_dict)
+        if scheduler_state_dict is not None:
+            self._save_torch_state_atomic(ckpt_dir, self.SCHEDULER_FILE, scheduler_state_dict)
+
         return ckpt_dir
+
+    def _save_torch_state_atomic(self, ckpt_dir: Path, filename: str, state_dict: dict[str, Any]) -> None:
+        """原子写入 optimizer/scheduler 等 torch 状态文件。"""
+        import torch
+
+        target = ckpt_dir / filename
+        fd, tmp_str = tempfile.mkstemp(prefix=filename + ".", suffix=".tmp", dir=str(ckpt_dir))
+        os.close(fd)
+        tmp_path = Path(tmp_str)
+        try:
+            torch.save(state_dict, str(tmp_path))
+            os.replace(tmp_path, target)
+        finally:
+            self._cleanup_tmp(tmp_path)
 
     def _save_weights_atomic(self, ckpt_dir: Path, weights: dict[str, Any]) -> None:
         """原子写入 LoRA 权重文件（优先 safetensors，次选 torch .bin）。
@@ -405,16 +433,82 @@ class StateManager:
             pass
 
     # ------------------------------------------------------------------ #
-    # 加载：自动尝试最新 checkpoint，损坏时回退 N-1 / N-2 ... 最多 5 次
+    # 加载：指定目录 / 自动回退到最近一个可读 checkpoint
     # ------------------------------------------------------------------ #
-    def load_latest(self) -> TrainingState | None:
-        """找到最新（epoch 最大）的 checkpoint，返回还原后的 TrainingState。
+    def _missing_resume_files(self, checkpoint_dir: Path) -> list[str]:
+        """返回完整 resume 所需的缺失文件列表。"""
+        missing: list[str] = []
+        for filename in (self.STATE_FILE, self.OPTIMIZER_FILE, self.SCHEDULER_FILE):
+            if not (checkpoint_dir / filename).is_file():
+                missing.append(filename)
+        if not (checkpoint_dir / self.WEIGHTS_SAFE).is_file() and not (checkpoint_dir / self.WEIGHTS_FILE).is_file():
+            missing.append(f"{self.WEIGHTS_SAFE}/{self.WEIGHTS_FILE}")
+        return missing
 
-        若最新 checkpoint 的 state.json 损坏，会自动回退到倒数第二、第三……
-        最多尝试 5 个；全部失败则返回 None。
+    def is_complete(self, checkpoint_dir: Path | str) -> bool:
+        """判断目录是否包含完整 resume 所需的 state/权重/optimizer/scheduler。"""
+        return not self._missing_resume_files(Path(checkpoint_dir))
+
+    def load(self, checkpoint_dir: Path | str, require_full: bool = False) -> TrainingState:
+        """加载指定 checkpoint 目录。
+
+        Args:
+            checkpoint_dir: checkpoint 目录（包含 state.json）。
+            require_full: 为 True 时，缺少 LoRA 权重、optimizer.pt 或 scheduler.pt
+                会直接抛出 FileNotFoundError，便于调用方 fail-fast。
+
+        Raises:
+            FileNotFoundError: 目录/state.json 不存在，或 require_full 时文件不完整。
+            ValueError: state.json 格式或字段无法解析。
+        """
+        return self._load_checkpoint(Path(checkpoint_dir), require_full=require_full)
+
+    def _load_checkpoint(self, checkpoint_dir: Path, require_full: bool = False) -> TrainingState:
+        """从单个目录加载状态，供 load 与 load_latest 共用。"""
+        if not checkpoint_dir.is_dir():
+            raise FileNotFoundError(f"checkpoint 目录不存在: {checkpoint_dir}")
+
+        missing = self._missing_resume_files(checkpoint_dir)
+        if require_full and missing:
+            raise FileNotFoundError(f"checkpoint 不完整，缺少完整恢复所需文件 {', '.join(missing)}: {checkpoint_dir}")
+        state_path = checkpoint_dir / self.STATE_FILE
+        if not state_path.is_file():
+            raise FileNotFoundError(f"checkpoint 缺少 {self.STATE_FILE}: {checkpoint_dir}")
+
+        try:
+            raw_text = state_path.read_text(encoding="utf-8")
+            data = json.loads(raw_text)
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ValueError(f"checkpoint 状态文件损坏: {state_path}: {exc}") from exc
+        if not isinstance(data, dict):
+            raise ValueError(f"checkpoint 状态文件根节点必须是 object: {state_path}")
+
+        try:
+            state = self._dict_to_state(data)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"checkpoint 状态字段解析失败: {state_path}: {exc}") from exc
+
+        # 保证 last_checkpoint_path 指向真实目录，而不是信任 JSON 中的旧路径。
+        state.last_checkpoint_path = checkpoint_dir
+        logger.info(
+            "断点续训：加载 checkpoint %s (epoch=%d, best_eval_loss=%.6f)",
+            checkpoint_dir.name,
+            state.current_epoch,
+            state.best_eval_loss,
+        )
+        return state
+
+    def load_latest(self, require_full: bool = False) -> TrainingState | None:
+        """找到最新（epoch 最大）的可读 checkpoint，返回还原后的 TrainingState。
+
+        若最新 checkpoint 损坏或不完整，会自动回退到倒数第二、第三……最多尝试
+        5 个；全部失败则返回 None。
+
+        Args:
+            require_full: 为 True 时跳过缺权重/optimizer/scheduler 的不完整 checkpoint。
 
         Returns:
-            还原后的 TrainingState，或 None（没有 checkpoint / 全部损坏）
+            还原后的 TrainingState，或 None（没有 checkpoint / 全部不可用）。
         """
         ckpts = self._list_checkpoint_dirs()
         if not ckpts:
@@ -423,36 +517,11 @@ class StateManager:
         recent = list(reversed(ckpts))[:5]
         last_error: Exception | None = None
         for _epoch, ckpt_dir in recent:
-            state_path = ckpt_dir / self.STATE_FILE
-            if not state_path.exists():
-                logger.debug("checkpoint %s 缺少 state.json，跳过", ckpt_dir.name)
-                continue
             try:
-                raw_text = state_path.read_text(encoding="utf-8")
-                data = json.loads(raw_text)
-            except (OSError, json.JSONDecodeError) as exc:
-                logger.error("checkpoint %s 损坏（%s），尝试前一个 checkpoint", ckpt_dir, exc)
+                return self._load_checkpoint(ckpt_dir, require_full=require_full)
+            except (OSError, TypeError, ValueError) as exc:
+                logger.error("checkpoint %s 不可用（%s），尝试前一个 checkpoint", ckpt_dir, exc)
                 last_error = exc
-                continue
-            try:
-                state = self._dict_to_state(data)
-            except (TypeError, ValueError) as exc:
-                logger.error(
-                    "checkpoint %s 字段解析失败（%s），尝试前一个 checkpoint",
-                    ckpt_dir,
-                    exc,
-                )
-                last_error = exc
-                continue
-            # 保证 last_checkpoint_path 指向真实目录
-            state.last_checkpoint_path = ckpt_dir
-            logger.info(
-                "断点续训：加载 checkpoint %s (epoch=%d, best_eval_loss=%.6f)",
-                ckpt_dir.name,
-                state.current_epoch,
-                state.best_eval_loss,
-            )
-            return state
         if last_error is not None:
             logger.error("所有尝试的 checkpoint 都失败，最后错误: %s", last_error)
         return None
@@ -486,6 +555,43 @@ class StateManager:
             except Exception as exc:  # noqa: BLE001
                 logger.warning("加载权重失败: %s", exc)
         return None
+
+    def _require_checkpoint_file(self, state: TrainingState, filename: str) -> Path:
+        """返回 state 指向的 checkpoint 文件；缺失时 fail-fast。"""
+        if state.last_checkpoint_path is None:
+            raise ValueError("TrainingState.last_checkpoint_path 为空，无法定位 checkpoint 文件")
+        path = Path(state.last_checkpoint_path) / filename
+        if not path.is_file():
+            raise FileNotFoundError(f"checkpoint 缺少 {filename}: {path}")
+        return path
+
+    @staticmethod
+    def _load_torch_state(path: Path) -> Any:
+        """以 weights_only=True 加载 torch 状态文件。"""
+        import torch
+
+        try:
+            return torch.load(str(path), map_location="cpu", weights_only=True)
+        except Exception as exc:  # noqa: BLE001
+            raise RuntimeError(f"加载 checkpoint 状态文件失败: {path}: {exc}") from exc
+
+    def load_optimizer(self, state: TrainingState, optimizer: Any) -> None:
+        """从 checkpoint 恢复 optimizer 状态；缺文件或状态损坏时明确报错。"""
+        path = self._require_checkpoint_file(state, self.OPTIMIZER_FILE)
+        state_dict = self._load_torch_state(path)
+        try:
+            optimizer.load_state_dict(state_dict)
+        except Exception as exc:  # noqa: BLE001
+            raise RuntimeError(f"恢复 optimizer 状态失败: {path}: {exc}") from exc
+
+    def load_scheduler(self, state: TrainingState, scheduler: Any) -> None:
+        """从 checkpoint 恢复 scheduler 状态；缺文件或状态损坏时明确报错。"""
+        path = self._require_checkpoint_file(state, self.SCHEDULER_FILE)
+        state_dict = self._load_torch_state(path)
+        try:
+            scheduler.load_state_dict(state_dict)
+        except Exception as exc:  # noqa: BLE001
+            raise RuntimeError(f"恢复 scheduler 状态失败: {path}: {exc}") from exc
 
     # ------------------------------------------------------------------ #
     # 清理：保留最近 N 个

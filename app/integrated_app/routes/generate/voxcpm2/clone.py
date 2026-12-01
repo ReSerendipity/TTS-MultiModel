@@ -19,7 +19,7 @@
 
 **参考音频输入优先级**（三种路径互斥，按优先级回退）：
     1. ref_audio_upload：用户本次上传的音频文件（优先级最高）
-    2. ref_audio_path：服务器本地绝对/相对路径
+    2. ref_audio_path：``/api/upload/audio`` 返回的 upload_id（由服务端映射路径）
     3. persona_name：已注册音色名称（通过 persona_manager 查实际 wav 路径）
 
 **异步任务队列与并发控制**：
@@ -81,6 +81,7 @@ from ..utils import (
     logger,
     pre_validate,
     resolve_persona_ref,
+    resolve_reference_audio_path,
     router,
     save_uploaded_audio,
 )
@@ -188,14 +189,14 @@ async def generate_voxcpm_clone(
 
     支持三种参考音频输入路径（按优先级）：
     1. ref_audio_upload（用户本次上传的文件）
-    2. ref_audio_path（服务器本地绝对/相对路径）
+    2. ref_audio_path（/api/upload/audio 返回的 upload_id，由服务端映射路径）
     3. persona_name（已注册音色名称，通过 resolve_persona_ref 查实际 wav）
 
     Args:
         request: FastAPI Request 对象。
         text: 待合成文本，必填，<= MAX_TEXT_LENGTH 字符。
         instruction: 风格/情感文本描述（如"温柔地说"、"愤怒地吼叫"）。
-        ref_audio_path: 直接指定参考音频的本地路径。
+        ref_audio_path: /api/upload/audio 返回的 upload_id；不再接受本地路径。
         persona_name: 已注册音色（Persona）名称。
         cfg: CFG 强度，值越高与参考音频的一致性越强，推荐 [2, 7]。
         norm: 输出是否归一化（true/false 字符串）。
@@ -230,8 +231,9 @@ async def generate_voxcpm_clone(
     # 3. 预处理：方言合并
     instruction = _merge_dialect(instruction, lang)
 
-    # 3. 解析 actual_ref_path（三级回退优先级链）
-    actual_ref_path: str | None = ref_audio_path if ref_audio_path else None
+    # 3. 解析 actual_ref_path（UploadFile > upload_id > persona_name）。
+    # 先处理文件上传，避免无效的 ref_audio_path 抢占同次请求中的有效上传。
+    actual_ref_path: str | None = None
 
     # 3.1 UploadFile 上传文件（优先级最高，因为用户刚拖进来的最新）
     upload_path: str | None
@@ -241,7 +243,14 @@ async def generate_voxcpm_clone(
     if upload_path:
         actual_ref_path = upload_path
 
-    # 3.2 Persona 名称回退（persona_manager 查嵌入缓存）
+    # 3.2 独立上传 API 返回的 upload_id（只允许服务端目录内唯一映射）
+    if not actual_ref_path and ref_audio_path:
+        try:
+            actual_ref_path = resolve_reference_audio_path(ref_audio_path)
+        except ValueError as exc:
+            return _error_html(request, str(exc))
+
+    # 3.3 Persona 名称回退（persona_manager 查嵌入缓存）
     if not actual_ref_path and persona_name:
         ref_path, err = await resolve_persona_ref(request, persona_name)
         if err is not None:
@@ -332,7 +341,7 @@ async def generate_voxcpm_ultimate(
         request: FastAPI Request 对象。
         text: 待合成文本。
         instruction: 风格/情感文本描述。
-        ref_audio_path: 参考音频本地路径。
+        ref_audio_path: /api/upload/audio 返回的 upload_id；不再接受本地路径。
         persona_name: 已注册音色名称。
         cfg: CFG 强度。
         norm: 输出是否归一化（true/false 字符串）。
@@ -362,7 +371,9 @@ async def generate_voxcpm_ultimate(
 
     instruction = _merge_dialect(instruction, lang)
 
-    actual_ref_path: str | None = ref_audio_path if ref_audio_path else None
+    # 3. 解析 actual_ref_path（UploadFile > upload_id > persona_name）。
+    # 先处理文件上传，避免无效的 ref_audio_path 抢占同次请求中的有效上传。
+    actual_ref_path: str | None = None
 
     # 3.1 UploadFile 上传文件（优先级最高，与可控克隆的三级回退链一致）
     upload_path: str | None
@@ -372,6 +383,14 @@ async def generate_voxcpm_ultimate(
     if upload_path:
         actual_ref_path = upload_path
 
+    # 3.2 独立上传 API 返回的 upload_id（只允许服务端目录内唯一映射）
+    if not actual_ref_path and ref_audio_path:
+        try:
+            actual_ref_path = resolve_reference_audio_path(ref_audio_path)
+        except ValueError as exc:
+            return _error_html(request, str(exc))
+
+    # 3.3 Persona 名称回退（persona_manager 查嵌入缓存）
     if not actual_ref_path and persona_name:
         ref_path, err = await resolve_persona_ref(request, persona_name)
         if err is not None:

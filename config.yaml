@@ -217,6 +217,7 @@ security:
   ai_audio_prefix_ms: 200                 # P1-4b：AI 标识提示音时长（毫秒，50-2000）
   training_data_ttl_days: 90              # P2-2：训练会话临时数据留存天数；0=不清理
   reference_audio_min_seconds: 3.0      # P0：上传参考音频最小时长（秒），0 关闭；同时拒绝近静音
+  reference_audio_max_seconds: 30.0     # P0：上传参考音频最大时长（秒），依据 VoxCPM2 文档推荐 3~30 秒；0 关闭，超长返回 413
   # 桌面分发与安全加固 P0：启动完整性自检强制模式
   # - enforce: true 时清单验签/哈希失败 → 抛 RuntimeError 拒绝启动（fail-fast）
   # - 需与密钥分发配套：CI Secret 注入 Ed25519 私钥（MANIFEST_SIGNING_KEY_B64）+

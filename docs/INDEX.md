@@ -14,7 +14,7 @@
 
 文档总数 **320（`git ls-files` 口径）**；不含 `.qoder-snapshots/`（17）与 `local/docs-archive/`（本地归档）。
 
-索引范围：`docs/` 全部 Markdown 逐个列出（22 篇根 + 5 篇 ADR + 2 篇 runbooks = 29 篇 tracked）；仓根入口文档逐个列出；`local/`、`_archive/`、`output/`、`.qoder/`、`model/`、`reference_repos/` 为本地归档 / 运行产物 / 第三方副本，只到目录级。
+索引范围：`docs/` 全部 Markdown 逐个列出（23 篇根 + 6 篇 ADR + 2 篇 runbooks + 1 篇模型卡索引 = 32 篇 tracked）；仓根入口文档逐个列出；`local/`、`_archive/`、`output/`、`.qoder/`、`model/`、`reference_repos/` 为本地归档 / 运行产物 / 第三方副本，只到目录级。
 
 ## 一、入口文档（仓根）
 
@@ -32,6 +32,8 @@
 ## 二、docs/ 根（安全、规范、运维、发布）
 
 | [`CODING_STANDARDS.md`](CODING_STANDARDS.md) | 入库内容的可移植性、依赖与 Git 卫生约束 | 现行 | 2026-11-10 |
+| [`ENGINE_CAPABILITIES.md`](ENGINE_CAPABILITIES.md) | 七引擎统一接口、真实能力矩阵、目录职责与运行/测试命令 | 现行 | 2026-11-28 |
+| [`TTS_MULTIMODEL_REVIEW_2026-11-28.md`](TTS_MULTIMODEL_REVIEW_2026-11-28.md) | 四块代码审查、checkpoint MVP、安全审计与结构梳理报告 | 历史（审查快照） | 2026-11-28 |
 | [`DOD.md`](DOD.md) | 完成定义（Definition of Done） | 现行 | 2026-11-10 |
 | [`EXCEPTION_SUPPRESSION_LEDGER.md`](EXCEPTION_SUPPRESSION_LEDGER.md) | 异常吞没（except…: pass）分级台账与治理进度 | 现行 | 2026-11-10 |
 | [`GOTCHAS.md`](GOTCHAS.md) | 踩坑记录（触发场景 / 现象 / 正确做法），当前含 transformers 5.x 迁移与引擎依赖 7 条 | 现行 | 2026-11-21 |
@@ -63,6 +65,7 @@
 | [`0002-consolidate-into-app-integrated-app.md`](adr/0002-consolidate-into-app-integrated-app.md) | ADR-0002：顶层分层并入 `app/integrated_app/`（Implemented，2026-08-27） | 现行 | 2026-11-10 |
 | [`0003-single-engine-voxcpm2-json-i18n.md`](adr/0003-single-engine-voxcpm2-json-i18n.md) | ADR-0003：引擎收缩为 voxcpm2 + i18n 由 gettext 改 JSON 词表（Implemented，2026-08-27） | 现行 | 2026-11-10 |
 | [`0004-engine-registry-expansion.md`](adr/0004-engine-registry-expansion.md) | ADR-0004：引擎注册表扩张至 5 引擎（Implemented，2026-09-16） | 现行 | 2026-11-10 |
+| [`0005-cli-full-feature-expansion.md`](adr/0005-cli-full-feature-expansion.md) | ADR-0005：CLI 全功能扩展（AI-agent 优先）（Implemented，2026-11-21） | 现行 | 2026-11-21 |
 | [`README.md`](adr/README.md) | ADR 索引（编号 / 标题 / 状态 / 日期；只追加不删除，被推翻标 Superseded） | 现行 | 2026-11-10 |
 
 ## 四、docs/runbooks（运行手册与演练）

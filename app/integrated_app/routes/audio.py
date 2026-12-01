@@ -30,6 +30,7 @@
     ``X-CSRF-Token`` 头，本路由层不二次校验。
 """
 
+import contextlib
 import glob
 import io
 import logging
@@ -48,7 +49,12 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 from ..config import MAX_UPLOAD_SIZE_BYTES as MAX_UPLOAD_SIZE
 from ..config import PERSONA_DIR, PROJECT_ROOT, SAVE_DIR
 from ..history_db import get_history_db
-from .generate.utils import ALLOWED_AUDIO_EXTENSIONS
+from ..utils import new_upload_id
+from .generate.utils import (
+    ALLOWED_AUDIO_EXTENSIONS,
+    _get_reference_audio_duration_limits,
+    validate_reference_audio_quality,
+)
 
 router = APIRouter(prefix="/api", tags=["audio"])
 
@@ -457,14 +463,18 @@ async def upload_audio(file: UploadFile = File(...)) -> Response:
 
     流式分块读取并实时校验大小（防 DoS）；扩展名保留原始小写化结果，
     仅允许 ``ALLOWED_AUDIO_EXTENSIONS``；首 16 字节做魔数签名校验。
+    落盘后执行与通用上传共用的时长上下限及近静音校验，文件保存在
+    ``outputs/uploads/{upload_id}{ext}``。响应只暴露 upload_id，不暴露路径。
 
     Args:
         file: FastAPI ``UploadFile``。
 
     Returns:
-        JSON 200: ``{"status": "ok", "path": ..., "filename": ...}``
+        JSON 200: ``{"status": "ok", "upload_id": ...}``
         JSON 400 / 413 / 500
     """
+    file_path: str | None = None
+    upload_succeeded = False
     try:
         original_name = os.path.basename(file.filename or "")
         _, ext = os.path.splitext(original_name)
@@ -480,22 +490,16 @@ async def upload_audio(file: UploadFile = File(...)) -> Response:
                 status_code=400,
             )
 
-        timestamp = int(time.time() * 1000)
-        import secrets as _secrets
-
-        suffix = _secrets.token_hex(4)
-        filename = f"temp_upload_{timestamp}_{suffix}{ext_lower}"
-        file_path = os.path.join(SAVE_DIR, filename)
+        upload_id = new_upload_id()
+        upload_dir = os.path.join(SAVE_DIR, "uploads")
+        os.makedirs(upload_dir, exist_ok=True)
+        file_path = os.path.join(upload_dir, f"{upload_id}{ext_lower}")
 
         ok, err_msg, header_bytes = await _stream_upload_to_disk(file, file_path)
         if not ok:
             return JSONResponse({"status": "error", "message": err_msg}, status_code=413)
 
         if not _validate_audio_content(header_bytes, ext_lower):
-            try:
-                os.remove(file_path)
-            except OSError as exc:
-                logger.debug("清理格式不匹配文件失败: %s", exc)
             return JSONResponse(
                 {
                     "status": "error",
@@ -507,12 +511,31 @@ async def upload_audio(file: UploadFile = File(...)) -> Response:
                 status_code=400,
             )
 
-        return JSONResponse({"status": "ok", "path": file_path, "filename": filename})
+        min_seconds, max_seconds = _get_reference_audio_duration_limits()
+        quality_err = validate_reference_audio_quality(
+            file_path,
+            min_seconds=min_seconds,
+            max_seconds=max_seconds,
+            fail_open_on_decode_error=False,
+        )
+        if quality_err:
+            return JSONResponse(
+                {"status": "error", "message": quality_err},
+                status_code=413 if quality_err.startswith("参考音频时长超长") else 400,
+            )
+
+        response = JSONResponse({"status": "ok", "upload_id": upload_id})
+        upload_succeeded = True
+        return response
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001
         logger.error("音频上传失败: %s", exc, exc_info=True)
         return JSONResponse({"status": "error", "message": "上传失败，请检查文件后重试"}, status_code=500)
+    finally:
+        if not upload_succeeded and file_path is not None:
+            with contextlib.suppress(OSError):
+                os.remove(file_path)
 
 
 # ---------------------------------------------------------------------------
