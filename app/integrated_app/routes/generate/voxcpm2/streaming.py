@@ -84,6 +84,7 @@ from ..utils import (
     logger,
     pre_validate,
     resolve_persona_ref,
+    resolve_reference_audio_path,
     router,
 )
 
@@ -176,13 +177,22 @@ async def _load_streaming_persona(
     Args:
         request: FastAPI Request 对象。
         persona_name: 音色名称。
-        ref_audio_path: 直接指定的参考音频路径（persona_name 缺失时降级使用）。
-        allow_missing: True 时 persona 缺失返回 (ref_audio_path或None, None)；
+        ref_audio_path: /api/upload/audio 返回的 upload_id（persona_name 缺失时降级使用），
+            不再接受本地路径。
+        allow_missing: True 时 persona 缺失返回 (upload_id 解析路径或 None, None)；
                        False 时 persona 缺失返回 (None, error_html)。
 
     Returns:
         (actual_ref_path, error_html) — error_html 为 None 表示成功。
     """
+
+    def _resolve_upload_ref() -> tuple[str | None, HTMLResponse | None]:
+        """延迟到 persona 回退分支再解析，保持 persona_name 的既有优先级。"""
+        try:
+            return resolve_reference_audio_path(ref_audio_path), None
+        except ValueError as exc:
+            return None, _error_html(request, str(exc))
+
     if persona_name:
         # P0-1 声音克隆授权 v1：流式路径仅支持 persona 来源，引用时审计其授权声明状态。
         from ....persona_manager import get_persona_consent_state
@@ -205,16 +215,11 @@ async def _load_streaming_persona(
         if allow_missing:
             safe_name = os.path.basename(persona_name)
             logger.warning(f"[VoxCPM流式生成] 音色 '{safe_name}' 不存在，将使用默认音色")
-            if ref_audio_path:
-                return ref_audio_path, None
-            return None, None
+            return _resolve_upload_ref()
         else:
             return None, error
 
-    if ref_audio_path:
-        return ref_audio_path, None
-
-    return None, None
+    return _resolve_upload_ref()
 
 
 def _generate_segment_sync(
@@ -773,7 +778,7 @@ async def streaming_generation(
     Args:
         request: FastAPI Request 对象。
         text: 待合成文本。
-        ref_audio_path: 参考音频本地路径（persona_name 缺失时回退）。
+        ref_audio_path: /api/upload/audio 返回的 upload_id（persona_name 缺失时回退），不再接受本地路径。
         persona_name: 音色名称（allow_missing=False，缺失直接报错）。
         cfg_value: CFG 强度。
         inference_timesteps: 推理步数。

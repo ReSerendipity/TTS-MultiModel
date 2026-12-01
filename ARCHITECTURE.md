@@ -1,7 +1,7 @@
 # 架构 — TTS-MultiModel
 
-> 治理定位：`delivery=release`、`lifecycle=active`（`governance/desired-state.json`）。
-> 本文按 2026-11-03 的实际目录结构生成；数据流与边界须由维护者在实现变更时同步复核。
+> 治理定位：`delivery=release`、`lifecycle=active`（治理仓 `ReSerendipity/.github/governance/desired-state.json`，仓外）。
+> 本文按 2026-11-29 的实际目录结构生成；数据流与边界须由维护者在实现变更时同步复核。
 
 ## 1. 定位
 
@@ -10,23 +10,23 @@
 ## 2. 组件与依赖方向
 
 ```text
-应用层：app/ (1125)、desktop/ (52)
+应用层：app/ (1143)、desktop/ (53)
 服务层：launcher/ (1)
-工具层：scripts/ (93)
-测试层：tests/ (206)、perf/ (8)、benchmarks/ (2)
-支撑层：docs/ (36)、.github/ (35)
+工具层：scripts/ (99)
+测试层：tests/ (231)、perf/ (8)、benchmarks/ (2)
+支撑层：docs/ (47)、.github/ (37)
 其他层：.githooks/ (10)、configs/ (9)、deploy/ (5)、.ci/ (2)、baselines/ (2)、demo/ (2)
-根级层：根级文件 (25)
+根级层：根级文件 (28)
 ```
 
 | 组件 | 目录 | 文件数 | 代表文件 |
 |---|---|---|---|
-| `app` | `app/` | 1125 | `app/SHA256SUMS.known-good`, `app/clean_launch.py`, `app/general_settings.json` |
-| `tests` | `tests/` | 206 | `tests/__init__.py`, `tests/adversarial_guardrail_corpus.json`, `tests/benchmarks/GATE_POLICY.md` |
-| `scripts` | `scripts/` | 93 | `scripts/add_golden_case.py`, `scripts/assemble_installer_data.ps1`, `scripts/assemble_release_staging.ps1` |
-| `desktop` | `desktop/` | 52 | `desktop/README.md`, `desktop/package.json`, `desktop/src-tauri/Cargo.lock` |
-| `docs` | `docs/` | 36 | `docs/CODING_STANDARDS.md`, `docs/DOD.md`, `docs/EXCEPTION_SUPPRESSION_LEDGER.md` |
-| 根级文件 | `/` | 25 | `.dockerignore`, `.editorconfig`, `.env.example` |
+| `app` | `app/` | 1143 | `app/SHA256SUMS.known-good`, `app/clean_launch.py`, `app/general_settings.json` |
+| `tests` | `tests/` | 231 | `tests/__init__.py`, `tests/adversarial_guardrail_corpus.json`, `tests/benchmarks/GATE_POLICY.md` |
+| `scripts` | `scripts/` | 99 | `scripts/add_golden_case.py`, `scripts/assemble_installer_data.ps1`, `scripts/assemble_release_staging.ps1` |
+| `desktop` | `desktop/` | 53 | `desktop/README.md`, `desktop/package.json`, `desktop/src-tauri/Cargo.lock` |
+| `docs` | `docs/` | 47 | `docs/CODING_STANDARDS.md`, `docs/DOD.md`, `docs/EXCEPTION_SUPPRESSION_LEDGER.md` |
+| 根级文件 | `/` | 28 | `.dockerignore`, `.editorconfig`, `.env.example` |
 | `.githooks` | `.githooks/` | 10 | `.githooks/README.md`, `.githooks/commit-msg`, `.githooks/install.sh` |
 | `configs` | `configs/` | 9 | `configs/coverage_budget.toml`, `configs/golden_baseline.voxcpm2.ref.json`, `configs/golden_cases.multimodel.json` |
 | `perf` | `perf/` | 8 | `perf/__init__.py`, `perf/cold-start.py`, `perf/generation-benchmark.py` |

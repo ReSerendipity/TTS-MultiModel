@@ -9,8 +9,8 @@ P1 安全修复：下载模型后自动比对 SHA256 哈希值，防止权重被
     python scripts/verify_model_checksums.py
 
 退出码:
-    0 — 所有校验通过（或无校验清单可用）
-    1 — 校验失败（文件不匹配或缺失）
+    0 — 权威校验清单存在且至少有一个有效条目，所有校验通过
+    1 — 校验失败（清单缺失、无有效条目、文件不匹配或缺失）
 """
 
 import hashlib
@@ -49,15 +49,17 @@ def compute_sha256(file_path: Path, chunk_size: int = 8192) -> str:
 def verify_checksums() -> bool:
     """校验 model 目录下所有模型的 SHA256 哈希值。
 
-    Returns:
-        True 表示所有校验通过，False 表示有校验失败。
-    """
-    if not _CHECKSUM_FILE.exists():
-        logger.warning("校验清单不存在: %s，跳过校验", _CHECKSUM_FILE)
-        logger.info("提示: 首次下载后请运行生成校验值并填入清单")
-        return True
+    清单缺失、空清单或无有效条目均按 fail-closed 处理。
 
-    # 解析校验清单
+    Returns:
+        True 表示权威清单可用且所有校验通过，False 表示清单不可用或有校验失败。
+    """
+    if not _CHECKSUM_FILE.is_file():
+        logger.error("校验清单不存在: %s", _CHECKSUM_FILE)
+        logger.info("提示: 请从权威来源获取哈希并填入 docs/SHA256SUMS.models")
+        return False
+
+    # 解析校验清单；只有 64 位十六进制哈希 + 非空路径才算有效条目。
     entries: list[tuple[str, str]] = []
     with open(_CHECKSUM_FILE, encoding="utf-8") as f:
         for line in f:
@@ -65,19 +67,22 @@ def verify_checksums() -> bool:
             if not line or line.startswith("#"):
                 continue
             parts = line.split(None, 1)
-            if len(parts) == 2:
-                expected_hash, rel_path = parts
-                entries.append((expected_hash.lower().strip(), rel_path.strip()))
+            if len(parts) != 2:
+                continue
+            expected_hash, rel_path = (part.strip() for part in parts)
+            expected_hash = expected_hash.lower()
+            if len(expected_hash) == 64 and all(char in "0123456789abcdef" for char in expected_hash) and rel_path:
+                entries.append((expected_hash, rel_path))
 
     if not entries:
-        logger.info("校验清单为空（无实际哈希值），跳过校验")
-        logger.info("提示: 请运行 sha256sum 生成实际值并填入 docs/SHA256SUMS.models")
-        return True
+        logger.error("校验清单为空或无有效哈希条目: %s", _CHECKSUM_FILE)
+        logger.info("提示: 请从权威来源获取 SHA256 值并填入 docs/SHA256SUMS.models")
+        return False
 
     all_ok = True
     for expected_hash, rel_path in entries:
         file_path = _MODELS_DIR / rel_path
-        if not file_path.exists():
+        if not file_path.is_file():
             logger.error("[FAIL] 文件缺失: %s", rel_path)
             all_ok = False
             continue

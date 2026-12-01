@@ -600,6 +600,9 @@ class SecurityConfig(BaseModel):
             保存/后处理/流式序列化三条路径统一经 ``watermark.watermark_enabled()``
             消费本开关（NEXT 评估 P2-2 之前仅作字段存在、未被消费）；
             ``WATERMARK_SOURCE_ID`` 为代码常量，不可通过配置篡改。
+        reference_audio_min_seconds: 参考音频最小时长（秒），0 表示关闭下限校验。
+        reference_audio_max_seconds: 参考音频最大时长（秒），默认 30.0，
+            依据 VoxCPM2 TTSEngine 文档推荐的 3~30 秒清晰单人语音；0 表示关闭上限校验。
     """
 
     model_config = ConfigDict(extra="ignore")
@@ -669,7 +672,12 @@ class SecurityConfig(BaseModel):
     reference_audio_min_seconds: float = Field(
         default=3.0,
         ge=0.0,
-        description="P0：上传参考音频最小时长（秒），0 表示关闭时长校验；同时拒绝近静音音频",
+        description="P0：上传参考音频最小时长（秒），0 表示关闭时长下限校验；同时拒绝近静音音频",
+    )
+    reference_audio_max_seconds: float = Field(
+        default=30.0,
+        ge=0.0,
+        description="P0：上传参考音频最大时长（秒），依据 VoxCPM2 文档推荐 3~30 秒；0 表示关闭上限校验，超长返回 413",
     )
     # 桌面分发与安全加固 P0：启动完整性自检强制模式。
     # enforce=True 时验签/哈希失败将抛 RuntimeError 拒绝启动（fail-fast）；

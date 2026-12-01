@@ -55,6 +55,7 @@ from ...model_manager import _time_estimator
 from ...monitor import get_health_monitor
 from ...path_guard import ensure_within_dir, is_bare_filename
 from ...security.audit import log_audit
+from ...utils import is_upload_id, resolve_uploaded_audio_id
 from ..system import increment_generation, log_operation
 
 router = APIRouter(prefix="/api/generate", tags=["generate"])
@@ -1296,21 +1297,25 @@ def validate_reference_audio_quality(
     filepath: str,
     min_seconds: float = 3.0,
     silence_rms_threshold: float = 0.001,
+    max_seconds: float = 30.0,
+    fail_open_on_decode_error: bool = True,
 ) -> str | None:
     """P0 安全整改：校验参考音频时长与语音活动。
 
-    使用 soundfile 解码后计算时长与 RMS 能量，拒绝过短或近静音文件。
-    解码失败时 fail-open（不阻断上传），因为魔数校验已保证格式合法。
+    使用 soundfile 解码后计算时长与 RMS 能量，拒绝过短、超长或近静音文件。
+    默认保留解码失败 fail-open 的兼容行为；上传入口必须显式 fail-closed。
 
     Args:
         filepath: 已保存的音频文件绝对路径。
-        min_seconds: 最小时长（秒），0 表示关闭时长校验。
+        min_seconds: 最小时长（秒），0 表示关闭下限校验。
         silence_rms_threshold: RMS 能量低于此值视为近静音。
+        max_seconds: 最大时长（秒），0 表示关闭上限校验。
+        fail_open_on_decode_error: True 时解码失败放行；False 时返回明确错误。
 
     Returns:
         None 表示通过；字符串为失败原因（供错误响应使用）。
     """
-    if min_seconds <= 0:
+    if min_seconds <= 0 and max_seconds <= 0:
         return None
     try:
         import numpy as np
@@ -1318,8 +1323,10 @@ def validate_reference_audio_quality(
 
         data, sr = sf.read(filepath, always_2d=True)
         duration = len(data) / float(sr)
-        if duration < min_seconds:
-            return f"参考音频时长过短（{duration:.1f}s < {min_seconds}s），请上传至少 {min_seconds}s 的清晰语音"
+        if min_seconds > 0 and duration < min_seconds:
+            return f"参考音频时长过短（{duration:.1f}s < {min_seconds:g}s），请上传至少 {min_seconds:g}s 的清晰语音"
+        if max_seconds > 0 and duration > max_seconds:
+            return f"参考音频时长超长（{duration:.1f}s > {max_seconds:g}s），请上传不超过 {max_seconds:g}s 的清晰语音"
         mono = data.mean(axis=1)
         rms = float(np.sqrt(np.mean(mono.astype(np.float64) ** 2)))
         if rms < silence_rms_threshold:
@@ -1327,7 +1334,43 @@ def validate_reference_audio_quality(
         return None
     except Exception:  # noqa: BLE001
         logger.debug("参考音频质量校验跳过（解码失败）: %s", filepath)
+        if fail_open_on_decode_error:
+            return None
+        return "参考音频无法解码或校验失败，请重新上传有效音频"
+
+
+def _get_reference_audio_duration_limits() -> tuple[float, float]:
+    """读取上传参考音频的共享时长上下限；配置异常时回退到安全默认值。"""
+    try:
+        security = get_config().pydantic_config.security
+        return float(security.reference_audio_min_seconds), float(security.reference_audio_max_seconds)
+    except Exception:  # noqa: BLE001
+        return 3.0, 30.0
+
+
+def resolve_reference_audio_path(value: str | None) -> str | None:
+    """将客户端传入的 ``ref_audio_path`` 字段解析为服务端参考音频路径。
+
+    该字段现在只接受 ``/api/upload/audio`` 返回的 ``upload_id``，不再接受
+    任意本地路径。空值表示未指定；非法、不存在或匹配不唯一的 ID 均拒绝。
+
+    Args:
+        value: 客户端提交的 upload_id；None 或空字符串表示未指定。
+
+    Returns:
+        uploads 目录内唯一匹配文件的绝对路径；未指定时返回 None。
+
+    Raises:
+        ValueError: 输入不是合法 upload_id，或 ID 无法唯一解析到目录内文件。
+    """
+    if value is None or value == "":
         return None
+    if not is_upload_id(value):
+        raise ValueError("参考音频格式无效：ref_audio_path 必须传入 /api/upload/audio 返回的 upload_id")
+    resolved = resolve_uploaded_audio_id(value)
+    if resolved is None:
+        raise ValueError("参考音频 upload_id 无效、文件不存在或匹配不唯一，请重新上传")
+    return resolved
 
 
 async def save_uploaded_audio(
@@ -1349,7 +1392,10 @@ async def save_uploaded_audio(
 
     Returns:
         成功: (绝对保存路径, None)
-        失败: (None, HTMLResponse 400)
+        失败: (None, HTMLResponse 400 / 413)，参考音频超长时返回 413。
+
+    Raises:
+        OSError: 文件写入失败。
     """
     if not upload_file or not upload_file.filename:
         return None, None
@@ -1386,16 +1432,20 @@ async def save_uploaded_audio(
     async with aiofiles.open(upload_path, "wb") as f:
         await f.write(content)
 
-    # P0 安全整改：参考音频时长 + 语音活动门槛（拒绝过短/近静音文件）
-    try:
-        min_sec = float(get_config().pydantic_config.security.reference_audio_min_seconds)
-    except Exception:  # noqa: BLE001
-        min_sec = 3.0
-    quality_err = validate_reference_audio_quality(upload_path, min_seconds=min_sec)
+    # P0 安全整改：参考音频时长 + 语音活动门槛（拒绝过短/超长/近静音文件）。
+    # 与独立 /api/upload/audio 共用同一配置读取和质量校验函数。
+    min_sec, max_sec = _get_reference_audio_duration_limits()
+    quality_err = validate_reference_audio_quality(
+        upload_path,
+        min_seconds=min_sec,
+        max_seconds=max_sec,
+        fail_open_on_decode_error=False,
+    )
     if quality_err:
         with contextlib.suppress(OSError):
             os.remove(upload_path)
-        return None, _error_html(request, quality_err, title_key=title_key)
+        status_code = 413 if quality_err.startswith("参考音频时长超长") else 400
+        return None, _error_html(request, quality_err, title_key=title_key, status_code=status_code)
 
     return upload_path, None
 

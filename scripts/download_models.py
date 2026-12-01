@@ -12,8 +12,9 @@
     分离，重复运行只补缺失分片，不重下）。
 
 安全：
-    - 下载完成后按 docs/SHA256SUMS.models 做 SHA256 比对（若该模型已有登记哈希）；
-      清单为空时退化为「文件存在 + 权重文件体积预检」，不阻断（与 verify_model_checksums.py 的 no-op 行为一致）。
+    - 下载完成后按 docs/SHA256SUMS.models 做 SHA256 比对，并检查 required 核心文件。
+      默认 fail-closed：清单缺失、无有效条目或当前模型没有哈希条目均判定失败，不再以体积预检兜底。
+      仅显式 --no-verify 可跳过 SHA256 比对，required 核心文件仍须存在。
     - 框架本身（Apache-2.0）只做编排，权重指向官方仓库、由用户自取——
       本脚本不打包任何权重，符合「发框架、用户自取模型」的分发策略。
 
@@ -60,7 +61,7 @@ MODELS_DIR = PROJECT_ROOT / "model"
 #:   ms_repo    : ModelScope 仓库 ID（None 表示 ModelScope 无源）
 #:   license    : 许可提示（仅提示，不做强制校验）
 #:   note       : 落盘后的摆放注意 / 引擎期望目录结构
-#:   required   : 期望存在的核心文件（相对 local_dir）；缺失则告警
+#:   required   : 期望存在的核心文件（相对 local_dir）；缺失则校验失败
 MODEL_REGISTRY: list[dict] = [
     {
         "key": "voxcpm2",
@@ -256,74 +257,73 @@ def _arrange_openvoice(local_dir: Path) -> None:
 
 
 def _verify_model(name: str, entry: dict, local_dir: Path, do_verify: bool) -> bool:
-    """下载后校验：优先 SHA256 清单比对；清单无该模型条目时退化为体积预检。
+    """下载后校验：SHA256 清单比对 + required 核心文件检查。
+
+    默认 fail-closed：清单缺失、无有效条目或当前模型没有哈希条目均返回 False。
+    显式 ``do_verify=False``（--no-verify）仅跳过哈希比对，仍检查 required。
 
     Returns:
         True 通过 / False 失败（失败时调用方据此返回非零退出码）。
     """
     # 1) 核心文件存在性
-    missing = [f for f in entry["required"] if not (local_dir / f).exists()]
+    missing = [f for f in entry["required"] if not (local_dir / f).is_file()]
     if missing:
-        logger.warning("[%s] 缺少核心文件: %s —— 请核对仓库实际文件布局", name, missing)
+        logger.error("[%s] 缺少核心文件: %s", name, missing)
 
     if not do_verify:
         logger.info("[%s] 已跳过哈希校验（--no-verify）", name)
         return not missing
 
-    # 2) SHA256 比对（仅当清单里有该模型的条目）
+    # 2) SHA256 比对；清单不可用或没有当前模型的有效条目时禁止放行。
     sums_file = PROJECT_ROOT / "docs" / "SHA256SUMS.models"
-    if sums_file.exists():
-        import hashlib
-
-        entries: list[tuple[str, str]] = []
-        with open(sums_file, encoding="utf-8") as fh:
-            for line in fh:
-                line = line.strip()
-                if not line or line.startswith("#"):
-                    continue
-                parts = line.split(None, 1)
-                if len(parts) == 2:
-                    entries.append((parts[0].lower().strip(), parts[1].strip()))
-
-        prefix = f"{entry['local_dir']}/"
-        relevant = [(h, p) for h, p in entries if p.startswith(prefix)]
-        if relevant:
-            logger.info("[%s] 比对 %d 个已登记哈希…", name, len(relevant))
-            ok = True
-            for expected, rel in relevant:
-                fp = PROJECT_ROOT / "model" / rel
-                if not fp.exists():
-                    logger.error("[%s][FAIL] 文件缺失: %s", name, rel)
-                    ok = False
-                    continue
-                h = hashlib.sha256()
-                with open(fp, "rb") as f:
-                    for c in iter(lambda: f.read(1 << 20), b""):
-                        h.update(c)
-                if h.hexdigest() == expected:
-                    logger.info("[%s][OK]   %s", name, rel)
-                else:
-                    logger.error("[%s][FAIL] %s 哈希不匹配", name, rel)
-                    ok = False
-            return ok and not missing
-        logger.info("[%s] 清单中暂无该模型哈希，退化为体积预检", name)
-
-    # 3) 体积预检（清单为空时的 no-op 等价物）
-    weight_exts = {".pth", ".pt", ".safetensors", ".bin"}
-    weights = [f for f in local_dir.rglob("*") if f.suffix in weight_exts]
-    if not weights:
-        logger.warning("[%s] 未在 %s 找到任何权重文件（可能下载不完整）", name, local_dir)
+    if not sums_file.is_file():
+        logger.error("[%s][FAIL] 校验清单不存在: %s", name, sums_file)
         return False
-    # 说话人嵌入（*_se.pth，如 OpenVoice base speakers）合法体积即几百 KB，
-    # 不属于"过小=损坏"判定面（2026-10-27 真网实测：openvoice 每次都被误判 fail）。
-    speaker_embed_suffix = "_se.pth"
-    tiny = [w for w in weights if w.stat().st_size < 1024 * 1024 and not w.name.endswith(speaker_embed_suffix)]
-    for w in weights:
-        logger.info("[%s][OK] %s (%.1f MB)", name, w.name, w.stat().st_size / 1e6)
-    if tiny:
-        logger.warning("[%s] 存在过小权重文件（<1MB，可能损坏）: %s", name, tiny)
+
+    import hashlib
+
+    entries: list[tuple[str, str]] = []
+    with open(sums_file, encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            parts = line.split(None, 1)
+            if len(parts) != 2:
+                continue
+            expected, rel = (part.strip() for part in parts)
+            expected = expected.lower()
+            if len(expected) == 64 and all(char in "0123456789abcdef" for char in expected) and rel:
+                entries.append((expected, rel))
+
+    if not entries:
+        logger.error("[%s][FAIL] 校验清单为空或无有效哈希条目: %s", name, sums_file)
         return False
-    return not missing
+
+    prefix = f"{entry['local_dir']}/"
+    relevant = [(h, p) for h, p in entries if p.startswith(prefix)]
+    if not relevant:
+        logger.error("[%s][FAIL] 校验清单中暂无该模型的有效哈希条目", name)
+        return False
+
+    logger.info("[%s] 比对 %d 个已登记哈希…", name, len(relevant))
+    ok = True
+    for expected, rel in relevant:
+        fp = PROJECT_ROOT / "model" / rel
+        if not fp.is_file():
+            logger.error("[%s][FAIL] 文件缺失: %s", name, rel)
+            ok = False
+            continue
+        h = hashlib.sha256()
+        with open(fp, "rb") as f:
+            for c in iter(lambda: f.read(1 << 20), b""):
+                h.update(c)
+        if h.hexdigest() == expected:
+            logger.info("[%s][OK]   %s", name, rel)
+        else:
+            logger.error("[%s][FAIL] %s 哈希不匹配", name, rel)
+            ok = False
+    return ok and not missing
 
 
 def _clone_code_repo(entry: dict) -> bool:
@@ -353,7 +353,7 @@ def download_one(entry: dict, source: str, do_verify: bool) -> bool:
     Args:
         entry: MODEL_REGISTRY 中的一项。
         source: "auto"（魔搭优先）/ "hf" / "modelscope"。
-        do_verify: 是否做哈希/体积校验。
+        do_verify: 是否做 SHA256 校验（False 时仍检查 required 核心文件）。
 
     Returns:
         True 成功，False 失败。
@@ -437,7 +437,7 @@ def main() -> int:
         default="auto",
         help="下载源策略：auto=魔搭优先、失败回退 HF 镜像；hf=只用 HF 镜像；modelscope=只用魔搭",
     )
-    parser.add_argument("--no-verify", action="store_true", help="跳过 SHA256 / 体积校验")
+    parser.add_argument("--no-verify", action="store_true", help="跳过 SHA256 校验（仍检查 required 核心文件）")
     args = parser.parse_args()
 
     if not args.all and not args.model:

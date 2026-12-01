@@ -93,6 +93,7 @@ class TestRefTextReachesEngine:
         monkeypatch.setattr(vc_clone, "pre_validate", lambda *a, **k: None)
         monkeypatch.setattr(vc_clone, "save_uploaded_audio", self._no_upload)
         monkeypatch.setattr(vc_clone, "resolve_persona_ref", self._persona_ref)
+        monkeypatch.setattr(vc_clone, "resolve_reference_audio_path", lambda _upload_id: "C:/fake/ref.wav")
         monkeypatch.setattr(vc_clone, "_execute_generation", self._fake_execute)
         monkeypatch.setattr(vc_clone.registry, "get_current_engine", lambda: _FakeEngine())
         return calls
@@ -104,7 +105,7 @@ class TestRefTextReachesEngine:
             "request": SimpleNamespace(state=SimpleNamespace(request_id="r")),
             "text": "你好世界",
             "instruction": "",
-            "ref_audio_path": "C:/fake/ref.wav",
+            "ref_audio_path": "upload_" + "a" * 32,
             "persona_name": "",
             "cfg": 2.0,
             "norm": "true",

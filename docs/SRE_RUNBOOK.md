@@ -167,7 +167,7 @@ SHA-256 复验（`scripts/generate_model_checksums.py` 生成，C1 加载链路�
   原地待属主判定）。**注意：隔离前取的备份物（含 12:17/12:18/14:29 三份）仍含噪声**，
   重取干净备份待属主拍板。详见 `_archive/执行记录/2026-11/2026-11-02-f6-test-db-isolation.md`。
 
-- 权重：`model/` 离线冷备，恢复后必须 SHA-256 复验（见 `scripts/verify_model_checksums.py`）。
+- 权重：`model/` 离线冷备，恢复后必须 SHA-256 复验（见 `scripts/verify_model_checksums.py`）；`docs/SHA256SUMS.models` 缺失、为空或缺少当前模型条目时校验失败，禁止退化为体积预检。
 - 密钥：使用外部 Secret 管理（KMS / CI secrets），禁止明文入库。
 
 ### 3.4 演练台账（目标库级，2026-10-31 首录）

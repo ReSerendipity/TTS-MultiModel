@@ -7,16 +7,21 @@
    分配一致的颜色主题，返回 (color_key, css_hex) 二元组。
 3. 文本标签包装（add_tag）：为剧本文本添加 [说话人] 或 [uv_break] 等控制标签，
    同样由 script.py 剧本工坊调用。
+4. 上传参考音频 ID（new_upload_id / is_upload_id / resolve_uploaded_audio_id）：
+   对外只暴露不可枚举的 ID，由服务端在 outputs/uploads/ 内唯一映射实际路径。
 """
 
 import contextlib
 import glob
 import logging
 import os
+import re
+import secrets
 import shutil
 import tempfile
 import time
 from collections.abc import Iterable
+from pathlib import Path
 
 from .config import _ROLE_COLOR_MAP, SAVE_DIR
 
@@ -46,6 +51,49 @@ _SYSTEM_TEMP_PREFIXES: tuple[str, ...] = (
 
 # 临时文件最大年龄（秒）：1 小时
 _MAX_TEMP_AGE_SECONDS: int = 3600
+
+# 对外上传 ID 仅使用小写 hex；完整匹配拒绝路径分隔符、空白和额外后缀。
+_UPLOAD_ID_PATTERN = re.compile(r"upload_[0-9a-f]{32}")
+
+
+def new_upload_id() -> str:
+    """生成不可预测的上传 ID：``upload_`` 前缀 + 16 字节随机数的 32 位 hex。"""
+    return f"upload_{secrets.token_hex(16)}"
+
+
+def is_upload_id(value: object) -> bool:
+    """严格校验上传 ID 的完整格式，不接受路径或其他字符串。"""
+    return isinstance(value, str) and _UPLOAD_ID_PATTERN.fullmatch(value) is not None
+
+
+def resolve_uploaded_audio_id(upload_id: object) -> str | None:
+    """在 ``outputs/uploads/`` 内唯一解析上传 ID，并执行 realpath 目录约束。
+
+    只匹配 ``{upload_id}.{ext}`` 形式的普通文件。找不到、匹配多个文件、
+    符号链接越界或文件系统异常时返回 None，绝不回退到其他目录。
+
+    Args:
+        upload_id: 待解析的上传 ID；非法输入直接返回 None。
+
+    Returns:
+        唯一匹配文件的绝对 realpath；无法安全解析时返回 None。
+    """
+    if not is_upload_id(upload_id):
+        return None
+
+    upload_dir = Path(SAVE_DIR) / "uploads"
+    try:
+        root = upload_dir.resolve()
+        matches = [path for path in upload_dir.glob(f"{upload_id}.*") if path.is_file()]
+        if len(matches) != 1:
+            return None
+        resolved = matches[0].resolve()
+        resolved.relative_to(root)
+        if not resolved.is_file():
+            return None
+        return str(resolved)
+    except (OSError, RuntimeError, ValueError):
+        return None
 
 
 def cleanup_temp_files(files: Iterable[str] | None = None) -> int:

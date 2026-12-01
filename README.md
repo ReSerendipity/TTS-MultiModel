@@ -99,8 +99,8 @@ chmod +x scripts/install.sh && ./scripts/install.sh
 
 ```bash
 docker compose up -d
-# 或拉取随版本发布的 GHCR 镜像；版本以 config.yaml 为准（当前 2.9.0，截至 2026-11-04）
-docker pull ghcr.io/reserendipity/tts-multimodel:2.9.0
+# 或拉取随版本发布的 GHCR 镜像；版本以 config.yaml 为准（当前 2.12.6，截至 2026-11-23）
+docker pull ghcr.io/reserendipity/tts-multimodel:2.12.6
 ```
 
 启动后访问 <http://localhost:7869>。最小验证：浏览器打开该地址能看到左侧导航与「声音设计」工作台；或命令行运行 `tts-multimodel --help`（源码直跑为 `python app/integrated_app/cli.py --help`）。
@@ -221,13 +221,14 @@ tts-multimodel generate design --text "你好" --control "calm male voice" --jso
 ### 常见问题（FAQ）
 
 1. **一定要有 GPU 吗？** 本地引擎建议 GPU，但项目注册了 Edge-TTS 在线兜底引擎，无 GPU 也能在 CPU 上体验完整界面与在线合成；要跑 VoxCPM2 / IndexTTS 等本地引擎则建议 6.5 GB+ 显存。
-2. **模型权重从哪里来？** 框架本身不含权重。运行 `python scripts/download_models.py --all` 从官方仓库下载到 `model/` 对应子目录；也可手动下载。
+2. **模型权重从哪里来？** 框架本身不含权重。运行 `python scripts/download_models.py --all` 从官方仓库下载到 `model/` 对应子目录；也可手动下载。下载后会校验 `docs/SHA256SUMS.models`，清单缺失、为空或缺少当前模型条目时命令失败，不会退化为“只看体积”。
 3. **LoRA 微调现在能用吗？** LoRA 训练链路已随仓库提供（`pip install -e .[training]`），但属实验特性、未经真机训练验证，12 GB 显存上训练前需先卸载推理引擎以免 OOM。
 4. **商用需要注意什么？** 项目代码 Apache-2.0 可商用；但各模型权重许可不同——IndexTTS 2.5/2.0 采用 bilibili Model Use License，商用须事先向 bilibili 登记并取得书面授权；Breeze TTS 2 权重与自托管输出仅限研究/非商用，详见 `docs/model-cards/`。
 
 ### 文档与治理
 
 - 安全策略：[docs/SECURITY.md](docs/SECURITY.md)
+- 引擎接口与能力矩阵：[docs/ENGINE_CAPABILITIES.md](docs/ENGINE_CAPABILITIES.md)
 - 模型卡片与许可：[docs/model-cards/](docs/model-cards/README.md)
 - 运行手册与回滚：[docs/SRE_RUNBOOK.md](docs/SRE_RUNBOOK.md)、[docs/rollback_sop.md](docs/rollback_sop.md)
 - 治理规范：[ReSerendipity/.github/governance](https://github.com/ReSerendipity/.github/tree/main/governance)
@@ -245,7 +246,7 @@ tts-multimodel generate design --text "你好" --control "calm male voice" --jso
 本项目是**本地自托管工具**，不对外提供语音合成服务；生成音频的使用责任由使用者承担。
 
 - **禁止冒充他人**：不得用克隆音色冒充真实人物、伪造其言论，或用于诈骗、骚扰、虚假信息传播。
-- **输出宜标注为 AI 合成**：对外发布合成语音时，请在音频或说明中明示「AI 合成」。《互联网信息服务深度合成管理规定》第十七条要求提供合成人声服务的组织和个人对生成内容作出标识；本工具默认**不**在输出音频中嵌入水印或来源元数据，标识需由使用者自行添加。
+- **输出宜标注为 AI 合成**：对外发布合成语音时，请在音频或说明中明示「AI 合成」。《互联网信息服务深度合成管理规定》第十七条要求提供合成人声服务的组织和个人对生成内容作出标识；本项目默认开启输出音频水印（`security.audio_watermark_enabled=true`），仍建议在发布说明中保留显式标识。
 - **克隆前取得授权**：克隆他人音色应取得本人同意，不要上传无权使用的参考音频。
 
 ---
@@ -327,8 +328,8 @@ chmod +x scripts/install.sh && ./scripts/install.sh
 
 ```bash
 docker compose up -d
-# or pull the versioned GHCR image; tag follows config.yaml (currently 2.9.0, as of 2026-11-04)
-docker pull ghcr.io/reserendipity/tts-multimodel:2.9.0
+# or pull the versioned GHCR image; tag follows config.yaml (currently 2.12.6, as of 2026-11-23)
+docker pull ghcr.io/reserendipity/tts-multimodel:2.12.6
 ```
 
 Then open <http://localhost:7869>. Sanity check: the left sidebar and the "Voice design" workbench render in the browser, or run `tts-multimodel --help` (from source: `python app/integrated_app/cli.py --help`).
@@ -363,13 +364,14 @@ The CLI currently covers VoxCPM2 `design` / `clone` / `batch`. IndexTTS synthesi
 ### FAQ
 
 1. **Do I need a GPU?** Local engines prefer one, but the registered Edge-TTS fallback lets you explore the full UI on CPU; run VoxCPM2 / IndexTTS etc. with 6.5 GB+ VRAM.
-2. **Where do model weights come from?** The framework bundles none. Run `python scripts/download_models.py --all` to fetch them into the matching `model/` subdirectories, or download manually.
+2. **Where do model weights come from?** The framework bundles none. Run `python scripts/download_models.py --all` to fetch them into the matching `model/` subdirectories, or download manually. Downloads are verified against `docs/SHA256SUMS.models`; a missing/empty manifest or missing entries for the current model fails the command instead of falling back to size-only checks.
 3. **Is LoRA training ready?** The training path ships in-repo (`pip install -e .[training]`) but is experimental and not yet validated on real hardware; unload inference engines first on a 12 GB card to avoid OOM.
 4. **Can I use this commercially?** The code is Apache-2.0, but weight licenses differ — IndexTTS 2.5/2.0 use the bilibili Model Use License and require prior written registration for commercial use; Breeze TTS 2 weights and self-hosted outputs are research/non-commercial only. See `docs/model-cards/`.
 
 ### Docs & governance
 
 - Security policy: [docs/SECURITY.md](docs/SECURITY.md)
+- Engine interface & capability matrix: [docs/ENGINE_CAPABILITIES.md](docs/ENGINE_CAPABILITIES.md)
 - Model cards & licenses: [docs/model-cards/](docs/model-cards/README.md)
 - Runbook & rollback: [docs/SRE_RUNBOOK.md](docs/SRE_RUNBOOK.md), [docs/rollback_sop.md](docs/rollback_sop.md)
 - Governance: [ReSerendipity/.github/governance](https://github.com/ReSerendipity/.github/tree/main/governance)
@@ -387,7 +389,7 @@ Project code is licensed under [Apache License 2.0](LICENSE), Copyright (c) 2026
 This project is a **self-hosted local tool**, not a hosted synthesis service; responsibility for generated audio lies with the operator.
 
 - **No impersonation**: do not clone a voice to impersonate a real person, fabricate their statements, or use it for fraud, harassment, or disinformation.
-- **Label outputs as AI-generated**: when publishing synthesized speech, state that it is AI-generated. Article 17 of China's Deep Synthesis Regulation requires providers of synthetic-voice services to label generated content; this tool does **not** embed watermarks or provenance metadata in the audio by default, so the label must be added by the operator.
+- **Label outputs as AI-generated**: when publishing synthesized speech, state that it is AI-generated. Article 17 of China's Deep Synthesis Regulation requires providers of synthetic-voice services to label generated content; output audio watermarking is enabled by default (`security.audio_watermark_enabled=true`), and an explicit publication label is still recommended.
 - **Get consent before cloning**: obtain the speaker's permission and do not upload reference audio you have no right to use.
 
 ---
