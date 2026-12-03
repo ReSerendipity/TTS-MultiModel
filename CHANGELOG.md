@@ -2,6 +2,28 @@
 
 > 说明：以下历史条目中提及的 `AGENTS.md` 为**本地维护、不随仓库分发**的资产（`.gitignore` 已忽略）；条目仅为变更发生时的历史记录，clone 读者无需在仓库中查找该文件。同理，条目中提及的 `docs/project/`、`docs/_devarchive/`、`docs/reports/`、`docs/agents/` 等本地文档路径已于 2026-11-04 迁至 `local/docs-archive/`（本地归档，未随仓库发布），条目内路径按迁移前写法原样保留。
 
+## [2.13.0](https://github.com/ReSerendipity/TTS-Turbo/compare/v2.12.6...v2.13.0) (2026-12-03)
+
+
+### Features
+
+* **training:** 训练检查点状态与恢复增强，模型校验流程收敛 ([cc6ccda](https://github.com/ReSerendipity/TTS-Turbo/commit/cc6ccda73db3ab3f04726ee2fa7671bf2605c306))
+
+
+### Bug Fixes
+
+* **ci:** derive attestation subject-name from IMAGE_NAME instead of hardcoding ([e040211](https://github.com/ReSerendipity/TTS-Turbo/commit/e0402118e85a820116ed97e49d8080d507317b28))
+* **ci:** verify-relaunch 加 checkout + gh --repo，修 release download 无 git 上下文 ([62e7b0e](https://github.com/ReSerendipity/TTS-Turbo/commit/62e7b0edb53ff0060acf33b0c3b76652dfbd3987))
+* **ci:** 验收脚本改用 appPid 避开只读变量冲突 ([35ced03](https://github.com/ReSerendipity/TTS-Turbo/commit/35ced03a9646e61e88f267ad23556a9ffe897a8c))
+* **cli:** 让 legacy design 的 --json 返回结构化结果 ([3a8d959](https://github.com/ReSerendipity/TTS-Turbo/commit/3a8d95981b2849eeda9fdb41c7c9e5a200460f84))
+* **integrity:** unify model checksum manifest path and generator ([7ae9e58](https://github.com/ReSerendipity/TTS-Turbo/commit/7ae9e580990876cb303132ff42d47eef6275b5d9))
+* sync official URLs and re-sign integrity manifest for TTS-Turbo ([fece2b6](https://github.com/ReSerendipity/TTS-Turbo/commit/fece2b6b078094628824c704d430d94730197039))
+
+
+### Documentation
+
+* sync repo and ghcr image URLs after rename to TTS-Turbo ([c93786e](https://github.com/ReSerendipity/TTS-Turbo/commit/c93786e6e324ece78dbb0fc06aa53773a6421ccd))
+
 ## [2.12.6](https://github.com/ReSerendipity/TTS-MultiModel/compare/v2.12.5...v2.12.6) (2026-11-23)
 
 
