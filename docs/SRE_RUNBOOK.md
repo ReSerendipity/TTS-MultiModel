@@ -54,7 +54,7 @@ kubectl rollout undo deployment/tts-multimodel
 
 ### 2.3 权重回滚（禁区）
 
-`model/` 为权重禁区，禁止运行时修改。权重回滚需经人工逐项确认 + `model_checksums.json`
+`model/` 为权重禁区，禁止运行时修改。权重回滚需经人工逐项确认 + `docs/SHA256SUMS.models`
 SHA-256 复验（`scripts/generate_model_checksums.py` 生成，C1 加载链路校验）。
 
 ### 2.4 回滚检查清单
@@ -84,7 +84,7 @@ SHA-256 复验（`scripts/generate_model_checksums.py` 生成，C1 加载链路�
 | 单 Pod 崩溃 | < 1 min | 0 | k8s 自愈（liveness 重启） |
 | 节点宕机 | < 5 min | 0 | 调度到其他节点 |
 | 配置误改 | < 10 min | 0 | Git 回滚配置 |
-| 权重损坏/篡改 | < 30 min | 按留存策略 | 从备份恢复权重 + `model_checksums.json` 复验 |
+| 权重损坏/篡改 | < 30 min | 按留存策略 | 从备份恢复权重 + `docs/SHA256SUMS.models` 复验 |
 | 数据库（history_db）损坏 | < 15 min | ≤ 留存窗口 | 从备份恢复 SQLite；HMAC 链校验失败即告警 |
 | 密钥泄露 | < 5 min | — | 轮转 `TTS_API_AUTH_TOKEN` / `TTS_PII_FERNET_KEY`，重启使配置生效 |
 
@@ -217,7 +217,7 @@ SHA-256 复验（`scripts/generate_model_checksums.py` 生成，C1 加载链路�
 | 容量采样时序（GPU/CPU/内存） | `GET /api/system/capacity`（observability，报告 C4 补录） |
 | 审计日志（近 N 条） | `GET /api/system/audit?limit=100`（受 `/api/*` 鉴权保护） |
 | 优雅关闭 | `POST /api/system/shutdown` |
-| 权重哈希清单生成 | `python scripts/generate_model_checksums.py --out model_checksums.json` |
+| 权重哈希清单生成 | `python scripts/generate_model_checksums.py`（默认写 `docs/SHA256SUMS.models`） |
 
 ## 治理与勘误速查（2026-09-18）
 
