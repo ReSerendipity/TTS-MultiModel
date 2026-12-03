@@ -1,0 +1,114 @@
+# TTS_MultiModel — 模型权重 SHA256 校验清单
+#
+# 用途：防止模型权重在传输 / 存储过程中被篡改（中间人、镜像站替换、磁盘损坏）。
+# 下载脚本（scripts/download_models.py）与 scripts/verify_model_checksums.py 均比对本文件。
+#
+# 格式：<SHA256哈希>  <相对路径>
+# 路径相对于 model/ 目录（旧文档误写为 pretrained_models/，已更正）
+#
+# 如何重新生成（仅维护者执行，需在已下载的 model/ 上）：
+#   cd model
+#   find . -type f \( -name "*.pth" -o -name "*.pt" -o -name "*.safetensors" -o -name "*.bin" -o -name "*.model" -o -name "config.yaml" -o -name "configuration.json" -o -name "*.json" -o -name "*.tiktoken" -o -name "*.onnx" \) -exec sha256sum {} \; > ../docs/SHA256SUMS.models
+#
+# 验证命令（用户执行）：
+#   python scripts/verify_model_checksums.py
+#
+# ⚠️ 关于哈希来源的重要说明：
+#   本清单当前记录的是「本地已下载权重」实测得到的基线哈希（self-consistency baseline）。
+#   它能在「下载之后、使用之前」检测到文件损坏或被本地替换，但**不能**证明权重在
+#   从官方仓库下载的当下未被恶意镜像篡改——要做到这一点，需把下方哈希替换为
+#   官方仓库 / 发布页公布的权威哈希（或由可信 CI 在干净环境重算后签名发布）。
+#   正式发布前请逐模型用官方哈希覆盖本清单。
+#
+#   VoxCPM2 / IndexTTS / SenseVoice / zipenhancer 的哈希已实测填入（本地权重存在）。
+#   OpenVoice（voicebox）/ Step-Audio-EditX（step-audio-editx）尚未下载，见文末模板，
+#   下载后运行上方 find 命令生成并粘贴到对应章节。
+
+# === VoxCPM2（voxcpm2 核心引擎） (model/VoxCPM2/) ===
+068594063e37662c02b21acf42ebb334ef6a74fb810e68a2368f88f08351de76  VoxCPM2/special_tokens_map.json
+405f0dcd92f7feba6011ed4eac5c8d4f74cba9712f07fd5cfa3063bbdd95402c  VoxCPM2/config.json
+94b5d51e107e0507d4acc976cfdadb64edd6fd06d1f751dadbf2fd1594274bf1  VoxCPM2/audiovae.pth
+e78a3ebb48a0b9437efd1823b6b726c823da89e49dd8bcc90c02419d9baa772b  VoxCPM2/tokenizer_config.json
+f7f964cfa9da23653baec6e6f7750719977ad944ed9f95fe52fe3a620506891d  VoxCPM2/model.safetensors
+f8984687e4a92a3503d521396d454b7d68e9fdaab2a0288eb3536c7c1aa4bc20  VoxCPM2/tokenizer.json
+
+# === IndexTTS-2.5（indextts2 引擎） (model/IndexTTS-2.5/) ===
+11293257a8df593c154a8ecd5fc039f3076de35411e35f06d41b471e136f6641  IndexTTS-2.5/qwen0.6bemo4-merge/model.safetensors
+147bae7844ddfb8767c1f9cc0f505d4a26839bd6fbb0656d6d6bc17c82e9108a  IndexTTS-2.5/qwen0.6bemo4-merge/tokenizer_config.json
+18adf417be3e8f5e2e48e30f7420c719170a6870619436250f360d626877870e  IndexTTS-2.5/config.yaml
+2e04bc223dfb548dde52faebe2a819964523ff749cbe26467c49380aa371594f  IndexTTS-2.5/qwen0.6bemo4-merge/config.json
+3388cf5fd3493c9ac9c69851d8e7a8badcfb4f3dc631020c4961371646d5ada8  IndexTTS-2.5/hf_cache/campplus_cn_common.bin
+3caa7e27973c6cd2181b5ee817702cf2d52091a4dea8e3c640ae29331411cf2e  IndexTTS-2.5/configuration.json
+43a8f4c30eccdf201958d3b9713511482c19d56dc20b0b1c4ee1e6b080b19d85  IndexTTS-2.5/gpt.pth
+6453260cdb41552215d87400ab399a760f25509ec2860ceb07817b195651626d  IndexTTS-2.5/qwen0.6bemo4-merge/generation_config.json
+6676f091c8bc4d1b50146427cfde92073402866b87b6e39223227931b70083e9  IndexTTS-2.5/qwen0.6bemo4-merge/special_tokens_map.json
+747979631e813193436aabcff7c1c235d37de8097b71c563ec8b63b7a515c718  IndexTTS-2.5/multilingual_zh_ja_yue_char_del.tiktoken
+8310b4270a5b499e92e20c859892dbf7429619347debb5f8feba79eb88f99b4f  IndexTTS-2.5/hf_cache/w2v-bert-2.0/conformer_shaw.pt
+88a1f47acf747db0b21e97a389d838566147f7a5464583ff5c8d819d870f03ee  IndexTTS-2.5/hf_cache/bigvgan/config.json
+8e6281aad64f97e40534135a59dcc5d33571efae376f2a25adf5551951897ab4  IndexTTS-2.5/hf_cache/w2v-bert-2.0/preprocessor_config.json
+9b1b0003fc189c94cc349758d7ebc25f903b7eb2de4602879959cc64ce816456  IndexTTS-2.5/s2mel.pth
+9c4292e96dee535aea9a6206e9a0c856dd578dde9212acdb16dd3ada4d12bf80  IndexTTS-2.5/feat2.pt
+aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4  IndexTTS-2.5/qwen0.6bemo4-merge/tokenizer.json
+c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680  IndexTTS-2.5/qwen0.6bemo4-merge/added_tokens.json
+c9c176c2b8850ab2e3ba828bbfa969deaf4566ce55db5f2687b8430b87526ad2  IndexTTS-2.5/wav2vec2bert_stats.pt
+ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910  IndexTTS-2.5/qwen0.6bemo4-merge/vocab.json
+d15cbed16a40f478438c961fb043f68dfa6353bf56c966761315db3433e9722c  IndexTTS-2.5/codec.pth
+e95ba25972d3de0628d99cd156e9315a9c018899bf739988959ebe3544080ced  IndexTTS-2.5/hf_cache/bigvgan/bigvgan_generator.pt
+eb890c9660ed6e3414b6812e27257b8ce5454365d5490d3ad581ea60b93be043  IndexTTS-2.5/hf_cache/w2v-bert-2.0/model.safetensors
+ec947271175d8cad75ec37e83aa487e27c97a0f72a303393772da5ffa84bddf2  IndexTTS-2.5/hf_cache/semantic_codec/model.safetensors
+ec947271175d8cad75ec37e83aa487e27c97a0f72a303393772da5ffa84bddf2  IndexTTS-2.5/hf_cache/semantic_codec_model.safetensors
+f219cb447d80216ba615666da2ff8d63ac544eee26657f3a7b278692bf7a67c4  IndexTTS-2.5/feat1.pt
+f5572bd5998b68182e9c328a43127ed21fed687f6910497136b91a4e3b0e3675  IndexTTS-2.5/hf_cache/w2v-bert-2.0/config.json
+
+# === IndexTTS-2.0（indextts20 引擎） (model/IndexTTS-2.0/) ===
+11293257a8df593c154a8ecd5fc039f3076de35411e35f06d41b471e136f6641  IndexTTS-2.0/qwen0.6bemo4-merge/model.safetensors
+147bae7844ddfb8767c1f9cc0f505d4a26839bd6fbb0656d6d6bc17c82e9108a  IndexTTS-2.0/qwen0.6bemo4-merge/tokenizer_config.json
+2e04bc223dfb548dde52faebe2a819964523ff749cbe26467c49380aa371594f  IndexTTS-2.0/qwen0.6bemo4-merge/config.json
+3388cf5fd3493c9ac9c69851d8e7a8badcfb4f3dc631020c4961371646d5ada8  IndexTTS-2.0/hf_cache/campplus_cn_common.bin
+3caa7e27973c6cd2181b5ee817702cf2d52091a4dea8e3c640ae29331411cf2e  IndexTTS-2.0/configuration.json
+6453260cdb41552215d87400ab399a760f25509ec2860ceb07817b195651626d  IndexTTS-2.0/qwen0.6bemo4-merge/generation_config.json
+6676f091c8bc4d1b50146427cfde92073402866b87b6e39223227931b70083e9  IndexTTS-2.0/qwen0.6bemo4-merge/special_tokens_map.json
+8310b4270a5b499e92e20c859892dbf7429619347debb5f8feba79eb88f99b4f  IndexTTS-2.0/hf_cache/w2v-bert-2.0/conformer_shaw.pt
+88a1f47acf747db0b21e97a389d838566147f7a5464583ff5c8d819d870f03ee  IndexTTS-2.0/hf_cache/bigvgan/config.json
+8e6281aad64f97e40534135a59dcc5d33571efae376f2a25adf5551951897ab4  IndexTTS-2.0/hf_cache/w2v-bert-2.0/preprocessor_config.json
+9c4292e96dee535aea9a6206e9a0c856dd578dde9212acdb16dd3ada4d12bf80  IndexTTS-2.0/feat2.pt
+aae1bb12017cbb47e7a5ce537fc82f40b6b1deb71acdb9b8f25686f32714b636  IndexTTS-2.0/s2mel.pth
+aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4  IndexTTS-2.0/qwen0.6bemo4-merge/tokenizer.json
+b2a5ce8090d32da3642cc4f81fdc996376bc6dd3f4cd5e3d165f71120d9f2bc8  IndexTTS-2.0/bpe.model
+baaaeb8b56328da81731dc540a85a7dee32eca9da28f174b05757cb651c602a4  IndexTTS-2.0/gpt.pth
+c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680  IndexTTS-2.0/qwen0.6bemo4-merge/added_tokens.json
+c9c176c2b8850ab2e3ba828bbfa969deaf4566ce55db5f2687b8430b87526ad2  IndexTTS-2.0/wav2vec2bert_stats.pt
+ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910  IndexTTS-2.0/qwen0.6bemo4-merge/vocab.json
+e95ba25972d3de0628d99cd156e9315a9c018899bf739988959ebe3544080ced  IndexTTS-2.0/hf_cache/bigvgan/bigvgan_generator.pt
+ea9c2815ecc3874577c7ac158b97248c027250e5b05972fbbb1216b6d6539081  IndexTTS-2.0/config.yaml
+eb890c9660ed6e3414b6812e27257b8ce5454365d5490d3ad581ea60b93be043  IndexTTS-2.0/hf_cache/w2v-bert-2.0/model.safetensors
+ec947271175d8cad75ec37e83aa487e27c97a0f72a303393772da5ffa84bddf2  IndexTTS-2.0/hf_cache/semantic_codec/model.safetensors
+ec947271175d8cad75ec37e83aa487e27c97a0f72a303393772da5ffa84bddf2  IndexTTS-2.0/hf_cache/semantic_codec_model.safetensors
+f219cb447d80216ba615666da2ff8d63ac544eee26657f3a7b278692bf7a67c4  IndexTTS-2.0/feat1.pt
+f5572bd5998b68182e9c328a43127ed21fed687f6910497136b91a4e3b0e3675  IndexTTS-2.0/hf_cache/w2v-bert-2.0/config.json
+
+# === SenseVoiceSmall（voxcpm2 的 ASR 辅助） (model/SenseVoiceSmall/) ===
+02810a7f8e9e8aee10370a265f7e799728ce25b4c00cdbf4602b303ee395a38e  SenseVoiceSmall/configuration.json
+833ca2dcfdf8ec91bd4f31cfac36d6124e0c459074d5e909aec9cabe6204a3ea  SenseVoiceSmall/model.pt
+a2594fc1474e78973149cba8cd1f603ebed8c39c7decb470631f66e70ce58e97  SenseVoiceSmall/tokens.json
+aa87f86064c3730d799ddf7af3c04659151102cba548bce325cf06ba4da4e6a8  SenseVoiceSmall/chn_jpn_yue_eng_ko_spectok.bpe.model
+f71e239ba36705564b5bf2d2ffd07eece07b8e3f2bbf6d2c99d8df856339ac19  SenseVoiceSmall/config.yaml
+
+# === speech_zipenhancer（voxcpm2 的降噪辅助，仅 ModelScope） (model/speech_zipenhancer/) ===
+877861f930f597b479887685556b33724a9c1c87e4a135207253f9bdc8e717a7  speech_zipenhancer/configuration.json
+93f5b75638d42698736c89eae2daef43aa874011f06cd41bf6afbcc1452edecb  speech_zipenhancer/onnx_model.onnx
+b18896915e27a821585584221d0c0820f35e12145315ae3f1e73ccd5a68d195f  speech_zipenhancer/pytorch_model.bin
+
+# === OpenVoice (model/OpenVoice/) ===
+# 下载来源: HF myshell-ai/OpenVoice / ModelScope myshell-ai/OpenVoice（MIT，权重许可需确认）
+# 引擎期望 model/OpenVoice/config.json + checkpoint.pth（ToneColorConverter）。
+# 下载后运行: cd model && find OpenVoice -type f \( -name '*.pth' -o -name '*.bin' -o -name 'config.json' \) -exec sha256sum {} \; >> ../docs/SHA256SUMS.models
+
+# === Step-Audio-EditX (model/Step-Audio-EditX/) ===
+# 下载来源: HF stepfun-ai/Step-Audio-EditX / ModelScope stepfun-ai/Step-Audio-EditX（代码 Apache-2.0，权重许可未明示）
+# 引擎期望 model/Step-Audio-EditX/（LLM 权重 + CosyVoice-300M-25Hz），同级 Step-Audio-Tokenizer 自动检测。
+# 下载后运行: cd model && find Step-Audio-EditX -type f \( -name '*.pth' -o -name '*.safetensors' -o -name '*.bin' -o -name 'config.json' \) -exec sha256sum {} \; >> ../docs/SHA256SUMS.models
+
+abf813781256e10cbe81f2dbb415f897556225d4dfa0282d67aa8ea164e114a9  Breeze-TTS-2/model-00001-of-00002.safetensors
+36aa73b1a11361e1774db90d9c63c63303b294c022de112aa51904d940edcef1  Breeze-TTS-2/model-00002-of-00002.safetensors
+836b7b357f5ea43e889936a3709af68dfe3751881acefe4ecf0dbd30ba571258  Breeze-TTS-2/audio_tokenizer/model.safetensors
