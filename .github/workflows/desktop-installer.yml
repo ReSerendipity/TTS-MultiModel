@@ -78,7 +78,7 @@ jobs:
           $marker = 'Lib\\site-packages\\torch'
           if (-not (Select-String -LiteralPath scripts/build_slim_bundle.ps1 -SimpleMatch $marker -Quiet)) {
             Write-Host 'tag 内 bundler 是旧判定，从 main 取修复后的脚本'
-            Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/ReSerendipity/TTS-MultiModel/main/scripts/build_slim_bundle.ps1' -OutFile scripts/build_slim_bundle.ps1
+            Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/ReSerendipity/TTS-Turbo/main/scripts/build_slim_bundle.ps1' -OutFile scripts/build_slim_bundle.ps1
             if (-not (Select-String -LiteralPath scripts/build_slim_bundle.ps1 -SimpleMatch $marker -Quiet)) {
               throw 'bundler overlay 失败：修复标记仍缺失'
             }
