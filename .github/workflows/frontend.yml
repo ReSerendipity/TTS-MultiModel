@@ -31,10 +31,10 @@ jobs:
     timeout-minutes: 15
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
 
@@ -53,7 +53,7 @@ jobs:
           python tests/scripts/render_pages.py
 
       - name: Set up Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           # 20 -> 24：jsdom 30.x 自己声明的 engines.node 是
           # "^22.22.2 || ^24.15.0 || >=26.0.0"，20 不在支持矩阵里；钉在 20 上
@@ -91,7 +91,7 @@ jobs:
 
       - name: Upload rendered pages (debug artifact)
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: frontend-rendered
           path: tests/frontend/_rendered/

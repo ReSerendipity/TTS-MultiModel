@@ -41,7 +41,7 @@ jobs:
       GIT_COMMITTER_NAME: ReSerendipity
       GIT_COMMITTER_EMAIL: 259081123+ReSerendipity@users.noreply.github.com
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           # RP 靠 tag 定位"上一个 release"。默认 fetch-depth=1 拿不到 tag，
           # 于是它看不见已发布版本 → 静默判定"无事可做"（这正是空转的一半成因）。
@@ -73,7 +73,7 @@ jobs:
           fi
 
       - id: rp
-        uses: googleapis/release-please-action@v4
+        uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071 # v4
         with:
           # 只保留 v4 真认的入参。原先这里还传了 package-name / changelog-path / draft /
           # label / prerelease —— 日志里 `Unexpected input(s) ... valid inputs are [...]`
@@ -162,12 +162,12 @@ jobs:
       # release（v2.9.0 发布时实际发生：2.8.0 wheel 挂上 v2.9.0）。强制 checkout
       # release tag 本身 + 构建后校验制品版本与 tag 一致，让这类错版在 CI 内
       # 硬失败而不是污染 release。
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ needs.release-please.outputs.tag_name }}
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
 
@@ -204,7 +204,7 @@ jobs:
           cat SHA256SUMS.scripts
 
       - name: Upload to GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           files: |
             dist/*.whl
@@ -240,10 +240,10 @@ jobs:
       contents: read
       statuses: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
 

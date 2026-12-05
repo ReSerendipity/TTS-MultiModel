@@ -35,10 +35,10 @@ jobs:
     timeout-minutes: 15
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
           cache: pip
@@ -64,7 +64,7 @@ jobs:
       #   - 非 fork 内 PR 共享仓库级缓存；fork PR 无法读缓存时走无基线降级路径。
       - name: Restore benchmark storage cache
         id: bench-cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: output/benchmarks
           key: benchmark-storage-${{ github.ref }}-${{ github.sha }}
@@ -172,7 +172,7 @@ jobs:
 
       - name: Upload benchmark results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: benchmark-results-${{ github.sha }}
           path: output/benchmarks/
@@ -191,7 +191,7 @@ jobs:
 
       - name: Upload GPU benchmark results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: gpu-benchmark-results-${{ github.sha }}
           path: output/gpu-benchmarks/
