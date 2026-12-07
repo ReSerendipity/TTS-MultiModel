@@ -42,14 +42,16 @@ _MANIFEST_PATH = os.path.join(_APP_DIR, "security", "integrity_manifest.json")
 
 
 def compute_sha256(filepath: str) -> str:
-    """计算文件 SHA-256。"""
+    """计算文件 SHA-256。
+
+    按 .gitattributes 的 LF 口径规范化：先把 \r\n 统一为 \n 再哈希。
+    否则 Windows 工作区若以 CRLF 保存，本地算出的哈希会与 Git blob /
+    Linux CI 检出的 LF 内容不一致，integrity sync gate 误报过期。
+    """
     sha256 = hashlib.sha256()
     with open(filepath, "rb") as f:
-        while True:
-            chunk = f.read(8 * 1024 * 1024)
-            if not chunk:
-                break
-            sha256.update(chunk)
+        data = f.read()
+    sha256.update(data.replace(b"\r\n", b"\n"))
     return sha256.hexdigest()
 
 

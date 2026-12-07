@@ -228,9 +228,9 @@ class MixedPrecisionContext:
         self.config = config or MixedPrecisionConfig()
         self.use_grad_scaler = use_grad_scaler
         self.device = device
-        self.dtype = None
-        self.autocast_ctx = None
-        self.grad_scaler = None
+        self.dtype: Any = None
+        self.autocast_ctx: Any = None
+        self.grad_scaler: Any = None
 
     def __enter__(self) -> MixedPrecisionContext:
         """进入混合精度推理上下文，启用 torch.autocast。
