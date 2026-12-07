@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from .t452_common import *  # noqa: F401,F403
 from .t452_common import _ensure_module  # noqa: F401
+from transformers.generation import LogitsProcessor
 
 
 class HammingDiversityLogitsProcessor(LogitsProcessor):

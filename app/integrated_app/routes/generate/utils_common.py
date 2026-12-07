@@ -50,7 +50,7 @@ from ...exceptions import (
 )
 from ...gpu_utils import free_gpu_memory, is_oom_error
 from ...history_db import get_history_db
-from ...middleware.request_id import set_request_id
+from ...middleware.request_id import get_request_id, set_request_id
 from ...model_manager import _time_estimator
 from ...monitor import get_health_monitor
 from ...path_guard import ensure_within_dir, is_bare_filename
