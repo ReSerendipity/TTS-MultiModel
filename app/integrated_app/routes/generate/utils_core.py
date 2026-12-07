@@ -305,6 +305,10 @@ async def write_history_and_save_audio(
     duration_seconds: float = len(audio_bytes) / (44100 * 2 * 2)  # rough: 44.1kHz/16bit/stereo
 
     # S-R4: 首次调用时执行一次性 legacy 数据库迁移（幂等）
+    # （延迟导入：_migrate_legacy_history_db_if_needed 定义在 utils_engine，
+    #  而 engine 依赖 core，顶层导入会成环）
+    from .utils_engine import _migrate_legacy_history_db_if_needed
+
     _migrate_legacy_history_db_if_needed()
 
     db = get_history_db()

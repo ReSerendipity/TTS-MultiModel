@@ -322,6 +322,21 @@ ignore_errors = true
 module = ["integrated_app.engines.transformers_452_backfill"]
 ignore_errors = true
 
+# 同上系列的拆分切片（engines/t452_*.py）：与 ruff exclude 名单同源同性质。
+# 注：mypy 的 module 模式不支持 `t452_*` 这类组件内部分通配，需逐一列出。
+[[tool.mypy.overrides]]
+module = [
+  "integrated_app.engines.t452_beam",
+  "integrated_app.engines.t452_common",
+  "integrated_app.engines.t452_constrained",
+  "integrated_app.engines.t452_constraints",
+  "integrated_app.engines.t452_install",
+  "integrated_app.engines.t452_modeling",
+  "integrated_app.engines.t452_processors",
+  "integrated_app.engines.t452_trie",
+]
+ignore_errors = true
+
 # training/ 模块为「能力声明未验证」实验模块（综合评估主线：lora/ 无产物），
 # 类型标注欠债整体豁免、待训练能力真正跑通后随产物一并补齐（P1-2 追踪项）。
 [[tool.mypy.overrides]]
