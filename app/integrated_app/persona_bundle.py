@@ -107,7 +107,7 @@ def import_bundle(zip_path: str | Path, persona_dir: str | Path, *, overwrite: b
 def schema() -> dict:
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "$id": "https://tts-turbo.local/schema/persona-bundle-1.json",
+        "$id": "https://tts-multimodel.local/schema/persona-bundle-1.json",
         "title": "TTS Persona Bundle",
         "type": "object",
         "required": ["schema", "personas"],

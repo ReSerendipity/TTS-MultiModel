@@ -837,7 +837,7 @@ def create_app() -> FastAPI:
         redoc_url="/redoc",
         lifespan=lifespan,
     )
-    install_healthz(app, "TTS-Turbo", str(get_config().version), model_state="see /api/health/ping")
+    install_healthz(app, "TTS-MultiModel", str(get_config().version), model_state="see /api/health/ping")
 
     # --- 运行形态探测（瘦包引导态降级）---
     # 瘦包内置的引导解释器（app/bootstrap/）没有 torch，模型管理器/引擎路由全部不可用，
@@ -1175,7 +1175,7 @@ def run_server(ip: str = "127.0.0.1", port: int = 7869) -> None:
     # P1: 启动时输出归属信息（增加品牌化剥离成本）
     logger.info(
         "[run_server] TTS_MultiModel v%s © ReSerendipity, Apache 2.0 | "
-        "Official: https://github.com/ReSerendipity/TTS-Turbo",
+        "Official: https://github.com/ReSerendipity/TTS-MultiModel",
         version,
     )
 

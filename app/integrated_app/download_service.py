@@ -46,7 +46,7 @@ CATALOG_FILENAME = "downloads_catalog.json"
 RUNTIME_META_NAME = "RUNTIME.json"
 
 #: 环境包 Release 的默认位置（catalog 里没写 base_url 时的兜底）
-DEFAULT_RELEASE_BASE = "https://github.com/ReSerendipity/TTS-Turbo/releases/download"
+DEFAULT_RELEASE_BASE = "https://github.com/ReSerendipity/TTS-MultiModel/releases/download"
 
 #: 环境包里要离线安装的包（catalog.packages 缺省时使用）
 DEFAULT_PACKAGES = ["torch", "torchvision"]

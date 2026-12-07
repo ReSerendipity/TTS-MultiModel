@@ -1,4 +1,4 @@
-"""FAM-09：TTS-Turbo 许可版本化、接受记录与许可页。"""
+"""FAM-09：TTS-MultiModel 许可版本化、接受记录与许可页。"""
 
 from __future__ import annotations
 

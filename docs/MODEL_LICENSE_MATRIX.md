@@ -1,4 +1,4 @@
-# TTS-Turbo 模型许可矩阵
+# TTS-MultiModel 模型许可矩阵
 
 矩阵版本：`2026-12-05.1`（与 `app/integrated_app/licensing.py` 的 `LICENSE_MATRIX_VERSION` 一致）
 
