@@ -328,7 +328,6 @@ examples/
 perf/README.md
 perf/monitoring_plan.md
 docs/ADJUSTABLE_PARAMETERS.md
-docs/ARCHITECTURE.md
 docs/COMPLIANCE_CHECKLIST.md
 docs/DEPLOYMENT.md
 docs/GPU_RUNNER_SETUP.md
