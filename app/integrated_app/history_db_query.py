@@ -31,6 +31,13 @@ from .history_db_common import (  # noqa: F401
 class HistoryQueryMixin:
     """记录查询、分页、keyset 与计数。"""
 
+    # 组合属性：由其他 Mixin / 最终类提供，此处仅声明类型（annotation-only，运行期无效果）
+    _build_filter_conditions: Any
+    _build_fts_query: Any
+    _can_use_fts: Any
+    _escape_like: Any
+    _execute: Any
+
     def get_records_by_ids(self, ids: list[int]) -> list[dict[str, Any]]:
         """REFACTOR: [S-R7] 公共方法 - 按 id 列表查询历史记录。
 

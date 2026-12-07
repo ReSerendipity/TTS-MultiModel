@@ -31,6 +31,11 @@ from .history_db_common import (  # noqa: F401
 class HistoryWriteMixin:
     """记录构造、单条/批量写入。"""
 
+    # 组合属性：由其他 Mixin / 最终类提供，此处仅声明类型（annotation-only，运行期无效果）
+    _compute_and_store_hmac: Any
+    _transaction: Any
+    insert_batch: Any
+
     @staticmethod
     def _build_record_tuple(record: dict[str, Any], timestamp: float | None = None) -> tuple[Any, ...]:
         """REFACTOR: [H-R2] 统一构建 INSERT 参数元组，消除三处重复。

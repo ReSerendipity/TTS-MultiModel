@@ -34,6 +34,13 @@ from .history_db_common import (  # noqa: F401
 class HistoryConnectionMixin:
     """连接、事务、过滤条件与慢查询。"""
 
+    # 组合属性：由其他 Mixin / 最终类提供，此处仅声明类型（annotation-only，运行期无效果）
+    _ensure_fts: Any
+    _ensure_indexes: Any
+    _ensure_table: Any
+    _optimize_pragmas: Any
+    _run_versioned_migrations: Any
+
     _db_path: str
     _thread_local: threading.local
     last_sync_mtime: float

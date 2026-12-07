@@ -31,6 +31,12 @@ from .history_db_common import (  # noqa: F401
 class HistorySchemaMixin:
     """建表、迁移、索引与 FTS。"""
 
+    # 组合属性：由其他 Mixin / 最终类提供，此处仅声明类型（annotation-only，运行期无效果）
+    _VERSIONED_MIGRATIONS: Any
+    _execute: Any
+    _get_connection: Any
+    _transaction: Any
+
     def _ensure_table(self) -> None:
         """创建 generation_history 表（如果不存在）。
 

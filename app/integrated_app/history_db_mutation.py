@@ -31,6 +31,13 @@ from .history_db_common import (  # noqa: F401
 class HistoryMutationMixin:
     """删除、隐藏、恢复、文件一致性清理。"""
 
+    # 组合属性：由其他 Mixin / 最终类提供，此处仅声明类型（annotation-only，运行期无效果）
+    _db_path: Any
+    _execute: Any
+    _recompute_chain_from: Any
+    _transaction: Any
+    insert_batch: Any
+
     def delete_record(
         self,
         record_id: int,

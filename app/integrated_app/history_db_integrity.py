@@ -31,6 +31,11 @@ from .history_db_common import (  # noqa: F401
 class HistoryIntegrityMixin:
     """HMAC 链、KV、指标、过期清理。"""
 
+    # 组合属性：由其他 Mixin / 最终类提供，此处仅声明类型（annotation-only，运行期无效果）
+    _build_record_tuple: Any
+    _execute: Any
+    _transaction: Any
+
     @staticmethod
     def _get_hmac_secret() -> bytes:
         """P2: 获取或生成历史记录 HMAC 密钥。

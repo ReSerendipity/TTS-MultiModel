@@ -247,7 +247,7 @@ def doctor_report(
         _check(checks, "version_source", "warn", version_error or "未找到版本源", required=False)
 
     explicit_dir = data_dir is not None
-    target_dir = Path(data_dir).expanduser() if explicit_dir else Path.cwd()
+    target_dir = Path(data_dir).expanduser() if data_dir is not None else Path.cwd()
     try:
         if explicit_dir:
             target_dir.mkdir(parents=True, exist_ok=True)

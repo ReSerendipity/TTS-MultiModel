@@ -58,7 +58,7 @@ def collect_health(
         disk = {"free_bytes": usage.free, "total_bytes": usage.total}
         disk_ok = usage.free >= 1024 * 1024 * 1024
     except OSError:
-        disk = {"free_bytes": None, "total_bytes": None}
+        disk: dict[str, int | None] = {"free_bytes": None, "total_bytes": None}
         disk_ok = False
     payload = {
         "status": "ok" if disk_ok else "degraded",
