@@ -24,6 +24,7 @@ import tempfile
 import time
 import zipfile
 from pathlib import Path
+from typing import Any
 
 SCHEMA = "tts-persona-bundle/1"
 _NAME_RE = re.compile(r"^[\w\u4e00-\u9fff-]{1,50}$")
@@ -43,7 +44,7 @@ def _safe_name(name: str) -> str:
 def export_bundle(names: list[str], persona_dir: str | Path, output_path: str | Path) -> dict:
     root = Path(persona_dir)
     selected = [_safe_name(name) for name in names]
-    manifest = {"schema": SCHEMA, "created_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "personas": []}
+    manifest: dict[str, Any] = {"schema": SCHEMA, "created_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "personas": []}
     with zipfile.ZipFile(output_path, "w", zipfile.ZIP_DEFLATED) as zf:
         for name in selected:
             files = []

@@ -31,6 +31,10 @@ from .history_db_common import (  # noqa: F401
 class HistoryStatsMixin:
     """完整性检查、统计与 JSON 迁移。"""
 
+    # 组合属性：由其他 Mixin / 最终类提供，此处仅声明类型（annotation-only，运行期无效果）
+    _execute: Any
+    insert_batch: Any
+
     def validate_integrity(self) -> tuple[bool, str]:
         """执行 PRAGMA integrity_check 验证数据库完整性。
 

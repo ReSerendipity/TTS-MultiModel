@@ -49,10 +49,10 @@ logger = logging.getLogger("tts_multimodel")
 try:
     import pyloudnorm as _pyloudnorm
 
-    _HAS_PYLOUDNORM: bool = True
+    _HAS_PYLOUDNORM = True
 except ImportError:
-    _pyloudnorm: Any | None = None
-    _HAS_PYLOUDNORM: bool = False
+    _pyloudnorm = None  # type: ignore[assignment]
+    _HAS_PYLOUDNORM = False
 
 # ---------------------------------------------------------------------------
 # 可选依赖：pedalboard（音频效果器链）
@@ -60,10 +60,10 @@ except ImportError:
 try:
     import pedalboard as _pedalboard
 
-    _HAS_PEDALBOARD: bool = True
+    _HAS_PEDALBOARD = True
 except ImportError:
-    _pedalboard: Any | None = None
-    _HAS_PEDALBOARD: bool = False
+    _pedalboard = None  # type: ignore[assignment]
+    _HAS_PEDALBOARD = False
 
 # ---------------------------------------------------------------------------
 # 可选依赖：noisereduce（降噪回退方案）
@@ -71,10 +71,10 @@ except ImportError:
 try:
     import noisereduce as _noisereduce
 
-    _HAS_NOISEREDUCE: bool = True
+    _HAS_NOISEREDUCE = True
 except ImportError:
-    _noisereduce: Any | None = None
-    _HAS_NOISEREDUCE: bool = False
+    _noisereduce = None  # type: ignore[assignment]
+    _HAS_NOISEREDUCE = False
 
 # ---------------------------------------------------------------------------
 # 可选依赖：webrtcvad（加速 VAD 静音检测）
@@ -82,10 +82,10 @@ except ImportError:
 try:
     import webrtcvad as _webrtcvad
 
-    _HAS_WEBRTCVAD: bool = True
+    _HAS_WEBRTCVAD = True
 except ImportError:
-    _webrtcvad: Any | None = None
-    _HAS_WEBRTCVAD: bool = False
+    _webrtcvad = None  # type: ignore[assignment]
+    _HAS_WEBRTCVAD = False
 
 # webrtcvad 对象缓存：(sample_rate, aggressive_mode) -> Vad 对象
 # 避免每次 trim_silence_vad 调用都重新构造（C 扩展初始化非零成本）
