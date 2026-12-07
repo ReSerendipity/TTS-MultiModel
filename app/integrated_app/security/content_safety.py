@@ -507,6 +507,10 @@ class ContentSafetyDetector:
         if not self._initialize_clip():
             return None
 
+        # _initialize_clip() 成功即保证两者已加载；此处显式窄化（mypy 不做跨方法窄化）
+        if self._clip_tokenizer is None or self._clip_model is None:
+            return None
+
         try:
             # 使用 CLIP 文本编码器获取嵌入
             # 这里是简化的实现：计算文本与各类别描述的余弦相似度

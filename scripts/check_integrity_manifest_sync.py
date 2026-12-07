@@ -33,14 +33,11 @@ _MANIFEST_PATH = os.path.join(_APP_DIR, "security", "integrity_manifest.json")
 
 
 def compute_sha256(filepath: str) -> str:
-    """计算文件 SHA-256。"""
+    """计算文件 SHA-256（与 generate 同口径：CRLF 规范化为 LF）。"""
     sha256 = hashlib.sha256()
     with open(filepath, "rb") as f:
-        while True:
-            chunk = f.read(8 * 1024 * 1024)
-            if not chunk:
-                break
-            sha256.update(chunk)
+        data = f.read()
+    sha256.update(data.replace(b"\r\n", b"\n"))
     return sha256.hexdigest()
 
 
