@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "engine": "breeze-tts2",
-  "project": "TTS-Turbo",
+  "project": "TTS-MultiModel",
   "display_name": "Breeze TTS 2",
   "python": {
     "version": ">=3.10,<3.12",

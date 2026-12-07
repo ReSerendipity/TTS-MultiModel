@@ -2,8 +2,8 @@
   "schema_version": 1,
   "matrix_version": "2026-12-05.1",
   "product": {
-    "id": "tts-turbo",
-    "name": "TTS-Turbo",
+    "id": "tts-multimodel",
+    "name": "TTS-MultiModel",
     "license_version": "1.0.0",
     "eula_version": "1.0.0",
     "components": [

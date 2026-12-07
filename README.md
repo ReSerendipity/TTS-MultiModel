@@ -7,10 +7,10 @@
 六引擎开源语音合成：声音克隆、声音设计、多角色剧本配音，一个 Web UI 全搞定。
 Six open-source TTS engines — voice cloning, voice design, multi-character script dubbing — behind one web UI.
 
-[![CI](https://github.com/ReSerendipity/TTS-Turbo/actions/workflows/ci.yml/badge.svg)](https://github.com/ReSerendipity/TTS-Turbo/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/ReSerendipity/TTS-Turbo?label=release)](https://github.com/ReSerendipity/TTS-Turbo/releases)
+[![CI](https://github.com/ReSerendipity/TTS-MultiModel/actions/workflows/ci.yml/badge.svg)](https://github.com/ReSerendipity/TTS-MultiModel/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/ReSerendipity/TTS-MultiModel?label=release)](https://github.com/ReSerendipity/TTS-MultiModel/releases)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/)
-[![Last commit](https://img.shields.io/github/last-commit/ReSerendipity/TTS-Turbo)](https://github.com/ReSerendipity/TTS-Turbo/commits/main)
+[![Last commit](https://img.shields.io/github/last-commit/ReSerendipity/TTS-MultiModel)](https://github.com/ReSerendipity/TTS-MultiModel/commits/main)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/ReSerendipity/.github/blob/main/CONTRIBUTING.md)
 
@@ -43,7 +43,7 @@ Six open-source TTS engines — voice cloning, voice design, multi-character scr
 
 ### 系统架构
 
-![系统架构](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-Turbo@main/docs/assets/readme-tts-multimodel-6-20261112.svg)
+![系统架构](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-6-20261112.svg)
 
 客户端（Web UI / CLI / OpenAI 兼容 API）→ FastAPI 引擎注册表 → 六套本地引擎 + Edge-TTS 在线兜底 → SQLite 历史 / outputs / personas。
 
@@ -53,7 +53,7 @@ Six open-source TTS engines — voice cloning, voice design, multi-character scr
 
 **首次启动引导（onboarding）**
 
-![首次启动引导](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-Turbo@main/docs/assets/readme-tts-multimodel-shot-0-guide-20261112.png)
+![首次启动引导](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-shot-0-guide-20261112.png)
 
 首次引导完成后进入声音设计工作台：左侧引擎与模式导航，中间为合成文本、语言、描述创建/已保存音色、声音描述与音色标签，右侧为结果音频区。
 
@@ -61,12 +61,12 @@ Six open-source TTS engines — voice cloning, voice design, multi-character scr
 
 | 声音设计工作台 | 声音克隆 |
 |---|---|
-| ![声音设计工作台](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-Turbo@main/docs/assets/readme-tts-multimodel-shot-1-voice-design-20261026.png) | ![声音克隆](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-Turbo@main/docs/assets/readme-tts-multimodel-shot-2-voice-clone-20261026.png) |
+| ![声音设计工作台](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-shot-1-voice-design-20261026.png) | ![声音克隆](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-shot-2-voice-clone-20261026.png) |
 | 文本描述音色，调节语速/音调/情感后生成。 | 上传参考音频克隆音色，支持已保存音色库。 |
 
 | 剧本工坊（多人对话） | 历史记录 |
 |---|---|
-| ![剧本工坊](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-Turbo@main/docs/assets/readme-tts-multimodel-shot-3-batch-20261026.png) | ![历史记录](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-Turbo@main/docs/assets/readme-tts-multimodel-shot-4-history-20261026.png) |
+| ![剧本工坊](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-shot-3-batch-20261026.png) | ![历史记录](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-shot-4-history-20261026.png) |
 | 按 `[角色名] 台词` 格式批量配音，可映射角色音色。 | SQLite 记录生成历史，支持搜索、筛选、分页。 |
 
 ### 快速开始
@@ -74,11 +74,11 @@ Six open-source TTS engines — voice cloning, voice design, multi-character scr
 **环境要求**：Windows 10/11 (64-bit) 或 Linux；Python 3.10+（推荐 3.12）；本地引擎建议 NVIDIA GPU（6.5 GB+ 显存），无 GPU 时可用 Edge-TTS 在线引擎体验。
 
 ```bash
-git clone https://github.com/ReSerendipity/TTS-Turbo.git
-cd TTS-Turbo
+git clone https://github.com/ReSerendipity/TTS-MultiModel.git
+cd TTS-MultiModel
 ```
 
-> 普通用户可直接下载桌面安装包：[Releases](https://github.com/ReSerendipity/TTS-Turbo/releases) → `TTSMultiModel-Setup-v<版本>.exe`（单文件，内置便携运行环境，无需另外下载分卷；同批发布 `.sha256` 供校验）。以下为从源码运行的路径。
+> 普通用户可直接下载桌面安装包：[Releases](https://github.com/ReSerendipity/TTS-MultiModel/releases) → `TTSMultiModel-Setup-v<版本>.exe`（单文件，内置便携运行环境，无需另外下载分卷；同批发布 `.sha256` 供校验）。以下为从源码运行的路径。
 
 **Windows**：
 
@@ -100,7 +100,7 @@ chmod +x scripts/install.sh && ./scripts/install.sh
 ```bash
 docker compose up -d
 # 或拉取随版本发布的 GHCR 镜像；版本以 config.yaml 为准（当前 2.12.6，截至 2026-11-23）
-docker pull ghcr.io/reserendipity/tts-turbo:2.12.6
+docker pull ghcr.io/reserendipity/tts-multimodel:2.12.6
 ```
 
 启动后访问 <http://localhost:7869>。最小验证：浏览器打开该地址能看到左侧导航与「声音设计」工作台；或命令行运行 `tts-multimodel --help`（源码直跑为 `python app/integrated_app/cli.py --help`）。
@@ -235,7 +235,7 @@ tts-multimodel generate design --text "你好" --control "calm male voice" --jso
 
 ### 贡献、安全与支持
 
-欢迎报告 Bug（附复现步骤）、提交功能建议或 PR（Fork → 特性分支 → Conventional Commits + DCO `Signed-off-by` → PR）。安全问题请走 [SECURITY.md](docs/SECURITY.md) 披露流程，勿公开开 Issue。使用体验与讨论请到 [Discussions](https://github.com/ReSerendipity/TTS-Turbo/discussions)。
+欢迎报告 Bug（附复现步骤）、提交功能建议或 PR（Fork → 特性分支 → Conventional Commits + DCO `Signed-off-by` → PR）。安全问题请走 [SECURITY.md](docs/SECURITY.md) 披露流程，勿公开开 Issue。使用体验与讨论请到 [Discussions](https://github.com/ReSerendipity/TTS-MultiModel/discussions)。
 
 ### 许可证
 
@@ -272,7 +272,7 @@ The **code is Apache-2.0 and ships with no model weights**. You download weights
 
 ### Architecture
 
-![Architecture](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-Turbo@main/docs/assets/readme-tts-multimodel-6-20261112.svg)
+![Architecture](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-6-20261112.svg)
 
 Clients (web UI / CLI / OpenAI-compatible API) → FastAPI engine registry → six local engines + Edge-TTS online fallback → SQLite history / outputs / personas.
 
@@ -282,7 +282,7 @@ Captured live from source: `python app/clean_launch.py` on `http://127.0.0.1:786
 
 **First-run onboarding**
 
-![First-run onboarding](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-Turbo@main/docs/assets/readme-tts-multimodel-shot-0-guide-20261112.png)
+![First-run onboarding](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-shot-0-guide-20261112.png)
 
 After the first-run walkthrough, the Voice Design workbench: engine and mode navigation on the left; synthesis text, language, description tabs, voice description and timbre tags in the center; result audio panel on the right.
 
@@ -290,12 +290,12 @@ After the first-run walkthrough, the Voice Design workbench: engine and mode nav
 
 | Voice design workbench | Voice cloning |
 |---|---|
-| ![Voice design workbench](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-Turbo@main/docs/assets/readme-tts-multimodel-shot-1-voice-design-20261026.png) | ![Voice cloning](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-Turbo@main/docs/assets/readme-tts-multimodel-shot-2-voice-clone-20261026.png) |
+| ![Voice design workbench](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-shot-1-voice-design-20261026.png) | ![Voice cloning](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-shot-2-voice-clone-20261026.png) |
 | Describe the timbre, tune speed/pitch/emotion, then generate. | Upload a reference clip to clone a voice; saved personas library included. |
 
 | Script workshop (multi-character) | Generation history |
 |---|---|
-| ![Script workshop](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-Turbo@main/docs/assets/readme-tts-multimodel-shot-3-batch-20261026.png) | ![History](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-Turbo@main/docs/assets/readme-tts-multimodel-shot-4-history-20261026.png) |
+| ![Script workshop](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-shot-3-batch-20261026.png) | ![History](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-shot-4-history-20261026.png) |
 | Batch dub lines as `[character] dialogue`, map character voices. | SQLite generation history with search, filter, and pagination. |
 
 ### Quick start
@@ -303,11 +303,11 @@ After the first-run walkthrough, the Voice Design workbench: engine and mode nav
 **Requirements**: Windows 10/11 (64-bit) or Linux; Python 3.10+ (3.12 recommended); a NVIDIA GPU with 6.5 GB+ VRAM for local engines, or Edge-TTS online fallback on CPU.
 
 ```bash
-git clone https://github.com/ReSerendipity/TTS-Turbo.git
-cd TTS-Turbo
+git clone https://github.com/ReSerendipity/TTS-MultiModel.git
+cd TTS-MultiModel
 ```
 
-> Regular users can grab the desktop installer from [Releases](https://github.com/ReSerendipity/TTS-Turbo/releases): `TTSMultiModel-Setup-v<version>.exe` (single file, bundled portable runtime, no separate data parts; a matching `.sha256` is published alongside). Below is the from-source path.
+> Regular users can grab the desktop installer from [Releases](https://github.com/ReSerendipity/TTS-MultiModel/releases): `TTSMultiModel-Setup-v<version>.exe` (single file, bundled portable runtime, no separate data parts; a matching `.sha256` is published alongside). Below is the from-source path.
 
 **Windows**:
 
@@ -329,7 +329,7 @@ chmod +x scripts/install.sh && ./scripts/install.sh
 ```bash
 docker compose up -d
 # or pull the versioned GHCR image; tag follows config.yaml (currently 2.12.6, as of 2026-11-23)
-docker pull ghcr.io/reserendipity/tts-turbo:2.12.6
+docker pull ghcr.io/reserendipity/tts-multimodel:2.12.6
 ```
 
 Then open <http://localhost:7869>. Sanity check: the left sidebar and the "Voice design" workbench render in the browser, or run `tts-multimodel --help` (from source: `python app/integrated_app/cli.py --help`).
@@ -378,7 +378,7 @@ The CLI currently covers VoxCPM2 `design` / `clone` / `batch`. IndexTTS synthesi
 
 ### Contributing, security & support
 
-Bug reports (with repro steps), feature requests, and PRs are welcome (Fork → feature branch → Conventional Commits with DCO `Signed-off-by` → PR). For security issues, follow the disclosure process in [SECURITY.md](docs/SECURITY.md) rather than opening a public issue. Questions and show-and-tell belong in [Discussions](https://github.com/ReSerendipity/TTS-Turbo/discussions).
+Bug reports (with repro steps), feature requests, and PRs are welcome (Fork → feature branch → Conventional Commits with DCO `Signed-off-by` → PR). For security issues, follow the disclosure process in [SECURITY.md](docs/SECURITY.md) rather than opening a public issue. Questions and show-and-tell belong in [Discussions](https://github.com/ReSerendipity/TTS-MultiModel/discussions).
 
 ### License
 

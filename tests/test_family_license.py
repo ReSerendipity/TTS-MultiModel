@@ -1,4 +1,4 @@
-"""FAM-09：TTS-Turbo 许可状态/接受/历史契约。"""
+"""FAM-09：TTS-MultiModel 许可状态/接受/历史契约。"""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ def _client(tmp_path):
 def test_license_status_requires_first_acceptance(tmp_path):
     status = _client(tmp_path).get("/api/license/status").json()
     assert status["available"] is True
-    assert status["product"]["id"] == "tts-turbo"
+    assert status["product"]["id"] == "tts-multimodel"
     assert status["needs_acceptance"] is True
 
 

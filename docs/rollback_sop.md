@@ -47,7 +47,7 @@ python scripts/rollback_release.py --target v2.2.0
 # 镜像名是连字符 `tts-multimodel`（2026-09-30 仓库由 `TTS_MultiModel` 改名 `TTS-MultiModel` 后，
 # `${{ github.repository }}` 小写化得来；改名前的旧包是下划线 `tts_multimodel`，仅历史留存）、
 # tag 不带 `v`（两个都错过一次，见 tests/test_image_name_consistency.py）
-kubectl -n tts set image deployment/tts-multimodel tts=ghcr.io/reserendipity/tts-turbo:2.2.0
+kubectl -n tts set image deployment/tts-multimodel tts=ghcr.io/reserendipity/tts-multimodel:2.2.0
 kubectl -n tts rollout status deployment/tts-multimodel
 
 # 或回滚到上一个 ReplicaSet
@@ -56,7 +56,7 @@ kubectl -n tts rollout undo deployment/tts-multimodel
 # Docker Compose（注意：本仓 `docker-compose.yml` 为 `build: .` 本地构建——没有 `image:` 字段，
 # 也不存在 `TTS_IMAGE_TAG` 这个环境变量，历史写法 `TTS_IMAGE_TAG=<版本> docker compose up -d` 是死引用。
 # 回退 = 完成 §2 的代码回滚后带构建重启，镜像版本随代码走；要直接跑已发布镜像请用
-# `docker run ghcr.io/reserendipity/tts-turbo:<版本>` 或改用 deploy/kubernetes/）
+# `docker run ghcr.io/reserendipity/tts-multimodel:<版本>` 或改用 deploy/kubernetes/）
 docker compose up -d --build
 ```
 

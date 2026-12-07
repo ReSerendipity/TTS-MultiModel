@@ -1,5 +1,5 @@
 {
-  "project": "TTS-Turbo",
+  "project": "TTS-MultiModel",
   "weights": [
     "model/Breeze-TTS-2/model-00001-of-00002.safetensors",
     "model/Breeze-TTS-2/model-00002-of-00002.safetensors"
@@ -12,5 +12,5 @@
     "psnr",
     "ssim"
   ],
-  "issue_repo": "ReSerendipity/TTS-Turbo"
+  "issue_repo": "ReSerendipity/TTS-MultiModel"
 }
