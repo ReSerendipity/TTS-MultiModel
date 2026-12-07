@@ -613,6 +613,18 @@ class VoxCPM2Engine(TTSEngine, ControllableTTSEngine):
                 message="VoxCPM2 引擎未加载，请先加载基础模型后再加载 LoRA 权重",
                 engine="voxcpm2",
             )
+        # TTS-05：LoRA 是实验特性；先做显存预检（只读，不分配），
+        # 12GB 卡上不足时给可读原因，避免进入 merge 后 OOM 崩溃。
+        from ...vram_preflight import assert_vram
+
+        try:
+            assert_vram(required_gb=7.0, reserve_gb=1.5)
+        except MemoryError as exc:
+            raise TTSError(
+                message=f"LoRA 加载前显存预检失败（实验特性）：{exc}",
+                code="LORA_VRAM_INSUFFICIENT",
+                status_code=507,
+            ) from exc
         try:
             # WHY LoRA 相关方法每次调用都动态 import：
             # LoRA 训练/推理功能依赖可选的 `peft` 包与特定版本的

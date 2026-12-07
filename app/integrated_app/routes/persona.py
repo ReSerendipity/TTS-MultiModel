@@ -23,10 +23,11 @@ import html
 import logging
 import os
 import re
+import tempfile
 from datetime import datetime
 
-from fastapi import APIRouter, File, Form, Request, UploadFile
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi import APIRouter, BackgroundTasks, File, Form, Query, Request, UploadFile
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
 from ..config import SAVE_DIR
 from ..error_surface import safe_error_message
@@ -327,3 +328,57 @@ async def persona_delete(name: str) -> JSONResponse:
     if success:
         return JSONResponse({"status": "ok", "message": message})
     return JSONResponse({"status": "error", "message": message}, status_code=400)
+
+
+# ── TTS-08：统一音色库 bundle 导入/导出 ─────────────────────────────
+@router.get("/bundle/schema")
+def persona_bundle_schema() -> dict:
+    from ..persona_bundle import schema
+
+    return schema()
+
+
+@router.get("/bundle/export")
+def persona_bundle_export(
+    background: BackgroundTasks,
+    names: str = Query("", description="逗号分隔音色名；空=全部"),
+    name: list[str] | None = Query(None, description="可重复的音色名参数"),
+):
+    from ..config import PERSONA_DIR
+    from ..persona_bundle import BundleError, export_bundle
+
+    selected = [n.strip() for n in names.split(",") if n.strip()] + list(name or [])
+    if not selected:
+        selected = sorted(f[:-4] for f in os.listdir(PERSONA_DIR) if f.endswith(".wav"))
+    if not selected:
+        return JSONResponse({"status": "error", "message": "没有可导出的音色"}, status_code=404)
+    fd, tmp = tempfile.mkstemp(suffix=".zip")
+    os.close(fd)
+    try:
+        export_bundle(selected, PERSONA_DIR, tmp)
+    except BundleError as exc:
+        with contextlib.suppress(OSError):
+            os.remove(tmp)
+        return JSONResponse({"status": "error", "message": str(exc)}, status_code=400)
+    background.add_task(lambda: os.path.exists(tmp) and os.remove(tmp))
+    return FileResponse(tmp, media_type="application/zip", filename="tts-personas.zip")
+
+
+@router.post("/bundle/import")
+async def persona_bundle_import(file: UploadFile = File(...), overwrite: bool = Form(False)):
+    from ..config import PERSONA_DIR
+    from ..persona_bundle import BundleError, import_bundle
+
+    fd, tmp = tempfile.mkstemp(suffix=".zip")
+    os.close(fd)
+    try:
+        with open(tmp, "wb") as out:
+            while chunk := await file.read(1024 * 1024):
+                out.write(chunk)
+        result = import_bundle(tmp, PERSONA_DIR, overwrite=overwrite)
+    except BundleError as exc:
+        return JSONResponse({"status": "error", "message": str(exc)}, status_code=400)
+    finally:
+        with contextlib.suppress(OSError):
+            os.remove(tmp)
+    return JSONResponse({"status": "ok", **result})

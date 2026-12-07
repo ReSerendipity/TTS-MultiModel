@@ -25,6 +25,14 @@ BrandingText "TTSMultiModel"
 !endif
 OutFile "TTSMultiModel-Setup-v2.12.6.exe"
 !define DATA_PREFIX "TTSMultiModel-Data.7z"
+!define UPDATE_RESULT "$APPDATA\TTSMultiModel\updates\${APP_VERSION}\installer-result-${APP_VERSION}.json"
+
+!macro WriteFamilyUpdateResult SUCCESS MESSAGE
+  CreateDirectory "$APPDATA\TTSMultiModel\updates\${APP_VERSION}"
+  FileOpen $9 "${UPDATE_RESULT}" w
+  FileWrite $9 '{"success":${SUCCESS},"message":"${MESSAGE}","version":"${APP_VERSION}"}'
+  FileClose $9
+!macroend
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\TTSMultiModel"
 !define APP_ICON "${__FILEDIR__}\..\..\desktop\src-tauri\icons\icon.ico"
 ; 7za 默认从 PATH 查找，或用 makensis -DSRC_7ZA=... 指定（勿写死本机绝对路径）
@@ -138,6 +146,7 @@ Section "TTSMultiModel 桌面版" SEC_APP
   MessageBox MB_OKCANCEL|MB_ICONINFORMATION "安装前请知悉：`n`n  - 本次安装约 1.5GB（应用 + 引导解释器），PyTorch 运行环境与语音模型不在安装包内，安装后请到程序内「下载管理」页安装（合计约 30GB）`n  - 本软件本机离线运行，不上传任何用户数据`n  - 语音克隆仅限您拥有权利的音频，严禁冒充他人；AI 生成音频请依法标识`n  - IndexTTS 模型商用需 bilibili 书面授权`n`n完整条款见上一页「许可协议」。确定继续安装？" /SD IDOK
   Pop $0
   ${If} $0 == "IDCANCEL"
+    !insertmacro WriteFamilyUpdateResult "false" "cancelled"
     Abort
   ${EndIf}
 
@@ -159,6 +168,7 @@ Section "TTSMultiModel 桌面版" SEC_APP
   ; 校验数据分卷存在
   ${IfNot} ${FileExists} "$TOOLSDIR\${DATA_PREFIX}.001"
     MessageBox MB_ICONSTOP "缺少数据分卷 ${DATA_PREFIX}.001。`n请确认 setup.exe 与全部数据分卷（.001/.002/...）位于同一目录。"
+    !insertmacro WriteFamilyUpdateResult "false" "missing data volume"
     Abort
   ${EndIf}
 
@@ -171,6 +181,7 @@ Section "TTSMultiModel 桌面版" SEC_APP
   Delete "$TOOLSDIR\7za.exe"
   ${If} $0 != 0
     MessageBox MB_ICONSTOP "数据解压失败（7za 错误码 $0）。`n请检查：1) 磁盘空间是否充足（需约 12GB）；2) 数据分卷是否完整（SHA256 校验见随附说明）。"
+    !insertmacro WriteFamilyUpdateResult "false" "7z extraction failed"
     Abort
   ${EndIf}
 
@@ -189,12 +200,14 @@ Section "TTSMultiModel 桌面版" SEC_APP
   ; ---------- 防御：数据卷布局异常（顶层文件被打包成同名目录） ----------
   ${If} ${FileExists} "$INSTDIR\TTSMultiModel.exe\*.*"
   MessageBox MB_ICONSTOP "安装异常：TTSMultiModel.exe 被解压为目录（数据卷布局错误，由旧版打包脚本产生）。`n请重新生成数据分卷后再安装。" /SD IDOK
+    !insertmacro WriteFamilyUpdateResult "false" "bad archive layout"
     Abort
   ${EndIf}
 
   ; 校验主程序存在
   ${IfNot} ${FileExists} "$INSTDIR\TTSMultiModel.exe"
     MessageBox MB_ICONSTOP "安装异常：未找到 TTSMultiModel.exe，安装可能不完整。"
+    !insertmacro WriteFamilyUpdateResult "false" "shell exe missing"
     Abort
   ${EndIf}
 
@@ -208,10 +221,12 @@ Section "TTSMultiModel 桌面版" SEC_APP
   ; （壳靠 app\bootstrap\python.exe 起后端并把用户带到「下载管理」页）
   ${IfNot} ${FileExists} "$INSTDIR\app\start_portable.py"
     MessageBox MB_ICONSTOP "安装异常：未找到 app\start_portable.py。$\n数据卷布局错误（归档根应为 app\），请重新生成数据卷。"
+    !insertmacro WriteFamilyUpdateResult "false" "app layout incomplete"
     Abort
   ${EndIf}
   ${IfNot} ${FileExists} "$INSTDIR\app\bootstrap\python.exe"
     MessageBox MB_ICONSTOP "安装异常：未找到 app\bootstrap\python.exe。$\n引导解释器缺失，应用无法启动。"
+    !insertmacro WriteFamilyUpdateResult "false" "bootstrap python missing"
     Abort
   ${EndIf}
 
@@ -244,6 +259,7 @@ Section "TTSMultiModel 桌面版" SEC_APP
   ; 实现「点一下 → 退出 → 自动安装 → 自动回来」的无缝闭环；普通安装不带该标志，不受影响。
   ; 用 $CMDLINE（完整命令行）+ StrStr 检测，避免引入 GetParameters 等额外插件。
   ${StrStr} $0 "$CMDLINE" "/RELAUNCH"
+  !insertmacro WriteFamilyUpdateResult "true" "installed"
   ${If} $0 != ""
     DetailPrint "更新安装完成，正在重新启动 TTS MultiModel…"
     Exec '"$INSTDIR\TTSMultiModel.exe"'

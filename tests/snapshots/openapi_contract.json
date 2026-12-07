@@ -99,6 +99,14 @@
       ]
     }
   },
+  "/api/engines/capabilities": {
+    "GET": {
+      "operationId": "capability_matrix_api_engines_capabilities_get",
+      "status_codes": [
+        "200"
+      ]
+    }
+  },
   "/api/engines/list": {
     "GET": {
       "operationId": "list_engines_api_engines_list_get",
@@ -367,6 +375,31 @@
       ]
     }
   },
+  "/api/license/accept": {
+    "POST": {
+      "operationId": "license_accept_api_license_accept_post",
+      "status_codes": [
+        "200",
+        "422"
+      ]
+    }
+  },
+  "/api/license/history": {
+    "GET": {
+      "operationId": "license_history_api_license_history_get",
+      "status_codes": [
+        "200"
+      ]
+    }
+  },
+  "/api/license/status": {
+    "GET": {
+      "operationId": "license_status_api_license_status_get",
+      "status_codes": [
+        "200"
+      ]
+    }
+  },
   "/api/model/download_hints": {
     "GET": {
       "operationId": "model_download_hints_api_model_download_hints_get",
@@ -504,6 +537,32 @@
       "status_codes": [
         "200",
         "422"
+      ]
+    }
+  },
+  "/api/persona/bundle/export": {
+    "GET": {
+      "operationId": "persona_bundle_export_api_persona_bundle_export_get",
+      "status_codes": [
+        "200",
+        "422"
+      ]
+    }
+  },
+  "/api/persona/bundle/import": {
+    "POST": {
+      "operationId": "persona_bundle_import_api_persona_bundle_import_post",
+      "status_codes": [
+        "200",
+        "422"
+      ]
+    }
+  },
+  "/api/persona/bundle/schema": {
+    "GET": {
+      "operationId": "persona_bundle_schema_api_persona_bundle_schema_get",
+      "status_codes": [
+        "200"
       ]
     }
   },
@@ -783,6 +842,14 @@
   "/downloads": {
     "GET": {
       "operationId": "downloads_page_downloads_get",
+      "status_codes": [
+        "200"
+      ]
+    }
+  },
+  "/license": {
+    "GET": {
+      "operationId": "license_page_license_get",
       "status_codes": [
         "200"
       ]

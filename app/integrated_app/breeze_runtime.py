@@ -101,6 +101,101 @@ def should_delegate() -> bool:
     return transformers_major() >= 5
 
 
+_DIAGNOSTIC_CACHE: dict[str, Any] = {"at": 0.0, "value": None}
+_DIAGNOSTIC_TTL_S = 60.0
+
+
+def diagnose(*, timeout: float = 15.0, use_cache: bool = True) -> dict[str, Any]:
+    """TTS-02：返回 Breeze 运行时的真实可用性与可行动诊断。
+
+    只做解释器/依赖探测，不加载权重、不触发 GPU。结果缓存 60 秒，避免
+    ``/api/engines`` 高频轮询时反复起子进程。``mode`` 为 ``in-process``
+    （transformers < 5，原生推理）或 ``isolated-venv``（委托 4.57.3 CLI）。
+    """
+    import time
+
+    now = time.monotonic()
+    cached = _DIAGNOSTIC_CACHE.get("value")
+    if use_cache and cached and now - float(_DIAGNOSTIC_CACHE.get("at", 0.0)) < _DIAGNOSTIC_TTL_S:
+        return cached
+
+    major = transformers_major()
+    delegate = major >= 5
+    python = breeze_venv_python()
+    cli = _APP_DIR / "cli.py"
+    result: dict[str, Any] = {
+        "engine": "breeze-tts2",
+        "mode": "isolated-venv" if delegate else "in-process",
+        "transformers_major": major,
+        "delegate": delegate,
+        "venv_python": str(python) if python else None,
+        "cli": str(cli),
+        "ready": True,
+        "detail": "",
+        "hint": "",
+    }
+
+    if not delegate:
+        result["detail"] = "当前 transformers < 5，Breeze 走进程内原生推理。"
+    elif python is None:
+        result.update(
+            ready=False,
+            detail="主进程 transformers >= 5，但未找到隔离 venv；Breeze 不可用。",
+            hint=setup_hint(),
+        )
+    elif not cli.is_file():
+        result.update(
+            ready=False,
+            detail=f"隔离 venv 存在，但 CLI 入口缺失: {cli}",
+            hint="重新安装应用或设置正确的项目路径。",
+        )
+    else:
+        probe = (
+            "import json,transformers,qwen_tts;"
+            "print(json.dumps({'transformers':transformers.__version__,"
+            "'qwen_tts':getattr(qwen_tts,'__version__','unknown')}))"
+        )
+        try:
+            completed = subprocess.run(
+                [str(python), "-c", probe],
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+                check=False,
+            )
+            if completed.returncode == 0:
+                info = json.loads((completed.stdout or "").strip().splitlines()[-1])
+                result.update(
+                    ready=True,
+                    detail=(f"隔离 venv 可用：transformers={info.get('transformers')} qwen-tts={info.get('qwen_tts')}"),
+                    dependency_versions=info,
+                )
+            else:
+                tail = ((completed.stderr or completed.stdout or "")[-400:]).strip()
+                result.update(
+                    ready=False,
+                    detail=f"隔离 venv 依赖探测失败（exit={completed.returncode}）：{tail}",
+                    hint="按 scripts/setup_breeze_venv.py 重建环境（transformers==4.57.3、qwen-tts==0.1.1）。",
+                )
+        except subprocess.TimeoutExpired:
+            result.update(
+                ready=False,
+                detail=f"隔离 venv 依赖探测超时（>{timeout:.0f}s）。",
+                hint="检查磁盘/杀毒软件是否拖慢 Python 启动，或重新创建 venv。",
+            )
+        except (OSError, ValueError, json.JSONDecodeError) as exc:
+            result.update(
+                ready=False,
+                detail=f"隔离 venv 依赖探测异常：{exc}",
+                hint="检查 venv 解释器是否可执行、依赖是否完整。",
+            )
+
+    if use_cache:
+        _DIAGNOSTIC_CACHE["at"] = now
+        _DIAGNOSTIC_CACHE["value"] = result
+    return result
+
+
 def run_isolated_breeze(args: Any, mode: str) -> dict[str, Any] | None:
     """在隔离 venv 里执行 breeze-* 子命令，返回解析后的 JSON data。
 

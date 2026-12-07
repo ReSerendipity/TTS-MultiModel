@@ -115,7 +115,13 @@
     <!-- Prototype V4 theme - shared JS utilities for .pv-theme components -->
     <script src="/static/js/prototype_v4.js?v={{ app_version }}"></script>
 </head>
-<body><a href="#main-content" class="skip-link">{{ "skip_to_main_content"|t(lang) }}</a><div class="app-shell">
+<body><a href="#main-content" class="skip-link">{{ "skip_to_main_content"|t(lang) }}</a>
+<div id="licenseBanner" style="display:none;padding:10px 16px;background:#3a2a12;color:#ffd48a;font:13px/1.5 system-ui,sans-serif">
+  <strong>许可已更新。</strong><span id="licenseText"></span>
+  <a href="/license" target="_blank" style="color:#ffe3b0">查看许可</a>
+  <button id="licenseAccept" type="button" style="margin-left:12px">接受</button>
+</div>
+<div class="app-shell">
         <!-- Sidebar Overlay (mobile) -->
         <div class="sidebar-overlay" id="sidebar-overlay" onclick="TTSApp.sidebar.close()"></div>
 
@@ -718,6 +724,7 @@
     <script src="/static/js/model_switcher.js?v={{ app_version }}-idx20"></script>
     <script src="/static/js/health_monitor.js?v={{ app_version }}-idx20"></script>
     <script src="/static/js/sidebar.js?v={{ app_version }}"></script>
+    <script src="/static/js/license_guard.js?v={{ app_version }}-license1"></script>
     <script src="/static/js/help_drawer.js?v={{ app_version }}"></script>
     <script src="/static/js/sse_manager.js?v={{ app_version }}"></script>
     <script src="/static/js/app_init.js?v={{ app_version }}"></script>
@@ -1014,5 +1021,21 @@
     })();
     </script>
     {% block page_scripts %}{% endblock %}
+    <script>
+    (async () => {
+      try {
+        const r = await fetch('/api/license/status');
+        const s = await r.json();
+        if (!s.available || !s.needs_acceptance) return;
+        document.getElementById('licenseText').textContent =
+          ` 许可版本 ${s.product.license_version} / EULA ${s.product.eula_version} 需要重新确认。`;
+        document.getElementById('licenseBanner').style.display = 'block';
+        document.getElementById('licenseAccept').onclick = async () => {
+          const a = await fetch('/api/license/accept', {method:'POST', headers:{'Content-Type':'application/json','X-CSRF-Token':(window.getCsrfToken ? window.getCsrfToken() : '')}, body:'{}'});
+          if (a.ok) document.getElementById('licenseBanner').style.display = 'none';
+        };
+      } catch (e) { /* 许可接口不可用时不阻断主流程 */ }
+    })();
+    </script>
 </body>
 </html>

@@ -3,6 +3,7 @@
 
 mod config;
 mod drag_drop;
+mod family_update;
 mod health_check;
 mod notification;
 mod port_manager;

@@ -1,0 +1,45 @@
+{
+  "schema_version": "tts07-benchmark/1",
+  "status": "MEASURED",
+  "measured": true,
+  "base_url": "http://127.0.0.1:8000",
+  "concurrency": 4,
+  "scenarios": [
+    {
+      "name": "stream-short",
+      "requests": 1,
+      "success": 1,
+      "ttfb_p50_s": 1.2103,
+      "ttfb_p95_s": 1.2103,
+      "total_p50_s": 5.3234,
+      "total_p95_s": 5.3234,
+      "bytes": 164513,
+      "events": 11,
+      "errors": []
+    },
+    {
+      "name": "long-text",
+      "requests": 1,
+      "success": 1,
+      "ttfb_p50_s": 0.6353,
+      "ttfb_p95_s": 0.6353,
+      "total_p50_s": 244.6468,
+      "total_p95_s": 244.6468,
+      "bytes": 7647609,
+      "events": 379,
+      "errors": []
+    },
+    {
+      "name": "concurrency",
+      "requests": 4,
+      "success": 4,
+      "ttfb_p50_s": 4.3374,
+      "ttfb_p95_s": 5.9604,
+      "total_p50_s": 5.7359,
+      "total_p95_s": 7.4234,
+      "bytes": 678572,
+      "events": 45,
+      "errors": []
+    }
+  ]
+}

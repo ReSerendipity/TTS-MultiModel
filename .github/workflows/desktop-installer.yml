@@ -175,8 +175,10 @@ jobs:
           if (-not (Test-Path -LiteralPath $out)) { throw "未见安装器产物：$out（setup.nsi 的 OutFile 是否仍写死旧版本？）" }
           Get-Item -LiteralPath $out | Select-Object Name, Length | Format-Table
 
-      - name: Checksum and publish metadata
+      - name: Checksum, signature and publish metadata
         shell: pwsh
+        env:
+          FAMILY_RELEASE_SSH_KEY_B64: ${{ secrets.FAMILY_RELEASE_SSH_KEY_B64 }}
         run: |
           $ver = "${{ steps.target.outputs.version }}"
           $out = 'dist/installer-out'
@@ -185,6 +187,13 @@ jobs:
           Copy-Item -LiteralPath "scripts/installer/TTSMultiModel-Setup-v$ver.exe" -Destination $exe -Force
           $sha = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
           [IO.File]::WriteAllText("$exe.sha256", "$sha  $([IO.Path]::GetFileName($exe))`n", (New-Object System.Text.UTF8Encoding($false)))
+          # FAM-07：更新器只信任 family-release-2026 的 Ed25519 签名；缺签名直接拒绝发布。
+          if (-not $env:FAMILY_RELEASE_SSH_KEY_B64) { throw '缺少 FAMILY_RELEASE_SSH_KEY_B64，拒绝发布未签名更新' }
+          $key = Join-Path $env:RUNNER_TEMP 'family-release-ssh'
+          [IO.File]::WriteAllBytes($key, [Convert]::FromBase64String($env:FAMILY_RELEASE_SSH_KEY_B64))
+          & ssh-keygen -Y sign -f $key -n family-release "$exe.sha256"
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path "$exe.sha256.sig")) { throw 'SHA256 签名失败' }
+          Remove-Item -LiteralPath $key -Force
           Get-ChildItem -LiteralPath $out | Select-Object Name, Length | Format-Table
 
       - name: Upload to Release
@@ -198,7 +207,8 @@ jobs:
           $out = 'dist/installer-out'
           $assets = @(
             "TTSMultiModel-Setup-v$ver.exe",
-            "TTSMultiModel-Setup-v$ver.exe.sha256"
+            "TTSMultiModel-Setup-v$ver.exe.sha256",
+            "TTSMultiModel-Setup-v$ver.exe.sha256.sig"
           )
 
           $existing = gh release view $tag --json assets --jq '.assets[].name' 2>$null

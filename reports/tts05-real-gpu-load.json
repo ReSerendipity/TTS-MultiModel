@@ -1,0 +1,30 @@
+{
+  "item": "TTS-05",
+  "date": "2026-12-06",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+  "gpu_total_mib": 12227,
+  "preflight": {
+    "free_gb": 10.78,
+    "total_gb": 11.91,
+    "required_gb_12": 13.0,
+    "insufficient_error": "显存不足：需要约 13.0GB（含 1.0GB 余量），当前仅 10.8GB 可用（总 11.9GB）。请先卸载其他推理引擎、降低 batch/分辨率，或改用 CPU 引擎。"
+  },
+  "load": {
+    "engine": "voxcpm2",
+    "success": true,
+    "load_time_s": 59.47,
+    "vram_allocated_mb": 5239,
+    "command": "python -m integrated_app.cli --no-remote --json model load --engine voxcpm2"
+  },
+  "warmup": {
+    "text": "你好",
+    "time_s": 0.9,
+    "audio_duration_s": 0.6,
+    "note": "model load 自动预热，非独立生成任务"
+  },
+  "oom": false,
+  "not_tested": [
+    "LoRA 权重加载（本机未提供 LoRA 权重）",
+    "长文本/批量生成峰值显存"
+  ]
+}

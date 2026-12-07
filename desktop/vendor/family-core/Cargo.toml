@@ -1,0 +1,12 @@
+[package]
+name = "family-core"
+version = "0.1.0"
+edition = "2021"
+description = "Family 九仓公共端口/进程契约"
+license = "MIT"
+
+[lib]
+name = "family_core"
+path = "src/lib.rs"
+
+[dependencies]

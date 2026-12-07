@@ -433,6 +433,88 @@ class RemoteClient:
 
     # -- 业务动作 ----------------------------------------------------------
 
+    def upload_audio(self, path: str, timeout: float = _TIMEOUT_HTTP_S) -> dict[str, Any]:
+        """POST /api/upload/audio，返回 ``{"upload_id": ...}``（TTS-09）。"""
+        file_path = Path(path)
+        if not file_path.is_file():
+            raise RemoteError(f"上传文件不存在: {path}", "validation")
+        data = file_path.read_bytes()
+        status, payload, _ = self._post(
+            "/api/upload/audio",
+            {},
+            [("file", file_path.name, data, "application/octet-stream")],
+            timeout,
+        )
+        try:
+            body = _json.loads(payload.decode("utf-8", errors="replace"))
+        except (_json.JSONDecodeError, UnicodeDecodeError) as exc:
+            raise RemoteError(f"上传响应解析失败: {exc}", "protocol", status) from exc
+        if status != 200 or str(body.get("status")) != "ok":
+            raise RemoteError(str(body.get("message") or f"上传失败（HTTP {status}）"), "http", status)
+        return body
+
+    def stream_sse(
+        self,
+        path: str,
+        fields: dict[str, Any],
+        *,
+        timeout: float = _TIMEOUT_GENERATE_S,
+    ) -> Any:
+        """POST 并以 SSE 逐事件迭代，返回 ``(event, data)`` 字符串元组（TTS-09）。
+
+        与 :meth:`_post` 的区别：不把整个响应读入内存，而是在一个事件完成时
+        立即 yield，便于 CLI 显示 TTFB / 进度；CSRF 403 时重握手重试一次。
+        """
+        if self._csrf_token is None:
+            self.handshake()
+        body = urllib.parse.urlencode({k: v for k, v in fields.items() if v is not None}).encode("utf-8")
+        headers = {
+            "Content-Type": "application/x-www-form-urlencoded",
+            "Accept": "text/event-stream",
+        }
+        if self._csrf_token:
+            headers["X-CSRF-Token"] = self._csrf_token
+        req = urllib.request.Request(self.base_url + path, data=body, method="POST", headers=headers)  # noqa: S310
+        try:
+            resp = self._opener.open(req, timeout=timeout)
+        except urllib.error.HTTPError as exc:
+            payload = exc.read()
+            if exc.code == 403 and _looks_like_csrf_reject(payload):
+                self.handshake()
+                headers["X-CSRF-Token"] = self._csrf_token or ""
+                req = urllib.request.Request(self.base_url + path, data=body, method="POST", headers=headers)  # noqa: S310
+                try:
+                    resp = self._opener.open(req, timeout=timeout)
+                except urllib.error.HTTPError as retry_exc:
+                    raise RemoteError(
+                        f"流式请求失败（HTTP {retry_exc.code}）: {retry_exc.read()[:300]!r}",
+                        "http",
+                        retry_exc.code,
+                    ) from retry_exc
+            else:
+                raise RemoteError(f"流式请求失败（HTTP {exc.code}）: {payload[:300]!r}", "http", exc.code) from exc
+        except urllib.error.URLError as exc:
+            raise RemoteError(f"无法连接流式端点 {path}: {exc}", "unreachable") from exc
+
+        event = "message"
+        data_lines: list[str] = []
+        with resp:
+            for raw in resp:
+                line = raw.decode("utf-8", errors="replace").rstrip("\r\n")
+                if not line:
+                    if data_lines:
+                        yield event, "\n".join(data_lines)
+                    event, data_lines = "message", []
+                    continue
+                if line.startswith(":"):
+                    continue
+                if line.startswith("event:"):
+                    event = line[6:].strip()
+                elif line.startswith("data:"):
+                    data_lines.append(line[5:].lstrip())
+            if data_lines:
+                yield event, "\n".join(data_lines)
+
     def load_model(self, engine: str) -> None:
         """POST /api/model/load（form: engine）。失败抛 RemoteError。"""
         status, payload, _ = self._post("/api/model/load", {"engine": engine}, [], _TIMEOUT_LOAD_S)
@@ -824,6 +906,92 @@ def run_generate(args: Any, parser: Any, sub: str, base_url: str) -> Result:
             edit_info=getattr(args, "edit_info", "") or "",
         )
     return Result.success(data=data, command=sub)
+
+
+def run_stream(args: Any, parser: Any, base_url: str) -> Result:
+    """TTS-09：CLI 流式合成（VoxCPM2 SSE）。
+
+    ``--json`` 时只在结束时输出摘要；交互模式把 ``meta/progress/done/error``
+    即时写到 stderr，TTFB（首个 audio 事件）写入结果，便于脚本做性能观测。
+    """
+    text = str(getattr(args, "text", "") or "").strip()
+    if not text:
+        parser.error("`generate stream` requires --text")
+    if detect_server(base_url) is None:
+        return Result.failure(
+            "流式合成需要常驻 HTTP 服务；请先 `serve` 或使用 --server 指定地址",
+            "NOT_READY",
+            command="stream",
+        )
+
+    client = RemoteClient(base_url)
+    client.handshake()
+    fields = {
+        "text": text,
+        "instruction": getattr(args, "instruction", "") or "",
+        "persona_name": getattr(args, "persona_name", "") or "",
+        "lang": getattr(args, "lang", "Auto") or "Auto",
+        "cfg_value": getattr(args, "cfg_value", 2.0),
+        "inference_timesteps": getattr(args, "inference_timesteps", 10),
+        "segment_chars": getattr(args, "segment_chars", 0),
+        "prefer_streaming": _bool_str(getattr(args, "prefer_streaming", True)),
+    }
+
+    started = time.monotonic()
+    first_audio_s: float | None = None
+    audio_events = 0
+    bytes_b64 = 0
+    done: dict[str, Any] = {}
+    errors: list[str] = []
+    for event, data in client.stream_sse("/api/generate/voxcpm2/streaming_sse", fields):
+        try:
+            payload = _json.loads(data) if data else {}
+        except _json.JSONDecodeError:
+            payload = {"raw": data}
+        if event == "audio":
+            audio_events += 1
+            bytes_b64 += len(data)
+            if first_audio_s is None:
+                first_audio_s = time.monotonic() - started
+                log(f"首包到达 TTFB={first_audio_s:.2f}s")
+            continue
+        if event == "done":
+            done = payload if isinstance(payload, dict) else {}
+        elif event == "error":
+            message = payload.get("message") if isinstance(payload, dict) else str(payload)
+            errors.append(str(message or "流式生成失败"))
+        else:
+            log(f"[{event}] {data[:300]}")
+
+    if errors:
+        return Result.failure(errors[-1], "BUSINESS_ERROR", command="stream")
+
+    filename = str(done.get("filename") or "")
+    audio_path = ""
+    output = getattr(args, "output", None)
+    if output and filename:
+        audio = client.get_bytes(f"/api/audio/{urllib.parse.quote(filename)}")
+        target = Path(str(output)).expanduser()
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(audio)
+        audio_path = str(target.resolve())
+
+    if not filename:
+        return Result.failure("流式生成结束但未返回 filename", "PROTOCOL_ERROR", command="stream")
+
+    return Result.success(
+        {
+            "filename": filename,
+            "audio_path": audio_path,
+            "duration": done.get("duration"),
+            "audio_events": audio_events,
+            "encoded_audio_bytes": bytes_b64,
+            "ttfb_seconds": round(first_audio_s, 3) if first_audio_s is not None else None,
+            "elapsed_seconds": round(time.monotonic() - started, 3),
+            "engine": "voxcpm2",
+        },
+        command="stream",
+    )
 
 
 def _result_params(args: Any, sub: str) -> dict[str, Any]:

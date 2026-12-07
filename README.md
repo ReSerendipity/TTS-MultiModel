@@ -28,13 +28,13 @@ Six open-source TTS engines — voice cloning, voice design, multi-character scr
 
 ### 项目简介
 
-**TTS MultiModel** 是一个自托管的多引擎语音合成（TTS）平台。它把 VoxCPM2、IndexTTS 2.5、IndexTTS 2.0、OpenVoice、Step-Audio-EditX、Breeze TTS 2 六套本地引擎统一到同一个 FastAPI + HTMX Web 界面里，外加一个 Edge-TTS 在线兜底引擎（CPU 可用），让你在一个工作台里完成声音设计、零样本/极致声音克隆、多角色剧本配音、语音转换与音频编辑，而不必在多个工具之间来回切换。
+**TTS MultiModel** 是一个自托管的多引擎语音合成（TTS）平台。它把 VoxCPM2、IndexTTS 2.5、IndexTTS 2.0、Voicebox VC（OpenVoice）、Step-Audio-EditX、Breeze TTS 2 六套本地引擎统一到同一个 FastAPI + HTMX Web 界面里，外加一个 Edge-TTS 在线兜底引擎（CPU 可用），让你在一个工作台里完成声音设计、零样本/极致声音克隆、多角色剧本配音、语音转换与音频编辑，而不必在多个工具之间来回切换。
 
 项目**代码以 Apache-2.0 开源，本身不打包任何模型权重**——权重由你从各模型官方仓库自行下载，使用前请核对每个模型的许可（见下方「模型许可」）。
 
 ### 核心特性
 
-- **六引擎统一编排**：声明式引擎注册表，VoxCPM2 / IndexTTS 2.5 / IndexTTS 2.0 / OpenVoice / Step-Audio-EditX / Breeze TTS 2 灵活切换；Edge-TTS 在线引擎在无 GPU 时自动兜底。
+- **六引擎统一编排**：声明式引擎注册表，VoxCPM2 / IndexTTS 2.5 / IndexTTS 2.0 / Voicebox VC（OpenVoice） / Step-Audio-EditX / Breeze TTS 2 灵活切换；Edge-TTS 在线引擎在无 GPU 时自动兜底。
 - **声音克隆**：少量参考音频即可零样本克隆；「极致克隆」支持参考音频 + 转写文本做更精细的音色还原。
 - **声音设计**：用自然语言描述目标音色（如「温柔清晰的女声」）直接生成语音，无需参考音频。
 - **剧本配音**：多角色对话剧本自动分配说话人，逐条试听、批量合成。
@@ -155,7 +155,7 @@ tts-multimodel generate edit      --source-audio a.wav --source-text "..." --edi
 tts-multimodel postprocess        --audio a.wav --tempo 1.1 --enhance
 ```
 
-> 依赖缺失的引擎（如 Breeze / Voicebox / Step-Audio）会返回 `NOT_READY`（退出码 3）并给出明确指引，不会静默失败。
+> 依赖缺失的引擎（如 Breeze TTS 2 / Step-Audio-EditX）会返回 `NOT_READY`（退出码 3）并给出明确指引，不会静默失败。
 
 #### Breeze TTS 2 的依赖隔离（重要）
 
@@ -223,7 +223,7 @@ tts-multimodel generate design --text "你好" --control "calm male voice" --jso
 1. **一定要有 GPU 吗？** 本地引擎建议 GPU，但项目注册了 Edge-TTS 在线兜底引擎，无 GPU 也能在 CPU 上体验完整界面与在线合成；要跑 VoxCPM2 / IndexTTS 等本地引擎则建议 6.5 GB+ 显存。
 2. **模型权重从哪里来？** 框架本身不含权重。运行 `python scripts/download_models.py --all` 从官方仓库下载到 `model/` 对应子目录；也可手动下载。下载后会校验 `docs/SHA256SUMS.models`，清单缺失、为空或缺少当前模型条目时命令失败，不会退化为“只看体积”。
 3. **LoRA 微调现在能用吗？** LoRA 训练链路已随仓库提供（`pip install -e .[training]`），但属实验特性、未经真机训练验证，12 GB 显存上训练前需先卸载推理引擎以免 OOM。
-4. **商用需要注意什么？** 项目代码 Apache-2.0 可商用；但各模型权重许可不同——IndexTTS 2.5/2.0 采用 bilibili Model Use License，商用须事先向 bilibili 登记并取得书面授权；Breeze TTS 2 权重与自托管输出仅限研究/非商用，详见 `docs/model-cards/`。
+4. **商用需要注意什么？** 项目代码 Apache-2.0 可商用；但各模型权重许可不同——IndexTTS 2.5/2.0 采用 bilibili Model Use License，商用须事先向 bilibili 登记并取得书面授权；Breeze TTS 2 权重与自托管输出仅限研究/非商用。设置 `TTS_COMMERCIAL_MODE=1` 后，UI 与 `/api/engines/list` 会隐藏非商用引擎，且所有 `/api/generate/*` 生成端点会在统一守卫中拒绝非商用引擎（含 Edge-TTS 直连与自动降级），不能绕过引擎列表直连。完整矩阵见 [`docs/MODEL_LICENSE_MATRIX.md`](docs/MODEL_LICENSE_MATRIX.md)。
 
 ### 文档与治理
 
@@ -257,13 +257,13 @@ tts-multimodel generate design --text "你好" --control "calm male voice" --jso
 
 ### Overview
 
-**TTS MultiModel** is a self-hosted, multi-engine Text-to-Speech platform. It unifies six local engines — VoxCPM2, IndexTTS 2.5, IndexTTS 2.0, OpenVoice, Step-Audio-EditX, and Breeze TTS 2 — behind a single FastAPI + HTMX web UI, with an optional Edge-TTS online fallback engine that runs on CPU. One workbench covers voice design, zero-shot / ultimate voice cloning, multi-character script dubbing, voice conversion, and audio editing.
+**TTS MultiModel** is a self-hosted, multi-engine Text-to-Speech platform. It unifies six local engines — VoxCPM2, IndexTTS 2.5, IndexTTS 2.0, Voicebox VC (OpenVoice), Step-Audio-EditX, and Breeze TTS 2 — behind a single FastAPI + HTMX web UI, with an optional Edge-TTS online fallback engine that runs on CPU. One workbench covers voice design, zero-shot / ultimate voice cloning, multi-character script dubbing, voice conversion, and audio editing.
 
 The **code is Apache-2.0 and ships with no model weights**. You download weights from each model's official repository and comply with that model's own license before use (see "Model licenses" below).
 
 ### Highlights
 
-- **Six engines, one registry**: VoxCPM2 / IndexTTS 2.5 / IndexTTS 2.0 / OpenVoice / Step-Audio-EditX / Breeze TTS 2, switched from a declarative registry; Edge-TTS acts as a CPU-friendly online fallback.
+- **Six engines, one registry**: VoxCPM2 / IndexTTS 2.5 / IndexTTS 2.0 / Voicebox VC (OpenVoice) / Step-Audio-EditX / Breeze TTS 2, switched from a declarative registry; Edge-TTS acts as a CPU-friendly online fallback.
 - **Voice cloning**: zero-shot cloning from a short reference clip; "ultimate clone" pairs reference audio with its transcript for finer timbre fidelity.
 - **Voice design**: describe the target timbre in plain language (e.g. "warm, clear female voice") and synthesize without any reference audio.
 - **Script dubbing**: assign speakers line by line in a multi-character script and batch-render all lines.
@@ -395,3 +395,9 @@ This project is a **self-hosted local tool**, not a hosted synthesis service; re
 ---
 
 **如果这个项目对你有帮助 / If this project is useful, please star it.** ⭐
+
+## 发布与更新（FAM-07/08/09）
+
+- FAM-07：Release 必须提供 `TTSMultiModel-Setup-v<ver>.exe`、对应的 `.sha256` 与 `.sha256.sig`（SSH Ed25519，`family-release-2026` / `family-release`）。更新器先验证 `.sha256` 签名，再使用其中的 hash 校验安装包；自定义扁平源必须提供 `sha256_sig_url`。缺签名拒绝更新。
+- FAM-08：`family_update.ps1` 助手备份 `app/`、等待安装结果、轮询 `http://127.0.0.1:{port}/api/health/ping`，失败回滚并重启旧版本；NSIS 在用户取消与各失败分支写入结果文件。
+- FAM-09：内置 `family_licensing.py`，提供 `/license` 与 `/api/license/*`；EULA 接受记录持久化。第三方模型许可差异见 `LICENSES/`，IndexTTS、Edge-TTS、Breeze-TTS-2 不可直接商用。

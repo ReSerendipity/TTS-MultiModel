@@ -61,6 +61,18 @@ async def edge_tts_tts(text: str = Form(""), lang: str = Form("zh")) -> JSONResp
         JSONResponse: 成功 200（status/filename/size_bytes/engine）；
         失败 503（status/error_type=fallback_failed/detail）。
     """
+    # TTS-01：Edge-TTS 的许可为 Non-Commercial，商用模式下即使直连也必须拒绝。
+    from ...licensing import commercial_mode_enabled, license_for
+
+    if commercial_mode_enabled():
+        return JSONResponse(
+            status_code=403,
+            content={
+                "status": "error",
+                "error_type": "license_blocked",
+                "detail": f"商用模式已开启，Edge-TTS 许可为 {license_for('edge-tts')['license']}，不允许商用。",
+            },
+        )
     if not text.strip():
         return JSONResponse(
             status_code=400,
