@@ -19,15 +19,44 @@
 """
 
 import asyncio
+import contextlib
+import html
+import json
 import logging
 import os
+import random
+import sqlite3
 import threading
+import time
+import uuid
+from datetime import datetime
 from typing import Any
+from urllib.parse import quote
 
-from fastapi import APIRouter
+import aiofiles
+import numpy as np
+from fastapi import APIRouter, UploadFile
+from fastapi.responses import HTMLResponse, JSONResponse
 
-from ...config import SAVE_DIR
-from ...model_manager import _time_estimator  # noqa: F401 — 门面再导出（utils.py 及子模块共用）
+from ...audio_processing import enhance_audio
+from ...config import MAX_UPLOAD_SIZE_BYTES, SAVE_DIR, get_config
+from ...error_surface import redact_paths
+from ...exceptions import (
+    EngineSwitchError,
+    GenerationCancelledError,
+    InsufficientVRAMError,
+    OOMRetryExhaustedError,
+    TTSError,
+)
+from ...gpu_utils import free_gpu_memory, is_oom_error
+from ...history_db import get_history_db
+from ...middleware.request_id import set_request_id
+from ...model_manager import _time_estimator
+from ...monitor import get_health_monitor
+from ...path_guard import ensure_within_dir, is_bare_filename
+from ...security.audit import log_audit
+from ...utils import is_upload_id, resolve_uploaded_audio_id
+from ..system import increment_generation, log_operation
 
 router = APIRouter(prefix="/api/generate", tags=["generate"])
 
