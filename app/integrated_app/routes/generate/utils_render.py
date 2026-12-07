@@ -196,6 +196,9 @@ def _apply_post_processing_to_file(
 
     from scipy.io import wavfile
 
+    # 延迟导入：_parse_bool_form 定义在 utils_exec，而 exec 依赖 render，顶层导入会成环
+    from .utils_exec import _parse_bool_form
+
     audio_path: str = filename if os.path.isabs(filename) else os.path.join(SAVE_DIR, filename)
     if not os.path.isfile(audio_path):
         logger.warning(f"后处理: 音频文件未找到: {audio_path}")

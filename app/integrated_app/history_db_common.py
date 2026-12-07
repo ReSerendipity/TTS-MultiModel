@@ -38,14 +38,18 @@ H-R2~H-R5 重构要点与 AGENTS.md（本地维护、不随仓库分发） 硬�
 """
 
 import contextlib
+import json
 import logging
 import os
 import sqlite3
 import time
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
+from datetime import datetime, timedelta
 from typing import Any
 
 from cryptography.fernet import Fernet
+
+from .exceptions import TTSError
 
 logger = logging.getLogger("tts_multimodel")
 

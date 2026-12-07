@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from ...config import _load_yaml_config
 from ...licensing import commercial_allowed, commercial_mode_enabled, license_for
 from .utils_common import *  # noqa: F401,F403
 from .utils_common import (  # noqa: F401
