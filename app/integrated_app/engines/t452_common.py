@@ -16,9 +16,38 @@ transformers_modeling_utils.py / transformers_gpt2.py / transformers_beam_search
 
 from __future__ import annotations
 
+import importlib
+import importlib.machinery
+import importlib.metadata
+import importlib.util
 import logging
+import math
+import os
+import shutil
+import sys
+import tempfile
+import warnings
+from abc import ABC, abstractmethod
+from collections import OrderedDict, UserDict
+from functools import lru_cache
+from typing import Any, Callable, Dict, List, Optional, Tuple, Union
+from urllib.parse import urlparse
+
+import numpy as np
+import torch  # noqa: F401 — 切片模块共用（nn/torch 再导出）
+from packaging import version
+from torch import nn  # noqa: F401 — 切片模块共用
+from transformers.utils import is_torch_available
 
 logger = logging.getLogger("tts_multimodel")
+
+# ---- pre-stub：4.52 import_utils 的模块级状态（5.x 已移除），切片按原语义自持 ----
+_torch_available = importlib.util.find_spec("torch") is not None
+try:
+    _torch_version = importlib.metadata.version("torch")
+except importlib.metadata.PackageNotFoundError:
+    _torch_version = "N/A"
+_safetensors_available = importlib.util.find_spec("safetensors") is not None
 
 # ---- pre-stub：后续块依赖的 utils 符号（先于块定义注入，官方 5.x 已移除/搬家）----
 import transformers.utils as _tu_pre

@@ -6,9 +6,20 @@ from __future__ import annotations
 
 from .t452_common import *  # noqa: F401,F403
 from .t452_common import _ensure_module  # noqa: F401
+from .t452_beam import *  # noqa: F401,F403
+from .t452_constraints import *  # noqa: F401,F403
+from .t452_modeling import *  # noqa: F401,F403
+from .t452_processors import *  # noqa: F401,F403
 from .t452_trie import (  # noqa: F401
     ExtensionsTrie,
     Trie,
+)
+
+# indextts 内置 bigvgan 模块的候选路径（4.52 回填对象按序探测）
+_BIGVGAN_CANDIDATES = (
+    "indextts.s2mel.modules.bigvgan.bigvgan",
+    "indextts.BigVGAN.bigvgan",
+    "bigvgan",
 )
 
 
