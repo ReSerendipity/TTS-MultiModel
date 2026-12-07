@@ -56,7 +56,7 @@ from typing import Any
 
 import numpy as np
 
-from ...config import BREEZE_TTS2_MODEL_PATH, SAVE_DIR
+from ...config import SAVE_DIR, get_pretrained_dir
 from ...engine_interface import BaseControllableTTSEngine
 from ...exceptions import (
     EngineLoadError,
@@ -134,7 +134,9 @@ class BreezeTTSEngine(BaseControllableTTSEngine):
             device: 显式设备串（如 ``"cuda:0"``）；None 时按 GPU 后端自动检测。
         """
         super().__init__()
-        self.model_dir: str = model_dir or BREEZE_TTS2_MODEL_PATH
+        self.model_dir: str = (
+            model_dir or os.environ.get("BREEZE_TTS2_MODEL_PATH") or os.path.join(get_pretrained_dir(), "Breeze-TTS-2")
+        )
         self.device: str | None = device
         self._tokenizer: Any = None
         self._model: Any = None

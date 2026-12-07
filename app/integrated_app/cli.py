@@ -1230,6 +1230,23 @@ Examples:
     gen_edge.add_argument("--lang", default="zh", help="Language hint (default zh)")
     gen_edge.add_argument("--output", "-o", help="Optional output path")
 
+    # --- TTS-09：流式合成（需要常驻服务，走 SSE）---
+    gen_stream = gen_sub.add_parser("stream", help="Stream synthesis over SSE (requires running server)")
+    gen_stream.add_argument("--text", "-t", required=True, help="Text to synthesize")
+    gen_stream.add_argument("--instruction", default="", help="Global style instruction")
+    gen_stream.add_argument("--persona-name", default="", help="Persona name")
+    gen_stream.add_argument("--lang", default="Auto", help="Language hint (default Auto)")
+    gen_stream.add_argument("--cfg-value", type=float, default=2.0, help="CFG value (default 2.0)")
+    gen_stream.add_argument("--inference-timesteps", type=int, default=10, help="Steps per segment (default 10)")
+    gen_stream.add_argument("--segment-chars", type=int, default=0, help="Segment chars (0=server default)")
+    gen_stream.add_argument(
+        "--no-prefer-streaming",
+        dest="prefer_streaming",
+        action="store_false",
+        help="Disable true incremental chunking (fallback to per-segment output)",
+    )
+    gen_stream.add_argument("--output", "-o", help="Optional output path for merged WAV")
+
     # --- Voicebox 音色转换 ---
     gen_convert = gen_sub.add_parser("convert", help="Voicebox timbre conversion (audio to audio)")
     gen_convert.add_argument("--source-audio", required=True, help="Source speech audio")
@@ -1328,6 +1345,8 @@ Examples:
     m_load.add_argument("--engine", default="voxcpm2", choices=["voxcpm2", "indextts2", "indextts20"])
     model_sub.add_parser("unload", help="Unload the current model and free VRAM")
     m_switch = model_sub.add_parser("switch", help="Switch the active engine")
+    m_preload = model_sub.add_parser("preload", help="Preload/warm an engine (alias of load)")
+    m_preload.add_argument("--engine", required=True, help="Engine name to preload")
     m_switch.add_argument("--engine", default="voxcpm2", choices=["voxcpm2", "indextts2", "indextts20"])
 
     # ---- 引擎发现 ----
@@ -1495,7 +1514,62 @@ Examples:
     _add_model_args(parser)
     _add_lora_args(parser)
 
+    subparsers.add_parser("help", help="List the full command tree (use --json for machine-readable output)")
+    subparsers.add_parser("doctor", help="Environment self-check: Python/version/data dir/disk/port/release tools")
+
+    # --- TTS-09：Breeze 隔离运行时安装 / 音频上传 ---
+    runtime_parser = subparsers.add_parser("runtime", help="Isolated runtime management (Breeze venv)")
+    runtime_sub = runtime_parser.add_subparsers(dest="runtime_command")
+    r_install = runtime_sub.add_parser("install", help="Create/repair the Breeze isolated venv")
+    r_install.add_argument("--target", help="Target venv directory (default: TTS_BREEZE_VENV/D:/breeze-venv)")
+    r_install.add_argument("--dry-run", action="store_true", help="Print the install command without executing")
+
+    upload_parser = subparsers.add_parser("upload", help="Upload an audio file to a running server")
+    upload_parser.add_argument("--file", "-f", required=True, help="Audio file to upload")
+    upload_parser.add_argument("--server", help="Server URL (default: auto-detect)")
+
     return parser
+
+
+def _command_tree(parser: argparse.ArgumentParser, name: str = "") -> dict:
+    """FAM-11 / TTS-09：稳定、可机读的命令树。"""
+    commands: dict[str, dict] = {}
+    for action in parser._actions:
+        if isinstance(action, argparse._SubParsersAction):
+            for choice, child in action.choices.items():
+                commands[choice] = _command_tree(child, choice)
+    return {
+        "name": name or parser.prog,
+        "description": parser.description or "",
+        "commands": commands,
+    }
+
+
+def _print_command_tree(tree: dict, indent: int = 0) -> None:
+    prefix = "  " * indent
+    if tree.get("name"):
+        print(f"{prefix}{tree['name']}")
+    for _name, child in sorted(tree.get("commands", {}).items()):
+        _print_command_tree(child, indent + 1)
+
+
+def _runtime_install(args, parser):
+    """TTS-09：调用 Breeze 隔离 venv 安装脚本（默认 dry-run 友好）。"""
+    import subprocess
+
+    script = Path(__file__).resolve().parents[2] / "scripts" / "setup_breeze_venv.py"
+    if not script.is_file():
+        parser.error(f"Breeze 安装脚本不存在: {script}")
+    target = getattr(args, "target", None)
+    cmd = [sys.executable, str(script)]
+    if target:
+        cmd.append(str(Path(target).expanduser().resolve()))
+    if getattr(args, "dry_run", False):
+        payload = {"status": "dry-run", "command": cmd, "downloads": ["transformers==4.57.3", "qwen-tts==0.1.1"]}
+        print(json.dumps(payload, ensure_ascii=False))
+        return 0
+    completed = subprocess.run(cmd, check=False)
+    return int(completed.returncode)
 
 
 def _dispatch_legacy(args, parser):
@@ -1552,6 +1626,14 @@ def main():
     # 未安装（源码直跑）时降级为 dev，避免横幅硬编码版本与实际发布漂移。
     import sys as _sys
 
+    _meta_raw = list(_sys.argv[1:])
+    if _meta_raw and _meta_raw[0] == "doctor":
+        from integrated_app.family_cli import handle_meta_command
+
+        _meta_code = handle_meta_command(_meta_raw, _build_parser(), prog="tts-multimodel")
+        if _meta_code is not None:
+            return _meta_code
+
     try:
         from importlib.metadata import PackageNotFoundError
         from importlib.metadata import version as _pkg_version
@@ -1607,6 +1689,46 @@ def main():
 
     validate_ranges(args, parser)
 
+    if args.command == "help":
+        tree = _command_tree(parser)
+        tree["contract"] = "1.0"
+        tree["exit_codes"] = {"0": "成功", "1": "运行时/业务错误", "2": "用法错误", "3": "未就绪"}
+        if as_json:
+            from integrated_app.cli_output import Result, emit
+
+            return emit(Result.success(tree, command="help"), as_json=True)
+        _print_command_tree(tree)
+        return
+
+    # ---- runtime install / upload：与 HTTP 端点对齐（TTS-09）----
+    if args.command == "runtime":
+        sub = getattr(args, "runtime_command", None)
+        if sub != "install":
+            parser.error("`runtime` requires a subcommand (install)")
+        return _runtime_install(args, parser)
+
+    if args.command == "upload":
+        from integrated_app import cli_remote
+        from integrated_app.cli_output import Result, emit
+
+        base_url = cli_remote.detect_server(getattr(args, "server", None))
+        if base_url is None:
+            return emit(
+                Result.failure(
+                    "音频上传需要常驻 HTTP 服务；请先 `serve` 或使用 --server 指定地址",
+                    "NOT_READY",
+                    command="upload",
+                ),
+                as_json=as_json,
+            )
+        try:
+            client = cli_remote.RemoteClient(base_url)
+            client.handshake()
+            result = Result.success(client.upload_audio(args.file), command="upload")
+        except cli_remote.RemoteError as exc:
+            result = Result.failure(str(exc), "BUSINESS_ERROR", command="upload")
+        return emit(result, as_json=as_json)
+
     # ---- generate 命令族：统一服务层 / 各引擎（ADR-0005 P0/P1）----
     if args.command == "generate":
         from integrated_app import cli_service, cli_service_ext
@@ -1626,6 +1748,7 @@ def main():
             "breeze-clone",
             "breeze-direction",
             "edge",
+            "stream",
         }
         if sub in text_required and not getattr(args, "text", None):
             parser.error(f"`generate {sub}` requires --text")
@@ -1633,6 +1756,19 @@ def main():
         # ---- 传输层选择：发现常驻服务时把有模型加载成本的命令改走 HTTP ----
         # 无服务 / 非 HTTP 命令 / --no-remote 时静默走下方直调分支（默认行为不变）。
         from integrated_app import cli_remote
+
+        if sub == "stream":
+            base_url = cli_remote.detect_server(getattr(args, "server", None))
+            if base_url is None:
+                return emit(
+                    cli_remote.Result.failure(
+                        "流式合成需要常驻 HTTP 服务；请先 `serve` 或使用 --server 指定地址",
+                        "NOT_READY",
+                        command="stream",
+                    ),
+                    as_json=as_json,
+                )
+            return emit(cli_remote.run_stream(args, parser, base_url), as_json=as_json)
 
         remote = None
         if sub in cli_remote.HTTP_CAPABLE_SUBS:
@@ -1725,6 +1861,7 @@ def main():
             ("model", "load"): cli_service_ops.cmd_model_load,
             ("model", "unload"): cli_service_ops.cmd_model_unload,
             ("model", "switch"): cli_service_ops.cmd_model_switch,
+            ("model", "preload"): cli_service_ops.cmd_model_load,
             ("engines", "list"): cli_service_ops.cmd_engines_list,
             ("engines", "info"): cli_service_ops.cmd_engines_info,
             ("download", "catalog"): cli_service_ops.cmd_download_catalog,

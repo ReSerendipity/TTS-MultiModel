@@ -10,6 +10,7 @@ rust-version = "1.70"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+family-core = { path = "../vendor/family-core" }
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-single-instance = "2"
 tauri-plugin-notification = "2"

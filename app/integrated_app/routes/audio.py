@@ -49,6 +49,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 from ..config import MAX_UPLOAD_SIZE_BYTES as MAX_UPLOAD_SIZE
 from ..config import PERSONA_DIR, PROJECT_ROOT, SAVE_DIR
 from ..history_db import get_history_db
+from ..licensing import LICENSE_MATRIX_VERSION, commercial_mode_enabled
 from ..utils import new_upload_id
 from .generate.utils import (
     ALLOWED_AUDIO_EXTENSIONS,
@@ -685,7 +686,11 @@ async def batch_export_history(request: Request) -> Response:
     return StreamingResponse(
         zip_buffer,
         media_type="application/zip",
-        headers={"Content-Disposition": _build_content_disposition(zip_filename, "attachment")},
+        headers={
+            "Content-Disposition": _build_content_disposition(zip_filename, "attachment"),
+            "X-TTS-License-Matrix": LICENSE_MATRIX_VERSION,
+            "X-TTS-Commercial-Mode": "1" if commercial_mode_enabled() else "0",
+        },
     )
 
 

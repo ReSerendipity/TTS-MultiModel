@@ -28,6 +28,12 @@ from ...engine_interface import (
     engine_implements_controllable,
     engine_registry,
 )
+from ...licensing import (
+    LICENSE_MATRIX_VERSION,
+    commercial_mode_enabled,
+    filter_engine_ids,
+    license_for,
+)
 
 logger = logging.getLogger("tts_multimodel")
 
@@ -67,6 +73,51 @@ def _engine_capabilities(cls: type | None, name: str) -> dict[str, bool]:
     }
 
 
+def _engine_availability(name: str, cls: type | None) -> dict[str, Any]:
+    """TTS-02：真实可用性（不加载模型）。
+
+    Breeze 必须区分主进程 transformers 版本与隔离 venv 状态；其它引擎只报告
+    类是否完成懒加载，避免把“注册了”误当成“可用”。
+    """
+    if name == "breeze-tts2":
+        from ...breeze_runtime import diagnose
+
+        return diagnose()
+    return {
+        "ready": cls is not None,
+        "mode": "in-process",
+        "detail": "引擎类已注册" if cls is not None else "引擎类懒加载失败或未安装依赖",
+        "hint": "" if cls is not None else "运行 doctor 或查看启动日志确认依赖。",
+    }
+
+
+@router.get("/capabilities")
+def capability_matrix() -> dict:
+    """TTS-04：六引擎能力/参数矩阵；UI 只渲染 enabled=true 的字段。"""
+    from ...capability_schema import parameters_for, unsupported_features
+
+    engines = []
+    visible_names, _ = filter_engine_ids(engine_registry.list_engines())
+    for name in visible_names:
+        meta = engine_registry.get_metadata(name)
+        features = list(meta.get("supported_features") or [])
+        cls = engine_registry.get(name)
+        capability = _engine_capabilities(cls, name)
+        engines.append(
+            {
+                "name": name,
+                "display_name": meta.get("display_name", name),
+                "features": features,
+                "capabilities": capability,
+                "availability": _engine_availability(name, cls),
+                "parameters": parameters_for(features),
+                "unsupported": unsupported_features(features),
+                "experimental": bool(meta.get("experimental", False) or "lora" in features),
+            }
+        )
+    return {"schema_version": 1, "engines": engines}
+
+
 @router.get("/list")
 def list_engines() -> dict:
     """列出所有已注册引擎及其元数据与能力。
@@ -76,7 +127,9 @@ def list_engines() -> dict:
         ``name`` / ``display_name`` / ``metadata`` / ``capabilities``。
     """
     engines: list[dict] = []
-    for name in engine_registry.list_engines():
+    all_names = engine_registry.list_engines()
+    visible_names, hidden_names = filter_engine_ids(all_names)
+    for name in visible_names:
         meta = engine_registry.get_metadata(name)
         cls = engine_registry.get(name)
         engines.append(
@@ -84,10 +137,24 @@ def list_engines() -> dict:
                 "name": name,
                 "display_name": meta.get("display_name", name),
                 "metadata": meta,
+                "license": license_for(name),
                 "capabilities": _engine_capabilities(cls, name),
+                "availability": _engine_availability(name, cls),
             }
         )
-    return {"engines": engines}
+    return {
+        "engines": engines,
+        "commercial_mode": commercial_mode_enabled(),
+        "license_matrix_version": LICENSE_MATRIX_VERSION,
+        "hidden_engines": [
+            {
+                "name": name,
+                "display_name": engine_registry.get_metadata(name).get("display_name", name),
+                "license": license_for(name),
+            }
+            for name in hidden_names
+        ],
+    }
 
 
 @router.get("/{engine_id}/info", response_model=None)
@@ -117,12 +184,23 @@ def engine_info(engine_id: str) -> dict[str, Any] | JSONResponse:
             status_code=404,
             content={"error": f"未注册引擎: {engine_id}（可用: {engine_registry.list_engines()}）"},
         )
+    license_info = license_for(engine_id)
+    if commercial_mode_enabled() and not license_info["commercial_allowed"]:
+        return JSONResponse(
+            status_code=403,
+            content={
+                "error": f"商用模式已隐藏非商用引擎: {engine_id}",
+                "license": license_info,
+            },
+        )
     meta = engine_registry.get_metadata(engine_id)
     cls = engine_registry.get(engine_id)
     return {
         "name": engine_id,
         "display_name": meta.get("display_name", engine_id),
         "metadata": meta,
+        "license": license_info,
         "capabilities": _engine_capabilities(cls, engine_id),
+        "availability": _engine_availability(engine_id, cls),
         "controllable_features": meta.get("supported_features", []),
     }

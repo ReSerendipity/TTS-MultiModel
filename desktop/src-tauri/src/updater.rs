@@ -26,12 +26,25 @@ use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::config::{AppConfig, UpdateSource};
+use crate::python_process::PythonState;
 use crate::AppPaths;
 
 /// GitHub API 速率限制：未认证 60 次/小时，启动自动检查做节流
 const AUTO_CHECK_MIN_INTERVAL: Duration = Duration::from_secs(10 * 60);
 /// 检查请求超时
 const HTTP_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// FAM-12：更新 API 源可配置，只接受 https 或本机回环。
+fn family_normalize_base(raw: &str) -> Option<String> {
+    family_core::updater::normalize_api_base(raw)
+}
+
+fn family_api_base() -> String {
+    std::env::var("FAMILY_UPDATE_API_BASE")
+        .ok()
+        .and_then(|raw| family_normalize_base(&raw))
+        .unwrap_or_else(|| "https://api.github.com".to_string())
+}
 /// 更新包资产命名模板（单一路线：官网与检查更新下同一个完整安装包）。
 /// NSIS 安装器自带 KillRunning 宏，能杀掉运行中的壳再覆盖安装，无需原子换载。
 const ASSET_TEMPLATE: &str = "TTSMultiModel-Setup-v{version}.exe";
@@ -248,9 +261,10 @@ async fn fetch_github_release(
     repo: &str,
     tag: Option<&str>,
 ) -> Result<GhRelease> {
+    let base = family_api_base();
     let url = match tag {
-        Some(t) => format!("https://api.github.com/repos/{owner}/{repo}/releases/tags/{t}"),
-        None => format!("https://api.github.com/repos/{owner}/{repo}/releases/latest"),
+        Some(t) => format!("{base}/repos/{owner}/{repo}/releases/tags/{t}"),
+        None => format!("{base}/repos/{owner}/{repo}/releases/latest"),
     };
     let resp = client
         .get(&url)
@@ -280,7 +294,7 @@ async fn fetch_latest_release(
     owner: &str,
     repo: &str,
 ) -> Result<GhRelease> {
-    let url = format!("https://api.github.com/repos/{owner}/{repo}/releases?per_page=10");
+    let url = format!("{}/repos/{owner}/{repo}/releases?per_page=10", family_api_base());
     let resp = client
         .get(&url)
         .header("Accept", "application/vnd.github+json")
@@ -309,10 +323,11 @@ async fn fetch_latest_release(
 }
 
 /// 从 release assets 解析 `app-v{ver}.zip`（下载地址、大小、.sha256 资产地址）
-fn resolve_assets(release: &GhRelease) -> Result<(String, u64, String)> {
+fn resolve_assets(release: &GhRelease) -> Result<(String, u64, String, String)> {
     let version = normalize_version(&release.tag_name);
     let exe_name = ASSET_TEMPLATE.replace("{version}", &version);
     let sha_name = format!("{exe_name}.sha256");
+    let sig_name = format!("{sha_name}.sig");
 
     // 只认精确匹配的安装包资产；不再回退到任意 app-v*.zip（单一路线）。
     let exe = release
@@ -330,8 +345,14 @@ fn resolve_assets(release: &GhRelease) -> Result<(String, u64, String)> {
         .iter()
         .find(|a| a.name == sha_name)
         .map(|a| a.browser_download_url.clone().unwrap_or_else(|| a.url.clone()))
-        .unwrap_or_default();
-    Ok((url, size, sha_url))
+        .ok_or_else(|| anyhow!("更新包缺少 {sha_name}，拒绝未校验的更新"))?;
+    let sig_url = release
+        .assets
+        .iter()
+        .find(|a| a.name == sig_name)
+        .map(|a| a.browser_download_url.clone().unwrap_or_else(|| a.url.clone()))
+        .ok_or_else(|| anyhow!("更新包缺少 {sig_name}，拒绝未签名的更新"))?;
+    Ok((url, size, sha_url, sig_url))
 }
 
 /// 从任意文本提取第一个 64 位 hex token（SHA256）
@@ -342,27 +363,37 @@ fn extract_hex64(text: &str) -> Option<String> {
 }
 
 /// 获取 SHA256：优先 release 描述，其次 .sha256 资产
-async fn fetch_sha256(client: &reqwest::Client, release_body: Option<&str>, sha_url: &str) -> Result<String> {
-    if let Some(body) = release_body {
-        if let Some(h) = extract_hex64(body) {
-            return Ok(h);
-        }
+async fn fetch_sha256(
+    client: &reqwest::Client,
+    sha_url: &str,
+    sig_url: &str,
+) -> Result<String> {
+    if sha_url.is_empty() || sig_url.is_empty() {
+        return Err(anyhow!("更新包缺少 .sha256 或签名资产，拒绝更新"));
     }
-    if !sha_url.is_empty() {
-        let resp = client
-            .get(sha_url)
-            .header("User-Agent", "TTSMultiModel-Desktop")
-            .send()
-            .await
-            .context("下载 sha256 文件失败")?;
-        if resp.status().is_success() {
-            let text = resp.text().await.context("读取 sha256 文本失败")?;
-            if let Some(h) = extract_hex64(&text) {
-                return Ok(h);
-            }
-        }
+    let resp = client
+        .get(sha_url)
+        .header("User-Agent", "TTSMultiModel-Desktop")
+        .send()
+        .await
+        .context("下载 sha256 文件失败")?;
+    if !resp.status().is_success() {
+        return Err(anyhow!("下载 sha256 文件失败: HTTP {}", resp.status()));
     }
-    Err(anyhow!("未找到 SHA256 校验值（release 描述或 .sha256 资产）"))
+    let raw = resp.bytes().await.context("读取 sha256 文本失败")?;
+    let sig = client
+        .get(sig_url)
+        .header("User-Agent", "TTSMultiModel-Desktop")
+        .send()
+        .await
+        .context("下载 sha256 签名失败")?;
+    if !sig.status().is_success() {
+        return Err(anyhow!("下载 sha256 签名失败: HTTP {}", sig.status()));
+    }
+    let signature = sig.bytes().await.context("读取 sha256 签名失败")?;
+    crate::family_update::verify_sha256_signature(&raw, &signature)?;
+    let text = String::from_utf8_lossy(&raw);
+    extract_hex64(&text).ok_or_else(|| anyhow!("签名有效但 .sha256 中没有合法 SHA256"))
 }
 
 /// 解析扁平更新 JSON（自定义服务器非 GitHub 形态）。纯函数，便于单测。
@@ -419,8 +450,8 @@ async fn check_custom_source(client: &reqwest::Client, url: &str, current: &str)
         if parse_semver(&version)?.le(&current_semver) {
             return Ok(None);
         }
-        let (dl, size, sha_url) = resolve_assets(&release)?;
-        let sha256 = fetch_sha256(client, release.body.as_deref(), &sha_url).await?;
+        let (dl, size, sha_url, sig_url) = resolve_assets(&release)?;
+        let sha256 = fetch_sha256(client, &sha_url, &sig_url).await?;
         UpdateInfo {
             version,
             current: current.to_string(),
@@ -431,7 +462,26 @@ async fn check_custom_source(client: &reqwest::Client, url: &str, current: &str)
         }
     } else {
         match parse_flat_update(&raw, current)? {
-            Some(i) => i,
+            Some(i) => {
+                let sig_url = raw
+                    .get("sha256_sig_url")
+                    .and_then(|v| v.as_str())
+                    .filter(|v| !v.is_empty())
+                    .ok_or_else(|| anyhow!("自定义更新必须提供 sha256_sig_url，拒绝未签名更新"))?;
+                let sig = client
+                    .get(sig_url)
+                    .header("User-Agent", "TTSMultiModel-Desktop")
+                    .send()
+                    .await
+                    .context("下载自定义更新签名失败")?
+                    .error_for_status()
+                    .context("自定义更新签名返回错误状态")?
+                    .bytes()
+                    .await
+                    .context("读取自定义更新签名失败")?;
+                crate::family_update::verify_sha256_signature(i.sha256.as_bytes(), &sig)?;
+                i
+            }
             None => return Ok(None),
         }
     };
@@ -463,8 +513,8 @@ async fn do_check(app: &AppHandle, auto: bool) -> Result<Option<UpdateInfo>> {
             if !newer {
                 Ok(None)
             } else {
-                let (dl, size, sha_url) = resolve_assets(&latest)?;
-                let sha256 = fetch_sha256(&client, latest.body.as_deref(), &sha_url).await?;
+                let (dl, size, sha_url, sig_url) = resolve_assets(&latest)?;
+                let sha256 = fetch_sha256(&client, &sha_url, &sig_url).await?;
                 Ok(Some(UpdateInfo {
                     version,
                     current: current.clone(),
@@ -575,18 +625,81 @@ fn emit_error(app: &AppHandle, message: impl Into<String>) {
     let _ = app.emit("update-error", serde_json::json!({ "message": message.into() }));
 }
 
-/// 流式下载到文件，返回实际字节数；`total>0` 时按 0..90% 汇报进度
+/// FAM-13：安装前磁盘预检。Windows 直接问 kernel32，避免 PowerShell 启动开销。
+#[cfg(windows)]
+fn available_disk_bytes(path: &Path) -> Option<u64> {
+    use std::os::windows::ffi::OsStrExt;
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetDiskFreeSpaceExW(
+            lpDirectoryName: *const u16,
+            lpFreeBytesAvailableToCaller: *mut u64,
+            lpTotalNumberOfBytes: *mut u64,
+            lpTotalNumberOfFreeBytes: *mut u64,
+        ) -> i32;
+    }
+    let mut wide: Vec<u16> = path.as_os_str().encode_wide().collect();
+    wide.push(0);
+    let mut free = 0u64;
+    let ok = unsafe {
+        GetDiskFreeSpaceExW(
+            wide.as_ptr(),
+            &mut free,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+        )
+    };
+    (ok != 0).then_some(free)
+}
+
+#[cfg(not(windows))]
+fn available_disk_bytes(_path: &Path) -> Option<u64> {
+    None
+}
+
+fn ensure_disk_space(path: &Path, required: u64) -> Result<()> {
+    let margin = 256 * 1024 * 1024;
+    let need = required.saturating_add(margin);
+    if let Some(free) = available_disk_bytes(path) {
+        if free < need {
+            return Err(anyhow!(
+                "磁盘空间不足：更新需要约 {:.1} MiB（含预留），{} 当前可用 {:.1} MiB",
+                need as f64 / 1_048_576.0,
+                path.display(),
+                free as f64 / 1_048_576.0
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// 流式下载到文件，返回实际字节数；`total>0` 时按 0..90% 汇报进度。
+/// FAM-13：已有 `.part` 小于期望大小时用 `Range` 续传；服务端忽略则整包重下。
 async fn download(client: &reqwest::Client, url: &str, dest: &Path, total: u64, app: &AppHandle) -> Result<u64> {
-    let resp = client
+    let existing = fs::metadata(dest).map(|meta| meta.len()).unwrap_or(0);
+    let can_resume = existing > 0 && (total == 0 || existing < total);
+    let mut request = client
         .get(url)
-        .header("User-Agent", "TTSMultiModel-Desktop")
+        .header("User-Agent", "TTSMultiModel-Desktop");
+    if can_resume {
+        request = request.header(reqwest::header::RANGE, format!("bytes={existing}-"));
+    }
+    let resp = request
         .send()
         .await
         .context("连接下载服务器失败")?;
     let resp = resp.error_for_status().context("下载请求被服务器拒绝")?;
-    let mut file = File::create(dest).with_context(|| format!("创建下载文件失败: {}", dest.display()))?;
+    let resuming = can_resume && resp.status() == reqwest::StatusCode::PARTIAL_CONTENT;
+    let mut file = if resuming {
+        fs::OpenOptions::new()
+            .append(true)
+            .open(dest)
+            .with_context(|| format!("打开续传文件失败: {}", dest.display()))?
+    } else {
+        File::create(dest).with_context(|| format!("创建下载文件失败: {}", dest.display()))?
+    };
     let mut stream = resp.bytes_stream();
-    let mut written: u64 = 0;
+    let mut written: u64 = if resuming { existing } else { 0 };
     let mut last_emit = 0u8;
     while let Some(chunk) = stream.next().await {
         let chunk = chunk.context("下载流中断")?;
@@ -601,6 +714,7 @@ async fn download(client: &reqwest::Client, url: &str, dest: &Path, total: u64, 
         }
     }
     file.flush()?;
+    file.sync_all()?;
     Ok(written)
 }
 
@@ -650,18 +764,23 @@ async fn do_update_steps(app: &AppHandle, info: &UpdateInfo) -> Result<()> {
     fs::create_dir_all(&paths.updates_dir).context("创建 updates 目录失败")?;
     let exe_name = ASSET_TEMPLATE.replace("{version}", &info.version);
     let exe_path = paths.updates_dir.join(&exe_name);
-    let _ = fs::remove_file(&exe_path);
+    ensure_disk_space(&paths.updates_dir, info.size)?;
+    let part_path = paths.updates_dir.join(format!("{exe_name}.part"));
     emit_progress(app, "download", 0, "开始下载安装包…");
-    let downloaded = download(&client, info.url.as_str(), &exe_path, info.size, app)
+    let downloaded = download(&client, info.url.as_str(), &part_path, info.size, app)
         .await
         .context("下载失败")?;
     if info.size > 0 && downloaded != info.size {
-        let _ = fs::remove_file(&exe_path);
+        let _ = fs::remove_file(&part_path);
         return Err(anyhow!(
             "下载不完整（{downloaded} / {} 字节），请重试",
             info.size
         ));
     }
+    if exe_path.exists() {
+        let _ = fs::remove_file(&exe_path);
+    }
+    fs::rename(&part_path, &exe_path).context("保存安装包失败")?;
     log::info!("安装包下载完成: {downloaded} 字节");
 
     emit_progress(app, "verify", 0, "校验 SHA256…");
@@ -685,8 +804,32 @@ async fn do_update_steps(app: &AppHandle, info: &UpdateInfo) -> Result<()> {
         }),
     );
 
-    launch_installer(&exe_path)?;
-    log::info!("安装器已启动: {} -> {}（即将有序退出，由安装器负责重启）", info.current, info.version);
+    let exe = std::env::current_exe().context("无法定位当前程序")?;
+    let app_dir = exe
+        .parent()
+        .ok_or_else(|| anyhow!("无法定位安装目录"))?
+        .to_path_buf();
+    let port = app
+        .try_state::<Arc<PythonState>>()
+        .and_then(|state| state.process.lock().ok().map(|proc| proc.port()))
+        .unwrap_or(0);
+    let health = if port > 0 {
+        format!("http://127.0.0.1:{port}/api/health/ping")
+    } else {
+        String::new()
+    };
+    let result_file = paths
+        .updates_dir
+        .join(format!("installer-result-{}.json", info.version));
+    crate::family_update::launch_update_helper(
+        &app_dir,
+        &exe_path,
+        &exe,
+        &info.version,
+        &health,
+        &result_file,
+    )?;
+    log::info!("更新助手已启动: {} -> {}（由助手负责安装、健康检查与回滚）", info.current, info.version);
 
     // 有序退出：不再依赖安装器 KillRunning 强杀；事件已发出、安装器已独立存活，
     // 安装器带 /RELAUNCH 标志会在装完后把应用拉起，实现「退出→安装→自动回来」。
@@ -813,6 +956,12 @@ mod tests {
                     size: Some(65),
                 },
                 GhAsset {
+                    name: format!("TTSMultiModel-Setup-v{}.exe.sha256.sig", normalize_version(tag)),
+                    url: "https://example.com/setup.exe.sha256.sig".into(),
+                    browser_download_url: Some("https://example.com/setup.exe.sha256.sig".into()),
+                    size: Some(128),
+                },
+                GhAsset {
                     name: "installer.exe".into(),
                     url: "https://example.com/i.exe".into(),
                     browser_download_url: Some("https://example.com/i.exe".into()),
@@ -846,10 +995,21 @@ mod tests {
 
     #[test]
     fn resolve_assets_finds_installer_and_sha() {
-        let (url, size, sha_url) = resolve_assets(&fixture("v1.5.2")).unwrap();
+        let (url, size, sha_url, sig_url) = resolve_assets(&fixture("v1.5.2")).unwrap();
         assert_eq!(url, "https://example.com/setup.exe");
         assert_eq!(size, 1024);
         assert!(sha_url.ends_with(".exe.sha256"));
+        assert!(sig_url.ends_with(".exe.sha256.sig"));
+    }
+
+    #[test]
+    fn verifies_real_sha256_signature_when_fixture_present() {
+        let Ok(dir) = std::env::var("TTS_TEST_SIG_DIR") else {
+            return;
+        };
+        let raw = std::fs::read(std::path::Path::new(&dir).join("SHA256SUMS")).unwrap();
+        let sig = std::fs::read(std::path::Path::new(&dir).join("SHA256SUMS.sig")).unwrap();
+        crate::family_update::verify_sha256_signature(&raw, &sig).expect("真实签名应通过校验");
     }
 
     #[test]
@@ -975,11 +1135,37 @@ mod tests {
             .build()
             .unwrap();
         let url = format!("http://127.0.0.1:{port}/update.json");
-        let info = tauri::async_runtime::block_on(check_custom_source(&client, &url, "1.5.1"))
-            .unwrap()
-            .expect("本地服务应判定为有更新");
-        assert_eq!(info.version, "2.0.0");
-        assert_eq!(info.changelog, "big");
+        let error = tauri::async_runtime::block_on(check_custom_source(&client, &url, "1.5.1"))
+            .unwrap_err()
+            .to_string();
+        assert!(
+            error.contains("sha256_sig_url"),
+            "未签名的自定义更新必须被拒绝: {error}"
+        );
         let _ = server.join();
+    }
+
+    #[test]
+    fn family_update_base_accepts_https_and_loopback_only() {
+        assert_eq!(
+            family_normalize_base(" https://mirror.example/family/ "),
+            Some("https://mirror.example/family".to_string())
+        );
+        assert_eq!(
+            family_normalize_base("http://127.0.0.1:9005"),
+            Some("http://127.0.0.1:9005".to_string())
+        );
+        assert!(family_normalize_base("http://evil.example").is_none());
+        assert!(family_normalize_base("https://x/../y").is_none());
+    }
+
+    #[test]
+    fn disk_space_precheck_rejects_impossible_request() {
+        let dir = std::env::temp_dir().join(format!("tts-space-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        assert!(ensure_disk_space(&dir, 1).is_ok());
+        let error = ensure_disk_space(&dir, u64::MAX).unwrap_err().to_string();
+        assert!(error.contains("磁盘空间不足"), "{error}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

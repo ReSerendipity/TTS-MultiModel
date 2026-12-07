@@ -1,0 +1,16 @@
+{
+  "project": "TTS-Turbo",
+  "weights": [
+    "model/Breeze-TTS-2/model-00001-of-00002.safetensors",
+    "model/Breeze-TTS-2/model-00002-of-00002.safetensors"
+  ],
+  "command": [],
+  "samples": [],
+  "repeats": 3,
+  "timeout_sec": 600,
+  "metrics": [
+    "psnr",
+    "ssim"
+  ],
+  "issue_repo": "ReSerendipity/TTS-Turbo"
+}

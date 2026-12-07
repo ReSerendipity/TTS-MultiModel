@@ -40,6 +40,7 @@ from fastapi.templating import Jinja2Templates
 
 from .auth import APIAuthMiddleware
 from .exceptions import TTSError, ValidationError
+from .family_health import install_healthz
 from .middleware.csrf import CSRFMiddleware
 from .middleware.error_handler import (
     generic_error_handler,
@@ -836,6 +837,7 @@ def create_app() -> FastAPI:
         redoc_url="/redoc",
         lifespan=lifespan,
     )
+    install_healthz(app, "TTS-Turbo", str(get_config().version), model_state="see /api/health/ping")
 
     # --- 运行形态探测（瘦包引导态降级）---
     # 瘦包内置的引导解释器（app/bootstrap/）没有 torch，模型管理器/引擎路由全部不可用，
@@ -1073,6 +1075,16 @@ def create_app() -> FastAPI:
         logger.info("[create_app] OpenAI 兼容 API 路由已挂载 (/v1/*)")
     except Exception as e:
         logger.warning(f"[create_app] OpenAI 兼容 API 路由挂载失败: {e}")
+
+    try:
+        from pathlib import Path
+
+        from .family_licensing import register_license_routes
+
+        _license_root = Path(_PROJECT_ROOT)
+        register_license_routes(app, _license_root, _license_root / "data" / "licenses")
+    except Exception as e:
+        logger.warning(f"[create_app] 许可路由挂载失败: {e}")
 
     return app
 

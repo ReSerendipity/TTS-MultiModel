@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""TTS-08：统一 persona/音色库导入导出格式（tts-persona-bundle/1）。
+
+ZIP 布局::
+
+    manifest.json
+    personas/<name>.wav
+    personas/<name>.txt            # 可选，兼容旧版三行文本
+    personas/<name>.metadata.json  # 可选，结构化元数据
+    personas/<name>.pt             # 可选，预计算嵌入
+
+manifest.json::
+
+    {"schema": "tts-persona-bundle/1", "created_at": "...",
+     "personas": [{"name": "...", "files": ["<name>.wav", ...]}]}
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import tempfile
+import time
+import zipfile
+from pathlib import Path
+
+SCHEMA = "tts-persona-bundle/1"
+_NAME_RE = re.compile(r"^[\w\u4e00-\u9fff-]{1,50}$")
+_ALLOWED_SUFFIXES = {".wav", ".txt", ".metadata.json", ".pt", ".json"}
+
+
+class BundleError(ValueError):
+    pass
+
+
+def _safe_name(name: str) -> str:
+    if not _NAME_RE.fullmatch(name):
+        raise BundleError(f"非法音色名: {name!r}")
+    return name
+
+
+def export_bundle(names: list[str], persona_dir: str | Path, output_path: str | Path) -> dict:
+    root = Path(persona_dir)
+    selected = [_safe_name(name) for name in names]
+    manifest = {"schema": SCHEMA, "created_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "personas": []}
+    with zipfile.ZipFile(output_path, "w", zipfile.ZIP_DEFLATED) as zf:
+        for name in selected:
+            files = []
+            for suffix in (".wav", ".txt", ".metadata.json", ".pt"):
+                path = root / f"{name}{suffix}"
+                if path.is_file():
+                    arc = f"personas/{path.name}"
+                    zf.write(path, arc)
+                    files.append(path.name)
+            if not any(f.endswith(".wav") for f in files):
+                raise BundleError(f"音色缺少 wav: {name}")
+            manifest["personas"].append({"name": name, "files": files})
+        zf.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2))
+    return manifest
+
+
+def import_bundle(zip_path: str | Path, persona_dir: str | Path, *, overwrite: bool = False) -> dict:
+    root = Path(persona_dir)
+    root.mkdir(parents=True, exist_ok=True)
+    imported: list[str] = []
+    skipped: list[str] = []
+    with zipfile.ZipFile(zip_path) as zf:
+        try:
+            manifest = json.loads(zf.read("manifest.json"))
+        except KeyError as exc:
+            raise BundleError("缺少 manifest.json") from exc
+        if manifest.get("schema") != SCHEMA:
+            raise BundleError(f"不支持的 bundle schema: {manifest.get('schema')!r}")
+        entries = manifest.get("personas")
+        if not isinstance(entries, list):
+            raise BundleError("manifest.personas 必须是数组")
+
+        for entry in entries:
+            name = _safe_name(str(entry.get("name", "")))
+            files = entry.get("files") or []
+            if not isinstance(files, list) or not any(str(f).endswith(".wav") for f in files):
+                raise BundleError(f"{name}: files 缺少 wav")
+            existing = root / f"{name}.wav"
+            if existing.exists() and not overwrite:
+                skipped.append(name)
+                continue
+            with tempfile.TemporaryDirectory(dir=root) as tmp:
+                for filename in files:
+                    safe = os.path.basename(str(filename))
+                    if safe != str(filename) or Path(safe).suffix.lower() not in _ALLOWED_SUFFIXES:
+                        raise BundleError(f"{name}: 非法文件名 {filename!r}")
+                    if not safe.startswith(name):
+                        raise BundleError(f"{name}: 文件不属于该音色 {safe!r}")
+                    member = f"personas/{safe}"
+                    try:
+                        data = zf.read(member)
+                    except KeyError as exc:
+                        raise BundleError(f"{name}: 包内缺少 {member}") from exc
+                    (Path(tmp) / safe).write_bytes(data)
+                for item in Path(tmp).iterdir():
+                    os.replace(item, root / item.name)
+            imported.append(name)
+    return {"schema": SCHEMA, "imported": imported, "skipped": skipped}
+
+
+def schema() -> dict:
+    return {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "https://tts-turbo.local/schema/persona-bundle-1.json",
+        "title": "TTS Persona Bundle",
+        "type": "object",
+        "required": ["schema", "personas"],
+        "properties": {
+            "schema": {"const": SCHEMA},
+            "created_at": {"type": "string"},
+            "personas": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "required": ["name", "files"],
+                    "properties": {
+                        "name": {"type": "string", "pattern": _NAME_RE.pattern},
+                        "files": {"type": "array", "items": {"type": "string"}},
+                    },
+                },
+            },
+        },
+    }

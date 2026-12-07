@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "matrix_version": "2026-12-05.1",
+  "product": {
+    "id": "tts-turbo",
+    "name": "TTS-Turbo",
+    "license_version": "1.0.0",
+    "eula_version": "1.0.0",
+    "components": [
+      {
+        "name": "项目代码",
+        "license": "Apache-2.0",
+        "commercial": true,
+        "source": "仓库 LICENSE",
+        "status": "verified"
+      },
+      {
+        "name": "VoxCPM2",
+        "license": "Apache-2.0",
+        "commercial": true,
+        "source": "OpenBMB/VoxCPM",
+        "status": "verified"
+      },
+      {
+        "name": "IndexTTS 2.x",
+        "license": "bilibili Model Use License",
+        "commercial": false,
+        "source": "index-tts/index-tts；商用须书面授权",
+        "status": "verified"
+      },
+      {
+        "name": "VoiceBox",
+        "license": "MIT",
+        "commercial": true,
+        "source": "facebookresearch/voicebox",
+        "status": "verified"
+      },
+      {
+        "name": "Step-Audio-EditX",
+        "license": "Apache-2.0",
+        "commercial": true,
+        "source": "stepfun-ai/Step-Audio-EditX",
+        "status": "verified"
+      },
+      {
+        "name": "Edge-TTS",
+        "license": "LGPL-3.0 + 微软在线服务条款",
+        "commercial": false,
+        "source": "rany2/edge-tts",
+        "status": "verified"
+      },
+      {
+        "name": "Breeze-TTS-2",
+        "license": "BreezeBlue Research and Non-Commercial License",
+        "commercial": false,
+        "source": "BreezeBlue/Breeze-TTS-2",
+        "status": "verified"
+      }
+    ]
+  }
+}

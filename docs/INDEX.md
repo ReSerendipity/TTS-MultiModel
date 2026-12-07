@@ -33,6 +33,7 @@
 
 | [`CODING_STANDARDS.md`](CODING_STANDARDS.md) | 入库内容的可移植性、依赖与 Git 卫生约束 | 现行 | 2026-11-10 |
 | [`ENGINE_CAPABILITIES.md`](ENGINE_CAPABILITIES.md) | 七引擎统一接口、真实能力矩阵、目录职责与运行/测试命令 | 现行 | 2026-11-28 |
+| [`ARCHITECTURE.md`](ARCHITECTURE.md) | 真实数据流、引擎生命周期、失败模式与 Voicebox/OpenVoice 命名基线（TTS-06） | 现行 | 2026-12-05 |
 | [`TTS_MULTIMODEL_REVIEW_2026-11-28.md`](TTS_MULTIMODEL_REVIEW_2026-11-28.md) | 四块代码审查、checkpoint MVP、安全审计与结构梳理报告 | 历史（审查快照） | 2026-11-28 |
 | [`DOD.md`](DOD.md) | 完成定义（Definition of Done） | 现行 | 2026-11-10 |
 | [`EXCEPTION_SUPPRESSION_LEDGER.md`](EXCEPTION_SUPPRESSION_LEDGER.md) | 异常吞没（except…: pass）分级台账与治理进度 | 现行 | 2026-11-10 |
