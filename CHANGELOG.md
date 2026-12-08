@@ -2,6 +2,35 @@
 
 > 说明：以下历史条目中提及的 `AGENTS.md` 为**本地维护、不随仓库分发**的资产（`.gitignore` 已忽略）；条目仅为变更发生时的历史记录，clone 读者无需在仓库中查找该文件。同理，条目中提及的 `docs/project/`、`docs/_devarchive/`、`docs/reports/`、`docs/agents/` 等本地文档路径已于 2026-11-04 迁至 `local/docs-archive/`（本地归档，未随仓库发布），条目内路径按迁移前写法原样保留。
 
+## [2.13.0](https://github.com/ReSerendipity/TTS-MultiModel/compare/v2.12.6...v2.13.0) (2026-12-08)
+
+
+### Features
+
+* **training:** 训练检查点状态与恢复增强，模型校验流程收敛 ([cc6ccda](https://github.com/ReSerendipity/TTS-MultiModel/commit/cc6ccda73db3ab3f04726ee2fa7671bf2605c306))
+* 家族版本/许可契约、generate 工具拆分与 Voicebox VC 更新 ([8ef8d55](https://github.com/ReSerendipity/TTS-MultiModel/commit/8ef8d5513679cc6ff938da0a240d5e93c06bb0a8))
+
+
+### Bug Fixes
+
+* **ci:** derive attestation subject-name from IMAGE_NAME instead of hardcoding ([e040211](https://github.com/ReSerendipity/TTS-MultiModel/commit/e0402118e85a820116ed97e49d8080d507317b28))
+* **ci:** verify-relaunch 加 checkout + gh --repo，修 release download 无 git 上下文 ([62e7b0e](https://github.com/ReSerendipity/TTS-MultiModel/commit/62e7b0edb53ff0060acf33b0c3b76652dfbd3987))
+* **ci:** 验收脚本改用 appPid 避开只读变量冲突 ([35ced03](https://github.com/ReSerendipity/TTS-MultiModel/commit/35ced03a9646e61e88f267ad23556a9ffe897a8c))
+* **cli:** 让 legacy design 的 --json 返回结构化结果 ([3a8d959](https://github.com/ReSerendipity/TTS-MultiModel/commit/3a8d95981b2849eeda9fdb41c7c9e5a200460f84))
+* **generate:** 补回 utils_common 共享依赖导入，恢复拆分后的命名空间兼容 ([3a783e5](https://github.com/ReSerendipity/TTS-MultiModel/commit/3a783e596dfb9533f4845d67f58bb3cf890ae155))
+* **integrity:** unify model checksum manifest path and generator ([7ae9e58](https://github.com/ReSerendipity/TTS-MultiModel/commit/7ae9e580990876cb303132ff42d47eef6275b5d9))
+* sync official URLs and re-sign integrity manifest for TTS-Turbo ([fece2b6](https://github.com/ReSerendipity/TTS-MultiModel/commit/fece2b6b078094628824c704d430d94730197039))
+* 仓库/产品名由 TTS-Turbo 回退为 TTS-MultiModel ([fb40aab](https://github.com/ReSerendipity/TTS-MultiModel/commit/fb40aab263d193364c98909823858288f91bc800))
+* 收敛 mypy 棘轮新增错误至基线以内 ([24334fa](https://github.com/ReSerendipity/TTS-MultiModel/commit/24334fa9b767c9e277d374a1ad4e775c1f0649fb))
+* 补回 t452 切片与 utils_common 被 lint 误删的依赖导入 ([b6b295c](https://github.com/ReSerendipity/TTS-MultiModel/commit/b6b295c1de71f07be2b013bd5603004d5165a558))
+* 补回拆分后的跨模块导入并豁免 t452 切片的类型检查 ([54fdbde](https://github.com/ReSerendipity/TTS-MultiModel/commit/54fdbdea777de2436912c3e59b6324f40988b991))
+
+
+### Documentation
+
+* sync repo and ghcr image URLs after rename to TTS-Turbo ([c93786e](https://github.com/ReSerendipity/TTS-MultiModel/commit/c93786e6e324ece78dbb0fc06aa53773a6421ccd))
+* 将 TTS-06 架构与运维边界文档纳入版本控制 ([61677c5](https://github.com/ReSerendipity/TTS-MultiModel/commit/61677c5e5cf696bef03f9e3f77ffaeb539b24b93))
+
 ## [2.12.6](https://github.com/ReSerendipity/TTS-MultiModel/compare/v2.12.5...v2.12.6) (2026-11-23)
 
 
