@@ -133,7 +133,7 @@ jobs:
     # 由本仓维护者手动核对 ReSerendipity/.github@main 目标 commit 后替换下方 SHA，
     # 并本地跑 `python scripts/check_spec_refs.py` + YAML 解析（如 `python -c "import yaml;yaml.safe_load(open('.github/workflows/ci.yml'))"`，有 actionlint 时一并跑）校验；
     # 不自动跟随 main。SHA 解析于 2026-09-18（当时 main HEAD=2c0c5ab，提交日期 2026-09-14）。
-    uses: ReSerendipity/.github/.github/workflows/python-quality-baseline.yml@051227229483b9efe65f57a6a81ddcd10cf950fc
+    uses: ReSerendipity/.github/.github/workflows/python-quality-baseline.yml@f7ff5ef8773d9abcf4d65e96d9ae1841336a7567
     with:
       package: app/integrated_app
       include_tests: false
