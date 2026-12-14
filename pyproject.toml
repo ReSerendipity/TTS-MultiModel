@@ -179,11 +179,11 @@ training = ["datasets>=2.14.0", "einops>=0.7.0", "argbind>=0.3.7", "tensorboard>
 tts-multimodel = "integrated_app.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/ReSerendipity/TTS_MultiModel"
-Documentation = "https://github.com/ReSerendipity/TTS_MultiModel/tree/master/docs"
-Repository = "https://github.com/ReSerendipity/TTS_MultiModel"
-Issues = "https://github.com/ReSerendipity/TTS_MultiModel/issues"
-Changelog = "https://github.com/ReSerendipity/TTS_MultiModel/blob/master/CHANGELOG.md"
+Homepage = "https://github.com/ReSerendipity/TTS-MultiModel"
+Documentation = "https://github.com/ReSerendipity/TTS-MultiModel/tree/main/docs"
+Repository = "https://github.com/ReSerendipity/TTS-MultiModel"
+Issues = "https://github.com/ReSerendipity/TTS-MultiModel/issues"
+Changelog = "https://github.com/ReSerendipity/TTS-MultiModel/blob/main/CHANGELOG.md"
 
 [build-system]
 requires = ["setuptools>=68.0"]
