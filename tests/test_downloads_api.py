@@ -213,6 +213,12 @@ class TestBreezeVenvStatus:
         monkeypatch.setenv("TTS_BREEZE_VENV", str(target))
         assert ds._breeze_venv_dir() == str(target)
 
+    def test_default_dir_is_project_venv(self, monkeypatch, tmp_path):
+        """未设环境变量时只落在项目内（发布态即应用内部），不再使用外部盘符。"""
+        monkeypatch.delenv("TTS_BREEZE_VENV", raising=False)
+        monkeypatch.setattr(ds, "PROJECT_ROOT", str(tmp_path))
+        assert ds._breeze_venv_dir() == os.path.join(str(tmp_path), ".venv-breeze")
+
     def test_python_missing_reports_not_installed(self, monkeypatch, tmp_path):
         monkeypatch.setenv("TTS_BREEZE_VENV", str(tmp_path / "none"))
         status = ds.build_breeze_venv_status()

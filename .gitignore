@@ -352,6 +352,7 @@ LOCAL_RULES.md
 *$py.class
 *.so
 .venv/
+.venv-breeze/
 venv/
 env/
 ENV/

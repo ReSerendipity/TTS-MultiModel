@@ -31,8 +31,7 @@ Breeze 上游（breezeblue-ai/breeze-tts）把 transformers 固定在 **4.57.3**
 隔离 venv 路径优先级：
 
 1. 环境变量 ``TTS_BREEZE_VENV``
-2. ``D:/breeze-venv``（本机默认，Windows）
-3. 项目根 ``.venv-breeze``（其它平台 / 便携部署）
+2. 项目根 ``.venv-breeze``（开发态在项目目录，发布态在应用内部）
 
 未配置时给出明确的创建指引（见 ``scripts/setup_breeze_venv.py``），
 绝不静默退回 5.x 噪音路径。
@@ -47,9 +46,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
-# 项目根 / app 目录（与本仓其它模块口径一致）
+# 项目根 / app 目录（与 config.PROJECT_ROOT、cli.py 口径一致）
 _APP_DIR = Path(__file__).resolve().parent
-_PROJECT_ROOT = _APP_DIR.parent
+_PROJECT_ROOT = _APP_DIR.parent.parent
 
 
 def transformers_major() -> int:
@@ -62,21 +61,19 @@ def transformers_major() -> int:
         return 99
 
 
-def breeze_venv_python() -> Path | None:
-    """返回隔离 venv 的解释器路径；不存在返回 None。"""
-    candidates: list[Path] = []
-
+def breeze_venv_roots() -> list[Path]:
+    """隔离 venv 候选根目录（按优先级）；仅环境变量与项目内路径。"""
+    roots: list[Path] = []
     env = os.environ.get("TTS_BREEZE_VENV", "").strip()
     if env:
-        candidates.append(Path(env))
+        roots.append(Path(env))
+    roots.append(_PROJECT_ROOT / ".venv-breeze")
+    return roots
 
-    if sys.platform == "win32":
-        candidates.append(Path("D:/breeze-venv"))
-        if os.environ.get("USERPROFILE"):
-            candidates.append(Path(os.environ["USERPROFILE"]) / "breeze-venv")
-    candidates.append(_PROJECT_ROOT / ".venv-breeze")
 
-    for root in candidates:
+def breeze_venv_python() -> Path | None:
+    """返回隔离 venv 的解释器路径；不存在返回 None。"""
+    for root in breeze_venv_roots():
         if sys.platform == "win32":
             exe = root / "Scripts" / "python.exe"
         else:

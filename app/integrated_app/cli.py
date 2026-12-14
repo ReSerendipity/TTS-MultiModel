@@ -1521,7 +1521,7 @@ Examples:
     runtime_parser = subparsers.add_parser("runtime", help="Isolated runtime management (Breeze venv)")
     runtime_sub = runtime_parser.add_subparsers(dest="runtime_command")
     r_install = runtime_sub.add_parser("install", help="Create/repair the Breeze isolated venv")
-    r_install.add_argument("--target", help="Target venv directory (default: TTS_BREEZE_VENV/D:/breeze-venv)")
+    r_install.add_argument("--target", help="Target venv directory (default: TTS_BREEZE_VENV/project .venv-breeze)")
     r_install.add_argument("--dry-run", action="store_true", help="Print the install command without executing")
 
     upload_parser = subparsers.add_parser("upload", help="Upload an audio file to a running server")

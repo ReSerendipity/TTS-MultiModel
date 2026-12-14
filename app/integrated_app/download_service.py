@@ -779,14 +779,10 @@ _BREEZE_VENV_REQUIRED = {"transformers": "4.57.3", "qwen-tts": "0.1.1"}
 
 
 def _breeze_venv_dir() -> str:
-    """隔离 venv 目录：环境变量优先，其次 D 盘，最后项目内。"""
+    """隔离 venv 目录：环境变量优先，其次项目内（发布态即应用内部）。"""
     env = os.environ.get("TTS_BREEZE_VENV", "").strip()
     if env:
         return os.path.abspath(os.path.expanduser(env))
-    if sys.platform == "win32" and os.path.isdir("D:/"):
-        return "D:/breeze-venv"
-    if sys.platform == "win32" and os.environ.get("USERPROFILE"):
-        return os.path.join(os.environ["USERPROFILE"], "breeze-venv")
     return os.path.join(PROJECT_ROOT, ".venv-breeze")
 
 
