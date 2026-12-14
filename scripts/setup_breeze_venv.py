@@ -13,8 +13,7 @@ Breeze 的产物经人工试听确认是噪音。本脚本创建一个独立 ven
 默认目标目录（按优先级）：
 
 1. 环境变量 ``TTS_BREEZE_VENV``
-2. Windows: ``D:/breeze-venv``（大体积落 D 盘）
-3. 其它平台: 项目根 ``.venv-breeze``
+2. 项目根 ``.venv-breeze``（开发态在项目目录，发布态在应用内部，随应用走）
 
 创建后用 ``--no-deps`` 让 venv 继承主环境已有的 torch/CUDA，只覆盖
 transformers 与 qwen-tts，避免重复下载数 GB 的 torch。
@@ -34,12 +33,6 @@ def default_venv_dir() -> Path:
     env = os.environ.get("TTS_BREEZE_VENV", "").strip()
     if env:
         return Path(env)
-    if sys.platform == "win32":
-        # 大体积落 D 盘（用户环境约定）；D 盘不存在时回退到用户目录
-        if Path("D:/").is_dir():
-            return Path("D:/breeze-venv")
-        if os.environ.get("USERPROFILE"):
-            return Path(os.environ["USERPROFILE"]) / "breeze-venv"
     return PROJECT_ROOT / ".venv-breeze"
 
 
@@ -79,6 +72,8 @@ def main() -> int:
         ],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
     )
     print(" ".join(line.strip() for line in (check.stdout or "").splitlines() if line.strip()))
     if check.returncode != 0:

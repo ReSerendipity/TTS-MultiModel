@@ -4,7 +4,7 @@
 
 覆盖：
     - transformers 版本检测 → 是否委托
-    - 隔离 venv 路径优先级（环境变量 > D 盘 > 项目内）
+    - 隔离 venv 路径优先级（环境变量 > 项目内；不再识别 D 盘）
     - 子进程命令构造（各模式参数透传）
     - 输出 JSON 解析（横幅行跳过、失败透传、超时/异常兜底）
 """
@@ -67,10 +67,28 @@ class TestVenvPath:
 
     def test_returns_none_when_missing(self, monkeypatch, tmp_path):
         monkeypatch.setenv("TTS_BREEZE_VENV", str(tmp_path / "nonexistent"))
-        # 用非 Windows 平台隔离掉 D 盘候选，避免测试依赖本机环境
-        monkeypatch.setattr(br.sys, "platform", "linux")
+        # 即使是 Windows 也不再回退到 D 盘等外部路径
+        monkeypatch.setattr(br.sys, "platform", "win32")
         monkeypatch.setattr(br, "_PROJECT_ROOT", tmp_path)
         assert br.breeze_venv_python() is None
+
+    def test_project_root_is_repo_root(self):
+        """_PROJECT_ROOT 必须是项目根而非 app/，否则默认 venv 会落到 app/.venv-breeze。"""
+        assert br._PROJECT_ROOT.name.lower() != "app"
+        assert (br._PROJECT_ROOT / "scripts" / "setup_breeze_venv.py").is_file()
+
+    def test_default_roots_are_project_only(self, monkeypatch, tmp_path):
+        monkeypatch.delenv("TTS_BREEZE_VENV", raising=False)
+        monkeypatch.setattr(br, "_PROJECT_ROOT", tmp_path)
+        assert br.breeze_venv_roots() == [tmp_path / ".venv-breeze"]
+
+    def test_project_venv_used_by_default(self, monkeypatch, tmp_path):
+        monkeypatch.delenv("TTS_BREEZE_VENV", raising=False)
+        monkeypatch.setattr(br, "_PROJECT_ROOT", tmp_path)
+        exe = tmp_path / ".venv-breeze" / "Scripts" / "python.exe"
+        exe.parent.mkdir(parents=True)
+        exe.touch()
+        assert br.breeze_venv_python() == exe
 
     def test_setup_hint_actionable(self):
         hint = br.setup_hint()
