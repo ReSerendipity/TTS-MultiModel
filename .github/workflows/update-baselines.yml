@@ -1,4 +1,6 @@
 name: Update Baselines
+permissions:
+  contents: read
 
 on:
   workflow_dispatch:

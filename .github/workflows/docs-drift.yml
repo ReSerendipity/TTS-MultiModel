@@ -1,4 +1,6 @@
 name: docs-drift
+permissions:
+  contents: read
 on:
   push:
     branches: [main]
