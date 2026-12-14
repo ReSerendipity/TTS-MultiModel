@@ -8,7 +8,8 @@ We actively maintain the code in this repository. If you discover a security iss
 
 Please DO NOT open a public issue for security vulnerabilities. Instead, contact the maintainers privately:
 
-- Preferred: GitHub **Security → Report a vulnerability** (private vulnerability report).
+- Preferred: GitHub **Security → Report a vulnerability** (private vulnerability report):
+  <https://github.com/ReSerendipity/TTS-MultiModel/security/advisories/new>
 - Alternative: Email `ReSerendipity@outlook.com` with subject prefixed `[SECURITY]`.
 
 Include:
@@ -43,8 +44,11 @@ Do not publicly disclose the vulnerability until a fix or mitigation has been pu
 
 | 版本 | 支持状态 |
 |------|----------|
-| v2.2.x | ✅ 安全更新 |
-| < v2.2 | ❌ 不再支持 |
+| 默认分支 `main` | ✅ 安全更新 |
+| 最近一个发布线（当前 2.12.x） | ✅ 安全更新 |
+| 更早版本 | ⚠️ 请先升级到最新发布版本；历史版本不承诺回溯修复，确需时逐例评估 |
+
+> 2026-12-14 校正：上表此前登记「v2.2.x ✅ / < v2.2 ❌」，而 `version.json` 与 `pyproject.toml` 的当前版本已是 **2.12.6**（2026-11-23），支持窗口与实际发布线不符。现按治理 §12.5 的默认口径（默认分支 + 最近一个发布版本）登记；若要承诺更长的回溯支持窗口，需仓库所有者另行决定。
 
 - 私密报告：GitHub **Security → Report a vulnerability**（勿公开提 Issue）
 - 报告请包含：① 漏洞描述与影响范围 ② 复现步骤（PoC）③ 受影响版本 ④ 建议修复方案
