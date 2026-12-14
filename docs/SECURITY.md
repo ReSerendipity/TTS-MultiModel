@@ -6,7 +6,7 @@
 
 ## Supported Versions
 
-支持版本范围以 `.github/SECURITY.md` 的 Supported Versions 表为准（当前登记：v2.2.x ✅ 安全更新 / < v2.2 ❌ 不再支持；该表与最新版本 v2.7.0 的对应关系待 owner 复核）。
+支持版本范围以 `.github/SECURITY.md` 的 Supported Versions 表为准（2026-12-14 校正为「默认分支 `main` + 最近一个发布线，当前 2.12.x」；此前的 `v2.2.x` 登记与实际发布版本 2.12.6 不符，已作废）。
 
 ## Reporting a Vulnerability
 
