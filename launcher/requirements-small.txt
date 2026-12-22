@@ -104,7 +104,7 @@ tiktoken==0.14.0
 tokenizers==0.23.3
 torch-complex==0.4.4
 tqdm==4.70.1
-transformers==5.20.2
+transformers==5.25.0
 typer==0.27.3
 typing-extensions==4.16.0
 typing-inspection==0.4.4
