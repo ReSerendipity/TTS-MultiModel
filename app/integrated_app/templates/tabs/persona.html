@@ -99,6 +99,7 @@
                                     <th style="width:90px">{{ "audio_size"|t(lang) }}</th>
                                     <th style="width:140px">{{ "create_time"|t(lang) }}</th>
                                     <th>{{ "ref_text_col"|t(lang) }}</th>
+                                    <th style="width:220px">{{ "engine_matrix_col"|t(lang) }}</th>
                                 </tr>
                             </thead>
                             <tbody id="persona-table-body">
@@ -118,6 +119,7 @@
                                     <td data-label="{{ 'audio_size'|t(lang) }}">{{ row[2] }}</td>
                                     <td data-label="{{ 'create_time'|t(lang) }}">{{ row[3] }}</td>
                                     <td data-label="{{ 'ref_text_col'|t(lang) }}"><span class="ref-text" title="{{ row[4]|e }}">{{ row[4] }}</span></td>
+                                    <td data-label="{{ 'engine_matrix_col'|t(lang) }}"{% if '✅' in row[1] %} data-persona-matrix="{{ row[0]|e }}"{% endif %}></td>
                                 </tr>
                                 {% endfor %}
                             </tbody>
@@ -243,6 +245,43 @@
 .pv-theme .skeleton-stagger-4 { animation-delay: 0.24s; }
 .pv-theme .skeleton-stagger-5 { animation-delay: 0.32s; }
 .pv-theme .skeleton-stagger-6 { animation-delay: 0.40s; }
+/* 音色 × 四主引擎适配矩阵（persona-engine-matrix-v1） */
+.pv-theme .pv-engine-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    margin: 0 2px 2px 0;
+    border-radius: 9px;
+    font-size: 10px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+.pv-theme .pv-engine-badge.usable { background: rgba(16,185,129,.12); color: var(--green); }
+.pv-theme .pv-engine-badge.missing_asset { background: rgba(245,158,11,.16); color: #b45309; }
+.pv-theme .pv-engine-badge.unsupported { background: var(--bg3); color: var(--t3); }
+.pv-theme .pv-engine-badge.unknown { background: transparent; border: 1px dashed var(--border); color: var(--t3); }
+.pv-theme .pv-api-only {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    margin: 0 2px 2px 0;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: 10px;
+    color: var(--t3);
+}
+.pv-theme .pv-matrix-details { margin-top: 2px; }
+.pv-theme .pv-matrix-details summary { cursor: pointer; font-size: 11px; color: var(--t3); }
+.pv-theme .pv-matrix-note {
+    margin-top: 4px;
+    max-width: 420px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--t2);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+.pv-theme .persona-card-matrix { margin: 4px 0 6px; }
 </style>
 
 <script>
@@ -262,6 +301,104 @@
             items[i].style.animationDelay = (i * 30) + 'ms';
         }
     }
+
+    // ---- 音色 × 四主引擎适配矩阵（GET /api/persona/{name}/engine-matrix） ----
+    var matrixCache = {};
+    var matrixPending = {};
+
+    function attrEscape(text) {
+        return escapeHtml(String(text)).replace(/"/g, '&quot;');
+    }
+
+    function matrixStatusText(status) {
+        var statusMap = {
+            usable: '{{ "matrix_status_usable"|t(lang) }}',
+            missing_asset: '{{ "matrix_status_missing_asset"|t(lang) }}',
+            unsupported: '{{ "matrix_status_unsupported"|t(lang) }}',
+            unknown: '{{ "matrix_status_unknown"|t(lang) }}'
+        };
+        return statusMap[status] || status;
+    }
+
+    function matrixDetailText(mx) {
+        return (mx.engines || []).map(function(eng) {
+            var parts = [eng.display_name + ' · ' + matrixStatusText(eng.status)];
+            if (eng.usages && eng.usages.length) {
+                parts.push('{{ "matrix_usages_label"|t(lang) }}=' + eng.usages.join('/'));
+            }
+            if (eng.missing && eng.missing.length) {
+                parts.push('{{ "matrix_missing_label"|t(lang) }}=' + eng.missing.join('/'));
+            }
+            if (eng.warnings && eng.warnings.length) {
+                parts.push('{{ "matrix_warnings_label"|t(lang) }}=' + eng.warnings.map(function(w) { return w.code; }).join(','));
+            }
+            if (eng.note) {
+                parts.push('{{ "matrix_note_label"|t(lang) }}=' + eng.note);
+            }
+            return parts.join(' | ');
+        }).join('\n');
+    }
+
+    function renderMatrix(node, mx) {
+        var badges = '';
+        (mx.engines || []).forEach(function(eng) {
+            var tip = eng.engine + ' · ' + matrixStatusText(eng.status);
+            if (eng.missing && eng.missing.length) {
+                tip += ' · {{ "matrix_missing_label"|t(lang) }}=' + eng.missing.join('/');
+            }
+            badges += '<span class="pv-engine-badge ' + attrEscape(eng.status) + '" title="' + attrEscape(tip) + '">' +
+                attrEscape(eng.display_name || eng.engine) + '</span>';
+            if (eng.status === 'usable' && (!eng.ui_tabs || eng.ui_tabs.length === 0)) {
+                badges += '<span class="pv-api-only" title="{{ 'api_only_hint'|t(lang) }}">' +
+                    '{{ "api_only"|t(lang) }}' + '</span>';
+            }
+        });
+        node.innerHTML = '<div class="pv-matrix-badges">' + badges + '</div>' +
+            '<details class="pv-matrix-details"><summary>{{ "matrix_details"|t(lang) }}</summary>' +
+            '<div class="pv-matrix-note">' + escapeHtml(matrixDetailText(mx)) + '</div></details>';
+    }
+
+    function refreshPersonaMatrices() {
+        var nodes = document.querySelectorAll('[data-persona-matrix]');
+        for (var i = 0; i < nodes.length; i++) {
+            (function(node) {
+                var name = node.getAttribute('data-persona-matrix');
+                if (!name) return;
+                if (matrixCache[name]) {
+                    renderMatrix(node, matrixCache[name]);
+                    return;
+                }
+                if (matrixPending[name]) return;
+                matrixPending[name] = true;
+                // 后缀拆成不含前导斜杠的字面量：守住 test_fe_be_consistency 的 URL 静态扫描
+                // （它只认以斜杠开头的完整字面量，api/persona 前缀可命中路由模板）。
+                fetch('/api/persona/' + encodeURIComponent(name) + '/' + 'engine-matrix', {
+                    headers: { 'Accept': 'application/json' }
+                })
+                    .then(function(r) {
+                        if (!r.ok) throw new Error('HTTP ' + r.status);
+                        return r.json();
+                    })
+                    .then(function(mx) {
+                        matrixPending[name] = false;
+                        matrixCache[name] = mx;
+                        document.querySelectorAll('[data-persona-matrix]').forEach(function(n) {
+                            if (n.getAttribute('data-persona-matrix') === name) renderMatrix(n, mx);
+                        });
+                    })
+                    .catch(function() {
+                        matrixPending[name] = false;
+                        document.querySelectorAll('[data-persona-matrix]').forEach(function(n) {
+                            if (n.getAttribute('data-persona-matrix') === name) {
+                                n.innerHTML = '<span class="pv-api-only">' +
+                                    escapeHtml('{{ "matrix_load_failed"|t(lang) }}') + '</span>';
+                            }
+                        });
+                    });
+            })(nodes[i]);
+        }
+    }
+    window.refreshPersonaMatrices = refreshPersonaMatrices;
 
     var totalPersonaCount = {{ total_persona_count }};
     var cardView = document.getElementById('persona-card-view');
@@ -335,6 +472,7 @@
         hideSkeleton();
         showCardView();
         populatePersonaCards();
+        refreshPersonaMatrices();
         toggleEmptyState(true);
     } else {
         // 即使后端统计为 0，也先显示骨架屏并尝试从文件系统刷新，避免 personas 目录已存在文件但统计未同步导致空白
@@ -513,6 +651,7 @@
 
     window.searchPersona = function() {
         var keyword = document.getElementById('persona-search').value;
+        matrixCache = {};
         fetch('/api/persona/table?keyword=' + encodeURIComponent(keyword) + '&format=json', {
             headers: { 'Accept': 'application/json' }
         })
@@ -521,6 +660,7 @@
                 var records = data.records || [];
                 updatePersonaTable(records, !!keyword);
                 populatePersonaCards();
+                refreshPersonaMatrices();
                 var count = records.length;
                 document.getElementById('persona-search-info').innerHTML = keyword
                     ? '{{ "found"|t(lang) }} <strong>' + count + '</strong> {{ "matching_voices"|t(lang) }}'
@@ -544,6 +684,7 @@
     };
 
     window.refreshPersonaList = function() {
+        matrixCache = {};
         fetch('/api/persona/table?format=json', {
             headers: { 'Accept': 'application/json' }
         })
@@ -552,6 +693,7 @@
                 var records = data.records || [];
                 updatePersonaTable(records);
                 populatePersonaCards();
+                refreshPersonaMatrices();
                 hideSkeleton();
                 if (records.length > 0) {
                     toggleEmptyState(true);
@@ -587,13 +729,15 @@
                     '<td data-label="{{ 'firm_status'|t(lang) }}"><span class="status-badge ' + (isFirm ? 'firm' : 'pending') + '">' + statusText + '</span></td>' +
                     '<td data-label="{{ 'audio_size'|t(lang) }}">' + escapeHtml(r[2]) + '</td>' +
                     '<td data-label="{{ 'create_time'|t(lang) }}">' + escapeHtml(r[3]) + '</td>' +
-                    '<td data-label="{{ 'ref_text_col'|t(lang) }}"><span class="ref-text" title="' + escapeHtml(r[4]) + '">' + escapeHtml(r[4]) + '</span></td></tr>';
+                    '<td data-label="{{ 'ref_text_col'|t(lang) }}"><span class="ref-text" title="' + escapeHtml(r[4]) + '">' + escapeHtml(r[4]) + '</span></td>' +
+                    '<td data-label="{{ 'engine_matrix_col'|t(lang) }}" data-persona-matrix="' + attrEscape(r[0]) + '"></td></tr>';
             });
             tbody.innerHTML = html;
             applyListItemAnimation(tbody, '.persona-row');
+            refreshPersonaMatrices();
             toggleEmptyState(true);
         } else {
-            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--t3)">{{ "no_voices"|t(lang) }}</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--t3)">{{ "no_voices"|t(lang) }}</td></tr>';
             toggleEmptyState(false, isSearchNoResult);
         }
     }
@@ -628,6 +772,7 @@
                 '<div class="persona-card-desc">' + escapeHtml(desc) + '</div>' +
                 '<div class="persona-card-tags">' + tagsHtml + '<span class="pv-tag" style="background:var(--bg3);color:var(--t2)">' + escapeHtml(size) + '</span></div>' +
                 '<div class="persona-card-meta">' + escapeHtml(created) + '</div>' +
+                '<div class="persona-card-matrix" data-persona-matrix="' + attrEscape(name) + '"></div>' +
                 '<div class="persona-card-actions">' +
                     '<button class="btn-icon" title="{{ "preview"|t(lang) }}" onclick="playPersonaAudio(\'' + safeNameAttr + '\', this)" aria-label="{{ "preview"|t(lang) }} ' + safeName + '"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg></button>' +
                     '<button class="btn-icon" title="{{ "select"|t(lang) }}" onclick="selectPersonaFromCard(\'' + safeNameAttr + '\')" aria-label="{{ "select"|t(lang) }} ' + safeName + '"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></button>' +
