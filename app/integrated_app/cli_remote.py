@@ -14,7 +14,7 @@ CLI 每条命令都是独立进程，``generate *`` 每次都要重新加载模�
       ``app/.server_port`` 端口文件（与 ``app_server.run_server`` 写端同公式）；
     - **CSRF**：Double-Submit Cookie 模式 —— 先 GET ``/api/health/ping`` 拿
       cookie，再在 POST 时同值放 ``X-CSRF-Token`` 头（缺头是 403）；
-    - **生成端点返回 HTMX HTML 片段**（edge-tts 返回 JSON）：HTML 只提取
+    - **生成端点返回 HTMX HTML 片段**：HTML 只提取
       ``data-audio-filename``，取不到即明确报错，不做静默重试；
     - **模型不自动加载**：收到 ``engine_not_ready`` 错误时自动
       ``POST /api/model/load`` 一次并重试一次，仍失败报 ``NOT_READY``；
@@ -59,7 +59,6 @@ HTTP_CAPABLE_SUBS: frozenset[str] = frozenset(
         "breeze-design",
         "breeze-clone",
         "breeze-direction",
-        "edge",
         "convert",
         "edit",
     }
@@ -76,12 +75,11 @@ _SUB_ENDPOINT: dict[str, str] = {
     "breeze-design": "/api/generate/breeze_design",
     "breeze-clone": "/api/generate/breeze_clone",
     "breeze-direction": "/api/generate/breeze_direction",
-    "edge": "/api/generate/edge-tts/tts",
     "convert": "/api/generate/voicebox/convert",
     "edit": "/api/generate/step-audio-editx/edit",
 }
 
-# engine_not_ready 自动补载时对应的引擎（edge 无权重、convert/edit 不走
+# engine_not_ready 自动补载时对应的引擎（convert/edit 不走
 # _check_engine_ready 门禁，均无补载语义）
 _SUB_LOAD_ENGINE: dict[str, str] = {
     "design": "voxcpm2",
@@ -106,7 +104,6 @@ _SUB_RESULT_ENGINE: dict[str, str] = {
     "breeze-design": "breeze-tts2",
     "breeze-clone": "breeze-tts2",
     "breeze-direction": "breeze-tts2",
-    "edge": "edge-tts",
     "convert": "voicebox",
     "edit": "step-audio-editx",
 }
@@ -540,7 +537,7 @@ class RemoteClient:
 
         处理两类响应：
             - text/html（HTMX 片段）：提取 ``data-audio-filename``；
-            - application/json（edge-tts）：取 ``filename`` / ``size_bytes``。
+            - application/json：取 ``filename`` / ``size_bytes``；失败取 ``detail`` / ``message``。
 
         降级语义：
             - ``engine_not_ready`` 且给了 ``load_engine`` → 自动补载一次并重试
@@ -774,8 +771,6 @@ def _build_generate_request(args: Any, sub: str) -> tuple[str, dict[str, Any], l
             has_consent=_bool_str(True),
         )
         _upload("ref_audio", args.reference_audio)
-    elif sub == "edge":
-        fields.update(text=args.text, lang=getattr(args, "lang", "zh") or "zh")
     elif sub == "convert":
         fields.update(tau=getattr(args, "tau", 0.3))
         _upload("source_audio", args.source_audio)
@@ -889,10 +884,7 @@ def run_generate(args: Any, parser: Any, sub: str, base_url: str) -> Result:
         "params": _result_params(args, sub),
         "transport": "http",
     }
-    if sub == "edge":
-        data["message"] = f"Edge-TTS 合成完成（{len(audio)} 字节）"
-        data["params"] = {"lang": getattr(args, "lang", "zh") or "zh", "size_bytes": len(audio)}
-    elif sub == "convert":
+    if sub == "convert":
         data.update(
             success=True,
             source_audio=os.path.abspath(str(args.source_audio)),
@@ -1055,8 +1047,6 @@ def _result_params(args: Any, sub: str) -> dict[str, Any]:
             "cfg_scale": getattr(args, "cfg_scale", 4.0),
             "seed": getattr(args, "seed", -1),
         }
-    if sub == "edge":
-        return {"lang": getattr(args, "lang", "zh") or "zh"}
     if sub == "convert":
         return {"tau": getattr(args, "tau", 0.3)}
     if sub == "edit":

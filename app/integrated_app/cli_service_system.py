@@ -117,7 +117,7 @@ def cmd_system_gpu(args: Any) -> Result:
         device = get_gpu_device()
         if device is None:
             return Result.success(
-                data={"available": False, "message": "未检测到可用 GPU（将使用 CPU / Edge-TTS）"},
+                data={"available": False, "message": "未检测到可用 GPU（将使用 CPU）"},
                 command="system-gpu",
             )
         total, allocated, reserved, free = get_gpu_memory_info()

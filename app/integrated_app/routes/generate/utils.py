@@ -6,7 +6,7 @@
 
 - ``utils_common``：导入、常量、模板
 - ``utils_core``：缓存/幂等/并发闸门/SSE/历史落库
-- ``utils_engine``：引擎就绪、Edge-TTS 回退、旧库迁移
+- ``utils_engine``：引擎就绪守卫、旧库迁移
 - ``utils_render``：错误页/日志/后处理/参考音频/预校验
 - ``utils_exec``：OOM 重试、生成执行、上传与文本校验
 
@@ -57,16 +57,10 @@ from .utils_core import (
     write_history_and_save_audio,
 )
 from .utils_engine import (
-    EdgeTTSFallbackUnavailableError,
     _check_engine_ready,
-    _engine_model_files_present,
-    _is_weightless_engine,
-    _main_engine_unavailable,
-    _maybe_edge_tts_fallback,
     _migrate_legacy_history_db_if_needed,
     _record_to_history_db,
     _suppress_os_errors,
-    _synthesize_edge_tts_wav,
 )
 from .utils_exec import (
     _bind_request_id,
@@ -95,12 +89,10 @@ from .utils_render import (
 )
 
 __all__ = [
-    "EdgeTTSFallbackUnavailableError",
     "_apply_post_processing_to_file",
     "_bind_request_id",
     "_build_generation_cache_key",
     "_check_engine_ready",
-    "_engine_model_files_present",
     "_ensure_content_safe",
     "_error_html",
     "_execute_generation",
@@ -113,10 +105,7 @@ __all__ = [
     "_get_reference_audio_duration_limits",
     "_idempotency_lookup",
     "_idempotency_store",
-    "_is_weightless_engine",
     "_log_generation",
-    "_main_engine_unavailable",
-    "_maybe_edge_tts_fallback",
     "_merge_dialect",
     "_migrate_legacy_history_db_if_needed",
     "_parse_bool_form",
@@ -129,7 +118,6 @@ __all__ = [
     "_store_generation_result",
     "_success_html",
     "_suppress_os_errors",
-    "_synthesize_edge_tts_wav",
     "build_generation_error_response",
     "format_sse_event",
     "load_reference_audio",

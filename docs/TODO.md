@@ -14,9 +14,6 @@
 ## G4 lock 与 venv 差异——**对账完成（2026-11-01 阶段 7）：定性为交付轨契约，非漂移**；变更需三处连动窗口（待所有者决策）
 > 已归档（2026-11-19）→ [_archive/执行记录/2026-11/2026-11-19-todo-closed-sections.md](../_archive/执行记录/2026-11/2026-11-19-todo-closed-sections.md)
 
-## F4（对账自 restore-drill §5.1）edge-tts vram_gb=0.0 被 pydantic 判非法——已闭环（2026-11-01 阶段 6）
-> 已归档（2026-11-19）→ [_archive/执行记录/2026-11/2026-11-19-todo-closed-sections.md](../_archive/执行记录/2026-11/2026-11-19-todo-closed-sections.md)
-
 ## G5（更正定性，2026-11-01 阶段 5b 闭环）tests openapi 快照与实现不一致——阶段 4 的回归，已重基线闭环
 > 已归档（2026-11-19）→ [_archive/执行记录/2026-11/2026-11-19-todo-closed-sections.md](../_archive/执行记录/2026-11/2026-11-19-todo-closed-sections.md)
 

@@ -1224,12 +1224,6 @@ Examples:
     _add_seed_arg(gen_bz_dir)
     gen_bz_dir.add_argument("--output", "-o", help="Optional output path")
 
-    # --- Edge-TTS 在线兜底 ---
-    gen_edge = gen_sub.add_parser("edge", help="Edge-TTS online synthesis (no local weights, MP3)")
-    gen_edge.add_argument("--text", "-t", required=True, help="Text to synthesize")
-    gen_edge.add_argument("--lang", default="zh", help="Language hint (default zh)")
-    gen_edge.add_argument("--output", "-o", help="Optional output path")
-
     # --- TTS-09：流式合成（需要常驻服务，走 SSE）---
     gen_stream = gen_sub.add_parser("stream", help="Stream synthesis over SSE (requires running server)")
     gen_stream.add_argument("--text", "-t", required=True, help="Text to synthesize")
@@ -1747,7 +1741,6 @@ def main():
             "breeze-design",
             "breeze-clone",
             "breeze-direction",
-            "edge",
             "stream",
         }
         if sub in text_required and not getattr(args, "text", None):
@@ -1798,8 +1791,6 @@ def main():
             result = _dispatch_result(lambda a: cli_service_ext.run_breeze(a, parser, "clone"), args, command=sub)
         elif sub == "breeze-direction":
             result = _dispatch_result(lambda a: cli_service_ext.run_breeze(a, parser, "direction"), args, command=sub)
-        elif sub == "edge":
-            result = _dispatch_result(lambda a: cli_service_ext.run_edge(a, parser), args, command=sub)
         elif sub == "convert":
             result = _dispatch_result(lambda a: cli_service_ext.run_convert(a, parser), args, command=sub)
         elif sub == "edit":

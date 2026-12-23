@@ -11,7 +11,6 @@
 | **Voicebox VC** | `voicebox` | `engines/voicebox_engine.py` | 音频→音频音色转换；底层用 **OpenVoice ToneColorConverter** |
 | Step-Audio-EditX | `step-audio-editx` | `engines/step_audio_editx_engine.py` | 音频编辑，不实现 `TTSEngine` |
 | Breeze TTS 2 | `breeze-tts2` | `engines/breeze_tts2_engine.py` | 独立 venv，transformers 4.57.3 |
-| Edge-TTS | `edge-tts` | `engines/edge_tts_engine.py` | 在线兜底，CPU 可用 |
 
 **不要**把 `Voicebox` 写成 `Breeze`，也不要把 `OpenVoice` 当作引擎 ID：`OpenVoice` 只是 Voicebox VC 的上游模型实现。README 里的引擎列表统一写作 “Voicebox VC（OpenVoice）”。
 
@@ -23,7 +22,7 @@ Web UI / CLI / OpenAI 兼容 API
         ▼
 app/integrated_app/app_server.py  (FastAPI)
         ├── routes/generate/*        合成、克隆、转换、编辑路由
-        ├── engine_interface.py      7 个引擎的注册表与能力声明
+        ├── engine_interface.py      6 个引擎的注册表与能力声明
         ├── model_manager*.py        加载 / 切换 / 卸载 / 显存预检
         ├── engines/*                各引擎适配层
         ├── history_db.py            SQLite 历史与任务
@@ -64,7 +63,6 @@ app/integrated_app/app_server.py  (FastAPI)
 | Breeze 输出噪音 | 主进程 transformers 5.x 与 Breeze 要求的 4.57.3 不兼容 | 使用隔离 venv（`TTS_BREEZE_VENV` 或 CLI 自动委托），确认实际解释器 |
 | 加载 503 `INSUFFICIENT_VRAM` | 显存预检不足或旧引擎未卸载 | 看 `model_manager_core/load.py` 日志中的卸载/预检行；先卸载再加载 |
 | Voicebox 报模型目录不存在 | `models.engines.voicebox.model_dir` 未指向 OpenVoice 权重 | 检查 `config.yaml` 与 `model/OpenVoice/`；Voicebox 不等于 Breeze |
-| Edge-TTS 失败 | 无网络或系统语音包缺失 | 切本地引擎；Edge 只作兜底 |
 | 历史有记录但音频 404 | `outputs/` 被清理或路径漂移 | 以 DB 的 `output_path` 为准检查文件；不要只看 UI 缓存 |
 
 ## 6. 维护者最小验证

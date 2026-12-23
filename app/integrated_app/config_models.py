@@ -260,7 +260,7 @@ class EngineSpecConfig(BaseModel):
         display_name: UI 显示的人类可读名称（如 "VoxCPM 2.0 旗舰引擎"）。
         hf_repo: HuggingFace/ModelScope 仓库地址，用于下载引导脚本。
         model_dir: 本地模型目录名（相对于 model/ 根目录）。
-        vram_gb: 最低显存需求 (GB)，用于加载前的显存预检；无本地权重的 CPU 引擎（如 edge-tts）取 0.0（真实语义，非占位；阶段 6 F4 修复：gt=0 → ge=0）。
+        vram_gb: 最低显存需求 (GB)，用于加载前的显存预检；无本地权重的 CPU 引擎取 0.0（真实语义，非占位；阶段 6 F4 修复：gt=0 → ge=0）。
         ram_gb: 最低内存需求 (GB)，用于低配机器的友好提示；无权重引擎可取 0.0（同上）。
         languages: 该引擎支持的语言代码列表（如 ["zh", "en", "ja"]）。
         quality: 质量等级标签，可选值：x-low / low / medium / high。

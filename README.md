@@ -28,13 +28,13 @@ Six open-source TTS engines — voice cloning, voice design, multi-character scr
 
 ### 项目简介
 
-**TTS MultiModel** 是一个自托管的多引擎语音合成（TTS）平台。它把 VoxCPM2、IndexTTS 2.5、IndexTTS 2.0、Voicebox VC（OpenVoice）、Step-Audio-EditX、Breeze TTS 2 六套本地引擎统一到同一个 FastAPI + HTMX Web 界面里，外加一个 Edge-TTS 在线兜底引擎（CPU 可用），让你在一个工作台里完成声音设计、零样本/极致声音克隆、多角色剧本配音、语音转换与音频编辑，而不必在多个工具之间来回切换。
+**TTS MultiModel** 是一个自托管的多引擎语音合成（TTS）平台。它把 VoxCPM2、IndexTTS 2.5、IndexTTS 2.0、Voicebox VC（OpenVoice）、Step-Audio-EditX、Breeze TTS 2 六套本地引擎统一到同一个 FastAPI + HTMX Web 界面里，让你在一个工作台里完成声音设计、零样本/极致声音克隆、多角色剧本配音、语音转换与音频编辑，而不必在多个工具之间来回切换。
 
 项目**代码以 Apache-2.0 开源，本身不打包任何模型权重**——权重由你从各模型官方仓库自行下载，使用前请核对每个模型的许可（见下方「模型许可」）。
 
 ### 核心特性
 
-- **六引擎统一编排**：声明式引擎注册表，VoxCPM2 / IndexTTS 2.5 / IndexTTS 2.0 / Voicebox VC（OpenVoice） / Step-Audio-EditX / Breeze TTS 2 灵活切换；Edge-TTS 在线引擎在无 GPU 时自动兜底。
+- **六引擎统一编排**：声明式引擎注册表，VoxCPM2 / IndexTTS 2.5 / IndexTTS 2.0 / Voicebox VC（OpenVoice） / Step-Audio-EditX / Breeze TTS 2 灵活切换。
 - **声音克隆**：少量参考音频即可零样本克隆；「极致克隆」支持参考音频 + 转写文本做更精细的音色还原。
 - **声音设计**：用自然语言描述目标音色（如「温柔清晰的女声」）直接生成语音，无需参考音频。
 - **剧本配音**：多角色对话剧本自动分配说话人，逐条试听、批量合成。
@@ -45,7 +45,7 @@ Six open-source TTS engines — voice cloning, voice design, multi-character scr
 
 ![系统架构](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-6-20261112.svg)
 
-客户端（Web UI / CLI / OpenAI 兼容 API）→ FastAPI 引擎注册表 → 六套本地引擎 + Edge-TTS 在线兜底 → SQLite 历史 / outputs / personas。
+客户端（Web UI / CLI / OpenAI 兼容 API）→ FastAPI 引擎注册表 → 六套本地引擎 → SQLite 历史 / outputs / personas。
 
 ### 真实界面截图
 
@@ -71,7 +71,7 @@ Six open-source TTS engines — voice cloning, voice design, multi-character scr
 
 ### 快速开始
 
-**环境要求**：Windows 10/11 (64-bit) 或 Linux；Python 3.10+（推荐 3.12）；本地引擎建议 NVIDIA GPU（6.5 GB+ 显存），无 GPU 时可用 Edge-TTS 在线引擎体验。
+**环境要求**：Windows 10/11 (64-bit) 或 Linux；Python 3.10+（推荐 3.12）；本地引擎建议 NVIDIA GPU（6.5 GB+ 显存）。
 
 ```bash
 git clone https://github.com/ReSerendipity/TTS-MultiModel.git
@@ -113,7 +113,7 @@ docker pull ghcr.io/reserendipity/tts-multimodel:2.12.6
 |---|---|
 | 操作系统 | Windows 10/11 (64-bit) 或 Linux（macOS 经 MPS 后端可运行，主要在 Windows 上测试） |
 | Python | 3.10+，推荐 3.12；或解压便携 WinPython 到项目根目录完全隔离 |
-| GPU | 本地引擎推荐 NVIDIA CUDA（6.5 GB+ 显存）；Apple Silicon MPS 亦可；纯 CPU 可用 Edge-TTS 在线引擎 |
+| GPU | 本地引擎推荐 NVIDIA CUDA（6.5 GB+ 显存）；Apple Silicon MPS 亦可 |
 | 音频组件 | Windows 需自行安装 Visual C++ Redistributable (x64) 与 SoX；Linux/macOS 用包管理器安装 FFmpeg/SoX |
 | 容器 | 提供 Dockerfile 与 docker-compose.yml，GPU 部署需 nvidia-docker runtime |
 
@@ -149,7 +149,6 @@ tts-multimodel design --service --text "你好" -o out.wav --json
 tts-multimodel generate ultimate  --text "..." --reference-audio ref.wav [--ref-text "..."]
 tts-multimodel generate emotion   --text "..." --reference-audio ref.wav --emotion-text "开心"
 tts-multimodel generate script    --input script.txt --persona-map 旁白=narr.wav
-tts-multimodel generate edge      --text "..." --lang zh          # 在线兜底，无需权重
 tts-multimodel generate convert   --source-audio a.wav --target-audio b.wav   # 需 openvoice
 tts-multimodel generate edit      --source-audio a.wav --source-text "..." --edit-type emotion --edit-info happy
 tts-multimodel postprocess        --audio a.wav --tempo 1.1 --enhance
@@ -220,10 +219,10 @@ tts-multimodel generate design --text "你好" --control "calm male voice" --jso
 
 ### 常见问题（FAQ）
 
-1. **一定要有 GPU 吗？** 本地引擎建议 GPU，但项目注册了 Edge-TTS 在线兜底引擎，无 GPU 也能在 CPU 上体验完整界面与在线合成；要跑 VoxCPM2 / IndexTTS 等本地引擎则建议 6.5 GB+ 显存。
+1. **一定要有 GPU 吗？** 本地引擎建议 GPU；要跑 VoxCPM2 / IndexTTS 等本地引擎则建议 6.5 GB+ 显存。
 2. **模型权重从哪里来？** 框架本身不含权重。运行 `python scripts/download_models.py --all` 从官方仓库下载到 `model/` 对应子目录；也可手动下载。下载后会校验 `docs/SHA256SUMS.models`，清单缺失、为空或缺少当前模型条目时命令失败，不会退化为“只看体积”。
 3. **LoRA 微调现在能用吗？** LoRA 训练链路已随仓库提供（`pip install -e .[training]`），但属实验特性、未经真机训练验证，12 GB 显存上训练前需先卸载推理引擎以免 OOM。
-4. **商用需要注意什么？** 项目代码 Apache-2.0 可商用；但各模型权重许可不同——IndexTTS 2.5/2.0 采用 bilibili Model Use License，商用须事先向 bilibili 登记并取得书面授权；Breeze TTS 2 权重与自托管输出仅限研究/非商用。设置 `TTS_COMMERCIAL_MODE=1` 后，UI 与 `/api/engines/list` 会隐藏非商用引擎，且所有 `/api/generate/*` 生成端点会在统一守卫中拒绝非商用引擎（含 Edge-TTS 直连与自动降级），不能绕过引擎列表直连。完整矩阵见 [`docs/MODEL_LICENSE_MATRIX.md`](docs/MODEL_LICENSE_MATRIX.md)。
+4. **商用需要注意什么？** 项目代码 Apache-2.0 可商用；但各模型权重许可不同——IndexTTS 2.5/2.0 采用 bilibili Model Use License，商用须事先向 bilibili 登记并取得书面授权；Breeze TTS 2 权重与自托管输出仅限研究/非商用。设置 `TTS_COMMERCIAL_MODE=1` 后，UI 与 `/api/engines/list` 会隐藏非商用引擎，且所有 `/api/generate/*` 生成端点会在统一守卫中拒绝非商用引擎，不能绕过引擎列表直连。完整矩阵见 [`docs/MODEL_LICENSE_MATRIX.md`](docs/MODEL_LICENSE_MATRIX.md)。
 
 ### 文档与治理
 
@@ -257,13 +256,13 @@ tts-multimodel generate design --text "你好" --control "calm male voice" --jso
 
 ### Overview
 
-**TTS MultiModel** is a self-hosted, multi-engine Text-to-Speech platform. It unifies six local engines — VoxCPM2, IndexTTS 2.5, IndexTTS 2.0, Voicebox VC (OpenVoice), Step-Audio-EditX, and Breeze TTS 2 — behind a single FastAPI + HTMX web UI, with an optional Edge-TTS online fallback engine that runs on CPU. One workbench covers voice design, zero-shot / ultimate voice cloning, multi-character script dubbing, voice conversion, and audio editing.
+**TTS MultiModel** is a self-hosted, multi-engine Text-to-Speech platform. It unifies six local engines — VoxCPM2, IndexTTS 2.5, IndexTTS 2.0, Voicebox VC (OpenVoice), Step-Audio-EditX, and Breeze TTS 2 — behind a single FastAPI + HTMX web UI. One workbench covers voice design, zero-shot / ultimate voice cloning, multi-character script dubbing, voice conversion, and audio editing.
 
 The **code is Apache-2.0 and ships with no model weights**. You download weights from each model's official repository and comply with that model's own license before use (see "Model licenses" below).
 
 ### Highlights
 
-- **Six engines, one registry**: VoxCPM2 / IndexTTS 2.5 / IndexTTS 2.0 / Voicebox VC (OpenVoice) / Step-Audio-EditX / Breeze TTS 2, switched from a declarative registry; Edge-TTS acts as a CPU-friendly online fallback.
+- **Six engines, one registry**: VoxCPM2 / IndexTTS 2.5 / IndexTTS 2.0 / Voicebox VC (OpenVoice) / Step-Audio-EditX / Breeze TTS 2, switched from a declarative registry.
 - **Voice cloning**: zero-shot cloning from a short reference clip; "ultimate clone" pairs reference audio with its transcript for finer timbre fidelity.
 - **Voice design**: describe the target timbre in plain language (e.g. "warm, clear female voice") and synthesize without any reference audio.
 - **Script dubbing**: assign speakers line by line in a multi-character script and batch-render all lines.
@@ -274,7 +273,7 @@ The **code is Apache-2.0 and ships with no model weights**. You download weights
 
 ![Architecture](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-6-20261112.svg)
 
-Clients (web UI / CLI / OpenAI-compatible API) → FastAPI engine registry → six local engines + Edge-TTS online fallback → SQLite history / outputs / personas.
+Clients (web UI / CLI / OpenAI-compatible API) → FastAPI engine registry → six local engines → SQLite history / outputs / personas.
 
 ### Real UI screenshots
 
@@ -300,7 +299,7 @@ After the first-run walkthrough, the Voice Design workbench: engine and mode nav
 
 ### Quick start
 
-**Requirements**: Windows 10/11 (64-bit) or Linux; Python 3.10+ (3.12 recommended); a NVIDIA GPU with 6.5 GB+ VRAM for local engines, or Edge-TTS online fallback on CPU.
+**Requirements**: Windows 10/11 (64-bit) or Linux; Python 3.10+ (3.12 recommended); a NVIDIA GPU with 6.5 GB+ VRAM for local engines.
 
 ```bash
 git clone https://github.com/ReSerendipity/TTS-MultiModel.git
@@ -342,7 +341,7 @@ Then open <http://localhost:7869>. Sanity check: the left sidebar and the "Voice
 |---|---|
 | OS | Windows 10/11 (64-bit) or Linux (macOS runs via the MPS backend; primary testing is on Windows) |
 | Python | 3.10+, 3.12 recommended; or extract portable WinPython into the repo root for full isolation |
-| GPU | Local engines prefer NVIDIA CUDA (6.5 GB+ VRAM); Apple MPS works; Edge-TTS online engine runs on CPU |
+| GPU | Local engines prefer NVIDIA CUDA (6.5 GB+ VRAM); Apple MPS works |
 | Audio | Windows needs the VC++ Redistributable (x64) and SoX; Linux/macOS use package-manager FFmpeg/SoX |
 | Containers | Dockerfile + docker-compose.yml provided; GPU deployment needs the nvidia-docker runtime |
 
@@ -363,7 +362,7 @@ The CLI currently covers VoxCPM2 `design` / `clone` / `batch`. IndexTTS synthesi
 
 ### FAQ
 
-1. **Do I need a GPU?** Local engines prefer one, but the registered Edge-TTS fallback lets you explore the full UI on CPU; run VoxCPM2 / IndexTTS etc. with 6.5 GB+ VRAM.
+1. **Do I need a GPU?** Local engines prefer one; run VoxCPM2 / IndexTTS etc. with 6.5 GB+ VRAM.
 2. **Where do model weights come from?** The framework bundles none. Run `python scripts/download_models.py --all` to fetch them into the matching `model/` subdirectories, or download manually. Downloads are verified against `docs/SHA256SUMS.models`; a missing/empty manifest or missing entries for the current model fails the command instead of falling back to size-only checks.
 3. **Is LoRA training ready?** The training path ships in-repo (`pip install -e .[training]`) but is experimental and not yet validated on real hardware; unload inference engines first on a 12 GB card to avoid OOM.
 4. **Can I use this commercially?** The code is Apache-2.0, but weight licenses differ — IndexTTS 2.5/2.0 use the bilibili Model Use License and require prior written registration for commercial use; Breeze TTS 2 weights and self-hosted outputs are research/non-commercial only. See `docs/model-cards/`.
@@ -400,4 +399,4 @@ This project is a **self-hosted local tool**, not a hosted synthesis service; re
 
 - FAM-07：Release 必须提供 `TTSMultiModel-Setup-v<ver>.exe`、对应的 `.sha256` 与 `.sha256.sig`（SSH Ed25519，`family-release-2026` / `family-release`）。更新器先验证 `.sha256` 签名，再使用其中的 hash 校验安装包；自定义扁平源必须提供 `sha256_sig_url`。缺签名拒绝更新。
 - FAM-08：`family_update.ps1` 助手备份 `app/`、等待安装结果、轮询 `http://127.0.0.1:{port}/api/health/ping`，失败回滚并重启旧版本；NSIS 在用户取消与各失败分支写入结果文件。
-- FAM-09：内置 `family_licensing.py`，提供 `/license` 与 `/api/license/*`；EULA 接受记录持久化。第三方模型许可差异见 `LICENSES/`，IndexTTS、Edge-TTS、Breeze-TTS-2 不可直接商用。
+- FAM-09：内置 `family_licensing.py`，提供 `/license` 与 `/api/license/*`；EULA 接受记录持久化。第三方模型许可差异见 `LICENSES/`，IndexTTS、Breeze-TTS-2 不可直接商用。
