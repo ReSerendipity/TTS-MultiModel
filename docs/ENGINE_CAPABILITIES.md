@@ -6,7 +6,7 @@
 
 基础协议 `TTSEngine` 定义 7 个入口：`is_ready`、`load`、`unload`、`generate_voice_design`、`generate_voice_clone`、`generate_script`、`generate_streaming`（`app/integrated_app/engine_interface.py:41-210`）。可控扩展协议 `ControllableTTSEngine` 增加终极克隆、Prompt 续写和 LoRA 管理（`app/integrated_app/engine_interface.py:214`）。
 
-注册表在 `_register_builtin_engines()` 中显式注册 7 个名字：6 套本地引擎加 1 个在线兜底引擎（`app/integrated_app/engine_interface.py:856-1012`）。`voicebox` 与 `step-audio-editx` 不实现 `TTSEngine`，分别走音频转换和音频编辑专用路由（`app/integrated_app/engine_interface.py:948-978`）。
+注册表在 `_register_builtin_engines()` 中显式注册 6 套本地引擎（`app/integrated_app/engine_interface.py:856-1012`）。`voicebox` 与 `step-audio-editx` 不实现 `TTSEngine`，分别走音频转换和音频编辑专用路由（`app/integrated_app/engine_interface.py:948-978`）。
 
 ## 2. 能力矩阵
 
@@ -16,11 +16,10 @@
 | `indextts2` | 结构覆盖 `TTSEngine`，真实能力较窄 | 零样本克隆、8 维情感向量、情感文本/音频、时长控制 | `generate_voice_design`、`generate_script`、`generate_streaming` 显式抛 `NotImplementedError`（`engines/indextts2_engine.py:1330-1442`） | 文本 + 参考音频 → 语音 | 22.05 kHz | zh/en/ja/es/ar | 本地权重；GPU | `/api/generate/indextts2` | bilibili Model Use License |
 | `indextts20` | `IndexTTS2Engine` 薄子类 | 零样本克隆、情感控制 | 同 2.5；无显式时长控制 | 文本 + 参考音频 → 语音 | 22.05 kHz | zh/en | 本地权重；GPU | `/api/generate/indextts2`（按当前激活版本分流） | bilibili Model Use License |
 | `breeze-tts2` | `BaseControllableTTSEngine` | 声音设计、克隆、终极克隆、流式、导演控制、副语言事件 | 剧本、Prompt、LoRA 为基类桩 | 文本/描述/参考音频 → 语音 | 24 kHz | zh/en | 本地权重；GPU；transformers 版本敏感 | `/api/generate/breeze_design`、`/breeze_clone`、`/breeze_direction` | BreezeBlue Research and Non-Commercial |
-| `edge-tts` | 独立部分实现，非完整 `TTSEngine` | 文本转语音流式；主引擎不可用时兜底 | 声音设计、克隆、剧本、LoRA | 文本 → 在线语音 | 24 kHz | zh/en/ja/ko/es/fr/de/ar/ru/pt | 无本地权重；CPU；必须联网；可选 `edge-tts` 包 | `/api/generate/edge-tts/tts` | LGPL-3.0（库）；上游服务条款另行核实 |
 | `voicebox` | 非 `TTSEngine` | 音频到音频音色转换 / 零样本音色迁移 | 文本合成、剧本、流式 | 源音频 + 目标参考音频 → 转换音频 | 22.05 kHz | zh/en/ja/ko/es/fr/de | 本地 OpenVoice 权重；CPU/GPU | `/api/generate/voicebox/convert` | MIT |
 | `step-audio-editx` | 非 `TTSEngine` | 情绪/风格/副语言/语速音频编辑 | 文本合成、克隆、剧本 | 参考音频 + 转写 + 编辑指令 → 编辑音频 | 22.05 kHz | zh/en/ja/ko | 本地权重；GPU；上游代码包未随仓库分发 | `/api/generate/step-audio-editx/edit` | Apache-2.0 |
 
-证据：注册元数据见 `app/integrated_app/engine_interface.py:877-1012`，配置见 `config.yaml:31-131`；VoxCPM2 路由见 `routes/generate/voxcpm2/design.py:83`、`clone.py:165`、`clone.py:301`、`clone.py:436`、`script.py:98`、`streaming.py:509`；IndexTTS 路由见 `routes/generate/indextts2/synthesize.py:180`；Breeze 路由见 `routes/generate/breeze_tts2/design.py:20`、`clone.py:21`、`direction.py:21`；Edge 路由见 `routes/generate/edge_tts.py:24-53`；Voicebox 与 Step 路由见 `routes/generate/voicebox/convert.py:106-117`、`routes/generate/step_audio_editx/edit.py:118-131`。
+证据：注册元数据见 `app/integrated_app/engine_interface.py:877-1012`，配置见 `config.yaml:31-131`；VoxCPM2 路由见 `routes/generate/voxcpm2/design.py:83`、`clone.py:165`、`clone.py:301`、`clone.py:436`、`script.py:98`、`streaming.py:509`；IndexTTS 路由见 `routes/generate/indextts2/synthesize.py:180`；Breeze 路由见 `routes/generate/breeze_tts2/design.py:20`、`clone.py:21`、`direction.py:21`；Voicebox 与 Step 路由见 `routes/generate/voicebox/convert.py:106-117`、`routes/generate/step_audio_editx/edit.py:118-131`。
 
 ## 3. 目录职责树
 

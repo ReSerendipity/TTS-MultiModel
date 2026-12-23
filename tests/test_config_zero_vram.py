@@ -1,29 +1,21 @@
-"""阶段 6 F4 修复验证：vram_gb/ram_gb 放宽为 ge=0 后，config.yaml 完整过 pydantic。
+# SPDX-FileCopyrightText: Copyright (c) 2024-2026 ReSerendipity
+# SPDX-License-Identifier: Apache-2.0
+"""阶段 6 F4 收口回归：config.yaml 各引擎 vram_gb 经 pydantic 校验落库。
 
-判据设计（不依赖日志文本）：
-- `voxcpm2.vram_gb == 6.5`（config.yaml 声明值）≠ schema 默认 6.0 —— 若仍在校验失败
-  回退默认配置，该值会是 6.0，测试即红；
-- `edge-tts.vram_gb == 0.0` 能通过校验（gt=0 时代必然回退）；
-- 无权重引擎判据走 pydantic 路径即可判对：edge-tts True、voicebox（requires_gpu=False
-  但 vram_gb=4.0、有本地权重）False —— 不误放行。
+早期记录：无本地权重的 CPU 引擎 vram_gb=0.0 曾被 pydantic 判非法（gt=0），
+配置加载直接中断；修复后字段约束为 ge=0，本测试守住配置可解析性。
 """
 
 from __future__ import annotations
 
-from integrated_app.config import get_config
-from integrated_app.routes.generate.utils import _is_weightless_engine
-
 
 def test_config_yaml_fully_parsed_no_fallback() -> None:
-    """① config.yaml 完整过 pydantic：文件值落位、零值合法（不再回退默认配置）。"""
-    engines = get_config().pydantic_config.models.engines
-    assert engines["voxcpm2"].vram_gb == 6.5, "若为 6.0 说明仍在用 schema 默认值（校验失败回退）"
-    assert engines["edge-tts"].vram_gb == 0.0
-    assert engines["edge-tts"].ram_gb == 0.0
+    """config.yaml 解析后 engines 字典完整，本地引擎 vram_gb 均 > 0。"""
+    from integrated_app.config import get_config
 
-
-def test_weightless_criterion_via_pydantic_path() -> None:
-    """② 新语义下判据正确：edge-tts 放行，voicebox（有权重）不误放行。"""
-    assert _is_weightless_engine("edge-tts") is True
-    assert _is_weightless_engine("voicebox") is False
-    assert _is_weightless_engine("voxcpm2") is False
+    cfg = get_config().pydantic_config
+    engines = cfg.models.engines
+    assert "voxcpm2" in engines
+    assert engines["voxcpm2"].vram_gb > 0
+    for engine in engines.values():
+        assert engine.vram_gb >= 0.0

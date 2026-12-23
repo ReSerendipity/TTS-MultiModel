@@ -8,7 +8,6 @@
     - VoxCPM2：ultimate（极致克隆）/ prompt-continue（音频续写）/ script（剧本工坊）
     - IndexTTS2：emotion（情感合成，8 维向量 / 情感音频 / 情感文本）
     - Breeze TTS 2：design / clone / direction
-    - Edge-TTS：在线兜底合成
     - Voicebox：音色转换（音频→音频）
     - Step-Audio-EditX：音频编辑（情绪/风格/副语言/语速）
     - 后处理：变速 / 响度 / 人声增强 / 静音裁剪（纯函数）
@@ -520,40 +519,6 @@ def run_breeze(args: Any, parser: Any, mode: str) -> Result:
         params=params,
         audio_first=True,
     )
-
-
-# ---------------------------------------------------------------------------
-# Edge-TTS 在线兜底
-# ---------------------------------------------------------------------------
-
-
-def run_edge(args: Any, parser: Any) -> Result:
-    """Edge-TTS 在线合成（无需本地权重，产物为 MP3）。"""
-    import asyncio
-
-    from integrated_app.routes.generate.utils import _synthesize_edge_tts_wav
-
-    _setup_offline_env()
-    lang = getattr(args, "lang", "zh") or "zh"
-    log(f"Edge-TTS 在线合成（lang={lang}）...")
-    try:
-        filename, size_bytes = asyncio.run(_synthesize_edge_tts_wav(args.text, lang))
-    except Exception as exc:  # noqa: BLE001 - 网络/依赖失败统一转业务失败
-        return Result.failure(f"Edge-TTS 合成失败: {exc}", "BUSINESS_ERROR", command="edge")
-
-    path = _resolve_audio_path(filename)
-    data = {
-        "audio_path": os.path.abspath(path),
-        "message": f"Edge-TTS 合成完成（{size_bytes} 字节）",
-        "duration": 0.0,
-        "engine": "edge-tts",
-        "params": {"lang": lang, "size_bytes": size_bytes},
-    }
-    result = Result.success(data=data, command="edge")
-    output = getattr(args, "output", None)
-    if output:
-        result = _copy_to_requested_output(result, output)
-    return result
 
 
 # ---------------------------------------------------------------------------

@@ -43,13 +43,6 @@ EXPECTED_FEATURES: dict[str, set[str]] = {
         "style_control",
         "paralinguistic",
     },
-    # NEXT 评估 P2-2 落地：Edge-TTS CPU 兜底降级引擎（ENGINE_EVALUATION.md 评估结论）。
-    # 仅声明 tts（信息性能力）+ streaming（有 generate_streaming 实现）；
-    # voice_design/clone/script 等未声明（未声明能力不得冒充实现）。
-    "edge-tts": {
-        "tts",
-        "streaming",
-    },
     # Breeze TTS 2（2026-10-25 接入）：ultimate 槽位承载 Voice Direction
     # （克隆 + 指令控制）；vocal_events 为参数级能力（正文内嵌 (laugh)/[笑]
     # 事件标记随文本透传，无独立方法），与 emotion_control 同口径。

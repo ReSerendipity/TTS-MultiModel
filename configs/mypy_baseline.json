@@ -1,8 +1,8 @@
 {
-  "total_errors": 82,
-  "files_with_errors": 29,
+  "total_errors": 81,
+  "files_with_errors": 28,
   "files_checked": 0,
   "per_file_errors": {},
-  "last_updated": "2026-12-07",
+  "last_updated": "2026-12-23",
   "note": "mypy 棘轮基线。错误数增加则 CI 阻断；减少则自动更新本文件（ratchet down）。"
 }

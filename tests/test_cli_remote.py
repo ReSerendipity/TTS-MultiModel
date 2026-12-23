@@ -354,7 +354,7 @@ class TestRemoteClient:
             ]
         )
         client.handshake()
-        filename, audio, message = client.generate_audio("/api/generate/edge-tts/tts", {"text": "hi"}, None)
+        filename, audio, message = client.generate_audio("/api/generate/voxcpm_design", {"text": "hi"}, None)
         assert (filename, audio) == ("e.wav", _WAV_BYTES)
         assert "123" in message
 
@@ -363,14 +363,14 @@ class TestRemoteClient:
             [
                 _PING_OK,
                 _json_response(
-                    {"status": "error", "error_type": "fallback_failed", "detail": "edge 不可用"}, status=503
+                    {"status": "error", "error_type": "engine_not_ready", "detail": "服务不可用"}, status=503
                 ),
             ]
         )
         client.handshake()
         with pytest.raises(cli_remote.RemoteError) as excinfo:
-            client.generate_audio("/api/generate/edge-tts/tts", {"text": "hi"}, None)
-        assert "edge 不可用" in str(excinfo.value)
+            client.generate_audio("/api/generate/voxcpm_design", {"text": "hi"}, None)
+        assert "服务不可用" in str(excinfo.value)
         assert excinfo.value.status == 503
 
     def test_csrf_403_triggers_rehandshake_and_retry(self):
@@ -513,11 +513,6 @@ class TestBuildGenerateRequest:
         _, fields2, _ = cli_remote._build_generate_request(_gen_args(seed=42), "breeze-design")
         assert fields2["random_seed"] == "false"
         assert fields2["seed"] == 42
-
-    def test_edge_fields(self):
-        _, fields, files = cli_remote._build_generate_request(_gen_args(lang="zh"), "edge")
-        assert fields == {"text": "hi", "lang": "zh"}
-        assert files == []
 
     def test_convert_uploads_two_files(self, tmp_path):
         src = tmp_path / "s.wav"

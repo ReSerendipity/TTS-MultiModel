@@ -48,16 +48,10 @@ from .utils_core import (  # noqa: F401
 )
 from .utils_engine import *  # noqa: F401,F403
 from .utils_engine import (  # noqa: F401
-    EdgeTTSFallbackUnavailableError,
     _check_engine_ready,
-    _engine_model_files_present,
-    _is_weightless_engine,
-    _main_engine_unavailable,
-    _maybe_edge_tts_fallback,
     _migrate_legacy_history_db_if_needed,
     _record_to_history_db,
     _suppress_os_errors,
-    _synthesize_edge_tts_wav,
 )
 from .utils_render import *  # noqa: F401,F403
 from .utils_render import (  # noqa: F401

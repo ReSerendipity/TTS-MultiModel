@@ -52,13 +52,6 @@ ENGINE_LICENSES: dict[str, dict[str, Any]] = {
         "source": "https://github.com/stepfun-ai/Step-Audio-EditX",
         "note": "以仓库内模型卡为准。",
     },
-    "edge-tts": {
-        "license": "LGPL-3.0（客户端库）+ 微软在线服务条款",
-        "commercial_allowed": False,
-        "requires_written_permission": False,
-        "source": "https://github.com/rany2/edge-tts",
-        "note": "在线服务无商用 SLA；商用前须自行核实微软条款，故默认不纳入商用模式。",
-    },
     "breeze-tts2": {
         "license": "BreezeBlue Research and Non-Commercial License",
         "commercial_allowed": False,

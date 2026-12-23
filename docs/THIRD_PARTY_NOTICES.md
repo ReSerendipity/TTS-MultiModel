@@ -15,7 +15,6 @@ TTS_MultiModel 项目代码采用 [Apache License 2.0](../LICENSE)。
 | IndexTTS 2.5（`indextts2`）/ IndexTTS 2.0（`indextts20`） | bilibili Model Use License | **商用需书面授权**，核对 bilibili 官方条款 |
 | OpenVoice（`voicebox`，ToneColorConverter） | MIT | 可直接商用，保留版权声明 |
 | Step-Audio-EditX（`step-audio-editx`） | Apache-2.0 | 可直接商用，保留版权声明 |
-| Edge-TTS（`edge-tts`，可选在线引擎） | LGPL-3.0（客户端库）/ 上游微软服务条款 | 库必须动态链接（`pip install edge-tts`，源码不随仓库分发）；商用前自行核实上游服务条款 |
 
 ## 主要 Python 依赖（许可类型为常见归类，以各包 LICENSE 为准）
 

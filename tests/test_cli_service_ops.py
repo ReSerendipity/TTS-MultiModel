@@ -43,8 +43,8 @@ class TestEngines:
         engines = payload["data"]["engines"]
         assert isinstance(engines, list) and engines
         names = {e["name"] for e in engines}
-        # 项目声明的 7 个引擎至少包含这些核心项
-        assert {"voxcpm2", "edge-tts"}.issubset(names)
+        # 项目声明的本地引擎至少包含核心项
+        assert {"voxcpm2"}.issubset(names)
         for e in engines:
             assert "capabilities" in e and "metadata" in e
 

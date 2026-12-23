@@ -11,7 +11,6 @@
 | `indextts20` | IndexTTS 2.0 | bilibili Model Use License | 否 | 是（向 bilibili 登记并取得书面授权） | `docs/model-cards/IndexTTS-2.0.yaml` |
 | `voicebox` | Voicebox VC | MIT | 是 | 否 | 上游仓库 LICENSE |
 | `step-audio-editx` | Step-Audio-EditX | Apache-2.0 | 是 | 否 | 上游仓库 LICENSE |
-| `edge-tts` | Edge-TTS | LGPL-3.0 客户端 + 微软在线服务条款 | 否（默认） | 否，但须自行核实服务条款 | `config.yaml` engines.edge-tts |
 | `breeze-tts2` | Breeze TTS 2 | BreezeBlue Research and Non-Commercial License | 否 | 是（仅研究与非商用） | `docs/model-cards/Breeze-TTS-2.yaml` |
 
 ## 运行时行为
@@ -21,7 +20,6 @@
   - `GET /api/engines/list` 只返回 `commercial_allowed=true` 的引擎，并在 `hidden_engines` 中列出被隐藏项及原因；
   - `GET /api/engines/{id}/info` 对非商用引擎返回 `403`；
   - **所有 `/api/generate/*` 生成端点**在统一守卫 `_check_engine_ready()` 中校验实际引擎许可，非商用引擎返回 `403`（`error_type=license_blocked`），不能绕过 `/api/engines/list` 直连；
-  - Edge-TTS 直连端点与主引擎失败后的 Edge-TTS 自动降级同样返回 `403`，不会把非商用在线服务当作兜底；
   - 前端 `static/js/license_guard.js` 会隐藏对应侧栏入口，避免误选。
 - 导出/生成接口的响应头与结果元数据应携带 `license` 字段；若下游需要二次分发，请同时保留本矩阵版本号。
 

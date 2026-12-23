@@ -62,10 +62,6 @@
     <rect x="740" y="328" width="124" height="54" rx="9" fill="#1a1d24" stroke="#2a2e38"/>
     <text x="802" y="352" text-anchor="middle" fill="#e6e8eb" font-weight="600">Step-Audio-EditX</text>
     <text x="802" y="370" text-anchor="middle" fill="#9aa0aa" font-size="10">emotion / prosody edit</text>
-
-    <rect x="880" y="328" width="124" height="54" rx="9" fill="#16202a" stroke="#2f6f8f"/>
-    <text x="942" y="352" text-anchor="middle" fill="#bfe3f5" font-weight="600">Edge-TTS</text>
-    <text x="942" y="370" text-anchor="middle" fill="#7fb4cc" font-size="10">online CPU fallback</text>
   </g>
 
   <line x1="520" y1="382" x2="520" y2="420" stroke="#5b6270" stroke-width="1.5" marker-end="url(#arr)"/>

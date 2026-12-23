@@ -48,8 +48,8 @@ UNCHECKED_ROWS = 267
 CST = timezone(timedelta(hours=8))
 
 #: 生产引擎注册表（与 config.yaml ``engines`` 对齐：voxcpm2 / indextts2 /
-#: indextts20 / edge-tts / breeze-tts2）。test_ 前缀一律视为测试桩。
-PRODUCTION_ENGINES = {"voxcpm2", "indextts2", "indextts20", "edge-tts", "breeze-tts2"}
+#: indextts20 / breeze-tts2）。test_ 前缀一律视为测试桩。
+PRODUCTION_ENGINES = {"voxcpm2", "indextts2", "indextts20", "breeze-tts2"}
 
 #: 端点 → 允许引擎。用于抓「端点与引擎不匹配」的数据自洽问题。
 ENDPOINT_ENGINES: dict[str, set[str]] = {
