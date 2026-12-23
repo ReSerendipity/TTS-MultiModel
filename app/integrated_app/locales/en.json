@@ -965,5 +965,18 @@
   "badge_env_only": "Env installed · weights missing",
   "engine_load_switch": "Switch & Load",
   "engine_mismatch_prefix": "Current engine",
-  "engine_needed": "This page needs"
+  "engine_needed": "This page needs",
+  "engine_matrix_col": "Engine matrix",
+  "api_only": "API only",
+  "api_only_hint": "Engine capability is usable, but this page has no saved-voice picker; API only",
+  "matrix_details": "Details",
+  "matrix_missing_label": "Missing",
+  "matrix_usages_label": "Usages",
+  "matrix_warnings_label": "Warnings",
+  "matrix_note_label": "Note",
+  "matrix_status_usable": "Usable",
+  "matrix_status_missing_asset": "Missing asset",
+  "matrix_status_unsupported": "Unsupported",
+  "matrix_status_unknown": "Unknown",
+  "matrix_load_failed": "Failed to load engine matrix"
 }

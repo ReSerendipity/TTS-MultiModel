@@ -965,5 +965,18 @@
   "engine_mismatch_prefix": "現在のエンジン",
   "engine_needed": "このページが必要とするエンジン",
   "badge_env_only": "環境導入済み · 重み未取得",
-  "badge_ready": "環境と重みは準備完了"
+  "badge_ready": "環境と重みは準備完了",
+  "engine_matrix_col": "エンジン対応",
+  "api_only": "API のみ",
+  "api_only_hint": "エンジンは利用可能ですが、このページに保存音声の選択欄がなく API のみです",
+  "matrix_details": "詳細",
+  "matrix_missing_label": "不足",
+  "matrix_usages_label": "用途",
+  "matrix_warnings_label": "警告",
+  "matrix_note_label": "備考",
+  "matrix_status_usable": "利用可能",
+  "matrix_status_missing_asset": "アセット不足",
+  "matrix_status_unsupported": "非対応",
+  "matrix_status_unknown": "不明",
+  "matrix_load_failed": "エンジン対応の読み込みに失敗しました"
 }

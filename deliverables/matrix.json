@@ -1,0 +1,917 @@
+{
+  "schema_version": 1,
+  "contract": "docs/persona-engine-matrix-v1.md",
+  "contract_status": "frozen-2026-12-23（P1=400，P2–P6 按建议）",
+  "baseline": "main@ca53396",
+  "generated_at": "2026-12-23T20:38:34+08:00",
+  "engine_order": [
+    "voxcpm2",
+    "indextts2",
+    "indextts20",
+    "breeze-tts2"
+  ],
+  "usage_order": [
+    "clone",
+    "ultimate",
+    "design_anchor",
+    "script",
+    "streaming"
+  ],
+  "status_enum": [
+    "usable",
+    "missing_asset",
+    "unsupported",
+    "unknown"
+  ],
+  "legend": {
+    "✅": "usable",
+    "✗": "unsupported",
+    "⚠txt": "有入口，但缺 .txt 时 missing_asset"
+  },
+  "matrix": {
+    "voxcpm2": {
+      "clone": "✅",
+      "ultimate": "✅",
+      "design_anchor": "✅",
+      "script": "✅",
+      "streaming": "✅"
+    },
+    "indextts2": {
+      "clone": "✅",
+      "ultimate": "✗",
+      "design_anchor": "✗",
+      "script": "✗",
+      "streaming": "✗"
+    },
+    "indextts20": {
+      "clone": "✅",
+      "ultimate": "✗",
+      "design_anchor": "✗",
+      "script": "✗",
+      "streaming": "✗"
+    },
+    "breeze-tts2": {
+      "clone": "⚠txt",
+      "ultimate": "⚠txt",
+      "design_anchor": "✗",
+      "script": "✗",
+      "streaming": "✗"
+    }
+  },
+  "engines": [
+    {
+      "engine": "voxcpm2",
+      "display_name": "VoxCPM2",
+      "usages": [
+        "clone",
+        "ultimate",
+        "design_anchor",
+        "script",
+        "streaming"
+      ],
+      "usage_status": {
+        "clone": {
+          "supported": true,
+          "requires_txt": false,
+          "ui_entry": "select",
+          "ui_tabs": [
+            "voice_clone"
+          ],
+          "route": "/api/generate/voxcpm_clone",
+          "consent": "switch",
+          "shared_persona_cache": false,
+          "evidence": [
+            {
+              "file": "app/integrated_app/routes/generate/voxcpm2/clone.py",
+              "line": 176,
+              "what": "voxcpm_clone 收 persona_name 形参",
+              "usage": "clone"
+            },
+            {
+              "file": "app/integrated_app/routes/generate/voxcpm2/clone.py",
+              "line": 255,
+              "what": "persona_name 回退解析为参考 wav",
+              "usage": "clone"
+            }
+          ],
+          "status_if_txt_present": "usable",
+          "status_if_txt_absent": "usable"
+        },
+        "ultimate": {
+          "supported": true,
+          "requires_txt": false,
+          "ui_entry": "select",
+          "ui_tabs": [
+            "ultimate_clone"
+          ],
+          "route": "/api/generate/voxcpm_ultimate",
+          "consent": "switch",
+          "shared_persona_cache": false,
+          "evidence": [
+            {
+              "file": "app/integrated_app/routes/generate/voxcpm2/clone.py",
+              "line": 320,
+              "what": "voxcpm_ultimate 收 persona_name 形参",
+              "usage": "ultimate"
+            },
+            {
+              "file": "app/integrated_app/routes/generate/voxcpm2/clone.py",
+              "line": 395,
+              "what": "persona_name 回退解析为参考 wav",
+              "usage": "ultimate"
+            }
+          ],
+          "status_if_txt_present": "usable",
+          "status_if_txt_absent": "usable"
+        },
+        "design_anchor": {
+          "supported": true,
+          "requires_txt": false,
+          "ui_entry": "select",
+          "ui_tabs": [
+            "voice_design"
+          ],
+          "route": "/api/generate/voxcpm_design",
+          "consent": "not_checked",
+          "shared_persona_cache": false,
+          "evidence": [
+            {
+              "file": "app/integrated_app/routes/generate/voxcpm2/design.py",
+              "line": 92,
+              "what": "voxcpm_design 收 persona_name 形参",
+              "usage": "design_anchor"
+            },
+            {
+              "file": "app/integrated_app/routes/generate/voxcpm2/design.py",
+              "line": 178,
+              "what": "设计页可选 persona 作为锚点",
+              "usage": "design_anchor"
+            }
+          ],
+          "status_if_txt_present": "usable",
+          "status_if_txt_absent": "usable"
+        },
+        "script": {
+          "supported": true,
+          "requires_txt": false,
+          "ui_entry": "datalist",
+          "ui_tabs": [
+            "script"
+          ],
+          "route": "/api/generate/voxcpm_script",
+          "consent": "not_checked",
+          "shared_persona_cache": false,
+          "evidence": [
+            {
+              "file": "app/integrated_app/routes/generate/voxcpm2/script.py",
+              "line": 112,
+              "what": "voxcpm_script 收 persona_names 形参",
+              "usage": "script"
+            },
+            {
+              "file": "app/integrated_app/routes/generate/voxcpm2/script.py",
+              "line": 178,
+              "what": "persona_names 解析为角色映射",
+              "usage": "script"
+            },
+            {
+              "file": "app/integrated_app/routes/generate/voxcpm2/script.py",
+              "line": 188,
+              "what": "speaker_map 固定 engine=voxcpm2",
+              "usage": "script"
+            }
+          ],
+          "status_if_txt_present": "usable",
+          "status_if_txt_absent": "usable"
+        },
+        "streaming": {
+          "supported": true,
+          "requires_txt": false,
+          "ui_entry": "select",
+          "ui_tabs": [
+            "voice_clone",
+            "voice_design"
+          ],
+          "route": "/api/generate/streaming_sse",
+          "consent": "audit_only",
+          "shared_persona_cache": false,
+          "evidence": [
+            {
+              "file": "app/integrated_app/routes/generate/voxcpm2/streaming.py",
+              "line": 523,
+              "what": "streaming_sse 收 persona_name 形参",
+              "usage": "streaming"
+            },
+            {
+              "file": "app/integrated_app/routes/generate/voxcpm2/streaming.py",
+              "line": 596,
+              "what": "SSE 路由统一 persona 加载",
+              "usage": "streaming"
+            }
+          ],
+          "status_if_txt_present": "usable",
+          "status_if_txt_absent": "usable"
+        }
+      },
+      "ui_entry": {
+        "clone": "select",
+        "ultimate": "select",
+        "design_anchor": "select",
+        "script": "datalist",
+        "streaming": "select"
+      },
+      "ui_tabs": [
+        "script",
+        "ultimate_clone",
+        "voice_clone",
+        "voice_design"
+      ],
+      "status_if_txt_present": "usable",
+      "status_if_txt_absent": "usable",
+      "missing_if_txt_absent": [],
+      "evidence": [
+        {
+          "file": "app/integrated_app/routes/generate/voxcpm2/clone.py",
+          "line": 176,
+          "what": "voxcpm_clone 收 persona_name 形参",
+          "usage": "clone"
+        },
+        {
+          "file": "app/integrated_app/routes/generate/voxcpm2/clone.py",
+          "line": 255,
+          "what": "persona_name 回退解析为参考 wav",
+          "usage": "clone"
+        },
+        {
+          "file": "app/integrated_app/routes/generate/voxcpm2/clone.py",
+          "line": 320,
+          "what": "voxcpm_ultimate 收 persona_name 形参",
+          "usage": "ultimate"
+        },
+        {
+          "file": "app/integrated_app/routes/generate/voxcpm2/clone.py",
+          "line": 395,
+          "what": "persona_name 回退解析为参考 wav",
+          "usage": "ultimate"
+        },
+        {
+          "file": "app/integrated_app/routes/generate/voxcpm2/design.py",
+          "line": 92,
+          "what": "voxcpm_design 收 persona_name 形参",
+          "usage": "design_anchor"
+        },
+        {
+          "file": "app/integrated_app/routes/generate/voxcpm2/design.py",
+          "line": 178,
+          "what": "设计页可选 persona 作为锚点",
+          "usage": "design_anchor"
+        },
+        {
+          "file": "app/integrated_app/routes/generate/voxcpm2/script.py",
+          "line": 112,
+          "what": "voxcpm_script 收 persona_names 形参",
+          "usage": "script"
+        },
+        {
+          "file": "app/integrated_app/routes/generate/voxcpm2/script.py",
+          "line": 178,
+          "what": "persona_names 解析为角色映射",
+          "usage": "script"
+        },
+        {
+          "file": "app/integrated_app/routes/generate/voxcpm2/script.py",
+          "line": 188,
+          "what": "speaker_map 固定 engine=voxcpm2",
+          "usage": "script"
+        },
+        {
+          "file": "app/integrated_app/routes/generate/voxcpm2/streaming.py",
+          "line": 523,
+          "what": "streaming_sse 收 persona_name 形参",
+          "usage": "streaming"
+        },
+        {
+          "file": "app/integrated_app/routes/generate/voxcpm2/streaming.py",
+          "line": 596,
+          "what": "SSE 路由统一 persona 加载",
+          "usage": "streaming"
+        }
+      ],
+      "note": "采样率以 config.yaml:42（48000）为准，spec.py:63 与之一致。OpenAI 兼容端点 /v1/audio/speech 会校验 persona/授权但未传 reference_audio_path（openai_api.py:1140-1148），不计入 clone（契约 P6）。"
+    },
+    {
+      "engine": "indextts2",
+      "display_name": "IndexTTS 2.5",
+      "usages": [
+        "clone"
+      ],
+      "usage_status": {
+        "clone": {
+          "supported": true,
+          "requires_txt": false,
+          "ui_entry": "none",
+          "ui_tabs": [],
+          "route": "/api/generate/generic/clone",
+          "consent": "switch",
+          "shared_persona_cache": true,
+          "evidence": [
+            {
+              "file": "app/integrated_app/routes/generate/generic/clone.py",
+              "line": 106,
+              "what": "唯一收 persona_name 的克隆端点",
+              "usage": "clone"
+            },
+            {
+              "file": "app/integrated_app/routes/generate/generic/clone.py",
+              "line": 190,
+              "what": "分发到当前引擎 generate_voice_clone",
+              "usage": "clone"
+            },
+            {
+              "file": "app/integrated_app/engines/indextts2_engine.py",
+              "line": 1353,
+              "what": "IndexTTS generate_voice_clone 实现",
+              "usage": "clone"
+            }
+          ],
+          "status_if_txt_present": "usable",
+          "status_if_txt_absent": "usable"
+        },
+        "ultimate": {
+          "supported": false,
+          "requires_txt": false,
+          "ui_entry": "none",
+          "ui_tabs": [],
+          "route": "",
+          "consent": "none",
+          "shared_persona_cache": false,
+          "evidence": [
+            {
+              "file": "app/integrated_app/routes/generate/engine_discovery.py",
+              "line": 43,
+              "what": "能力探测：IndexTTS 无 generate_ultimate_clone，controllable=False",
+              "usage": "ultimate"
+            }
+          ],
+          "status_if_txt_present": "unsupported",
+          "status_if_txt_absent": "unsupported"
+        },
+        "design_anchor": {
+          "supported": false,
+          "requires_txt": false,
+          "ui_entry": "none",
+          "ui_tabs": [],
+          "route": "",
+          "consent": "none",
+          "shared_persona_cache": false,
+          "evidence": [
+            {
+              "file": "app/integrated_app/engines/indextts2_engine.py",
+              "line": 1348,
+              "what": "generate_voice_design 显式抛 NotImplementedError",
+              "usage": "design_anchor"
+            }
+          ],
+          "status_if_txt_present": "unsupported",
+          "status_if_txt_absent": "unsupported"
+        },
+        "script": {
+          "supported": false,
+          "requires_txt": false,
+          "ui_entry": "none",
+          "ui_tabs": [],
+          "route": "",
+          "consent": "none",
+          "shared_persona_cache": false,
+          "evidence": [
+            {
+              "file": "app/integrated_app/engines/indextts2_engine.py",
+              "line": 1418,
+              "what": "generate_script 显式抛 NotImplementedError",
+              "usage": "script"
+            }
+          ],
+          "status_if_txt_present": "unsupported",
+          "status_if_txt_absent": "unsupported"
+        },
+        "streaming": {
+          "supported": false,
+          "requires_txt": false,
+          "ui_entry": "none",
+          "ui_tabs": [],
+          "route": "",
+          "consent": "none",
+          "shared_persona_cache": false,
+          "evidence": [
+            {
+              "file": "app/integrated_app/engines/indextts2_engine.py",
+              "line": 1439,
+              "what": "generate_streaming 显式抛 NotImplementedError",
+              "usage": "streaming"
+            }
+          ],
+          "status_if_txt_present": "unsupported",
+          "status_if_txt_absent": "unsupported"
+        }
+      },
+      "ui_entry": {
+        "clone": "none"
+      },
+      "ui_tabs": [],
+      "status_if_txt_present": "usable",
+      "status_if_txt_absent": "usable",
+      "missing_if_txt_absent": [],
+      "evidence": [
+        {
+          "file": "app/integrated_app/routes/generate/generic/clone.py",
+          "line": 106,
+          "what": "唯一收 persona_name 的克隆端点",
+          "usage": "clone"
+        },
+        {
+          "file": "app/integrated_app/routes/generate/generic/clone.py",
+          "line": 190,
+          "what": "分发到当前引擎 generate_voice_clone",
+          "usage": "clone"
+        },
+        {
+          "file": "app/integrated_app/engines/indextts2_engine.py",
+          "line": 1353,
+          "what": "IndexTTS generate_voice_clone 实现",
+          "usage": "clone"
+        },
+        {
+          "file": "app/integrated_app/routes/generate/engine_discovery.py",
+          "line": 43,
+          "what": "能力探测：IndexTTS 无 generate_ultimate_clone，controllable=False",
+          "usage": "ultimate"
+        },
+        {
+          "file": "app/integrated_app/engines/indextts2_engine.py",
+          "line": 1348,
+          "what": "generate_voice_design 显式抛 NotImplementedError",
+          "usage": "design_anchor"
+        },
+        {
+          "file": "app/integrated_app/engines/indextts2_engine.py",
+          "line": 1418,
+          "what": "generate_script 显式抛 NotImplementedError",
+          "usage": "script"
+        },
+        {
+          "file": "app/integrated_app/engines/indextts2_engine.py",
+          "line": 1439,
+          "what": "generate_streaming 显式抛 NotImplementedError",
+          "usage": "streaming"
+        }
+      ],
+      "note": "UI 无入口：indextts2_clone.html:23-25 仅 ref_audio 上传；/api/generate/indextts2 不收 persona_name（synthesize.py:180-211）。采样率以 config.yaml:54（22050）为准，spec.py:64 的 48000 为遗留值。"
+    },
+    {
+      "engine": "indextts20",
+      "display_name": "IndexTTS 2.0",
+      "usages": [
+        "clone"
+      ],
+      "usage_status": {
+        "clone": {
+          "supported": true,
+          "requires_txt": false,
+          "ui_entry": "none",
+          "ui_tabs": [],
+          "route": "/api/generate/generic/clone",
+          "consent": "switch",
+          "shared_persona_cache": true,
+          "evidence": [
+            {
+              "file": "app/integrated_app/routes/generate/generic/clone.py",
+              "line": 106,
+              "what": "唯一收 persona_name 的克隆端点",
+              "usage": "clone"
+            },
+            {
+              "file": "app/integrated_app/routes/generate/generic/clone.py",
+              "line": 190,
+              "what": "分发到当前引擎 generate_voice_clone",
+              "usage": "clone"
+            },
+            {
+              "file": "app/integrated_app/engines/indextts2_engine.py",
+              "line": 1353,
+              "what": "2.0/2.5 共用 generate_voice_clone 实现",
+              "usage": "clone"
+            }
+          ],
+          "status_if_txt_present": "usable",
+          "status_if_txt_absent": "usable"
+        },
+        "ultimate": {
+          "supported": false,
+          "requires_txt": false,
+          "ui_entry": "none",
+          "ui_tabs": [],
+          "route": "",
+          "consent": "none",
+          "shared_persona_cache": false,
+          "evidence": [
+            {
+              "file": "app/integrated_app/routes/generate/engine_discovery.py",
+              "line": 43,
+              "what": "能力探测：IndexTTS 2.0 无 generate_ultimate_clone，controllable=False",
+              "usage": "ultimate"
+            }
+          ],
+          "status_if_txt_present": "unsupported",
+          "status_if_txt_absent": "unsupported"
+        },
+        "design_anchor": {
+          "supported": false,
+          "requires_txt": false,
+          "ui_entry": "none",
+          "ui_tabs": [],
+          "route": "",
+          "consent": "none",
+          "shared_persona_cache": false,
+          "evidence": [
+            {
+              "file": "app/integrated_app/engines/indextts2_engine.py",
+              "line": 1348,
+              "what": "generate_voice_design 显式抛 NotImplementedError",
+              "usage": "design_anchor"
+            }
+          ],
+          "status_if_txt_present": "unsupported",
+          "status_if_txt_absent": "unsupported"
+        },
+        "script": {
+          "supported": false,
+          "requires_txt": false,
+          "ui_entry": "none",
+          "ui_tabs": [],
+          "route": "",
+          "consent": "none",
+          "shared_persona_cache": false,
+          "evidence": [
+            {
+              "file": "app/integrated_app/engines/indextts2_engine.py",
+              "line": 1418,
+              "what": "generate_script 显式抛 NotImplementedError",
+              "usage": "script"
+            }
+          ],
+          "status_if_txt_present": "unsupported",
+          "status_if_txt_absent": "unsupported"
+        },
+        "streaming": {
+          "supported": false,
+          "requires_txt": false,
+          "ui_entry": "none",
+          "ui_tabs": [],
+          "route": "",
+          "consent": "none",
+          "shared_persona_cache": false,
+          "evidence": [
+            {
+              "file": "app/integrated_app/engines/indextts2_engine.py",
+              "line": 1439,
+              "what": "generate_streaming 显式抛 NotImplementedError",
+              "usage": "streaming"
+            }
+          ],
+          "status_if_txt_present": "unsupported",
+          "status_if_txt_absent": "unsupported"
+        }
+      },
+      "ui_entry": {
+        "clone": "none"
+      },
+      "ui_tabs": [],
+      "status_if_txt_present": "usable",
+      "status_if_txt_absent": "usable",
+      "missing_if_txt_absent": [],
+      "evidence": [
+        {
+          "file": "app/integrated_app/routes/generate/generic/clone.py",
+          "line": 106,
+          "what": "唯一收 persona_name 的克隆端点",
+          "usage": "clone"
+        },
+        {
+          "file": "app/integrated_app/routes/generate/generic/clone.py",
+          "line": 190,
+          "what": "分发到当前引擎 generate_voice_clone",
+          "usage": "clone"
+        },
+        {
+          "file": "app/integrated_app/engines/indextts2_engine.py",
+          "line": 1353,
+          "what": "2.0/2.5 共用 generate_voice_clone 实现",
+          "usage": "clone"
+        },
+        {
+          "file": "app/integrated_app/routes/generate/engine_discovery.py",
+          "line": 43,
+          "what": "能力探测：IndexTTS 2.0 无 generate_ultimate_clone，controllable=False",
+          "usage": "ultimate"
+        },
+        {
+          "file": "app/integrated_app/engines/indextts2_engine.py",
+          "line": 1348,
+          "what": "generate_voice_design 显式抛 NotImplementedError",
+          "usage": "design_anchor"
+        },
+        {
+          "file": "app/integrated_app/engines/indextts2_engine.py",
+          "line": 1418,
+          "what": "generate_script 显式抛 NotImplementedError",
+          "usage": "script"
+        },
+        {
+          "file": "app/integrated_app/engines/indextts2_engine.py",
+          "line": 1439,
+          "what": "generate_streaming 显式抛 NotImplementedError",
+          "usage": "streaming"
+        }
+      ],
+      "note": "UI 无入口：indextts20_clone.html:11-12 仅声明 expected_engine=indextts20 并直发 /api/generate/indextts2；该端点不收 persona_name（synthesize.py:180-211）。采样率以 config.yaml:69（22050）为准，spec.py:65 的 48000 为遗留值。"
+    },
+    {
+      "engine": "breeze-tts2",
+      "display_name": "Breeze TTS 2",
+      "usages": [
+        "clone",
+        "ultimate"
+      ],
+      "usage_status": {
+        "clone": {
+          "supported": true,
+          "requires_txt": true,
+          "ui_entry": "none",
+          "ui_tabs": [],
+          "route": "/api/generate/breeze_clone",
+          "consent": "switch",
+          "shared_persona_cache": true,
+          "evidence": [
+            {
+              "file": "app/integrated_app/routes/generate/breeze_tts2/clone.py",
+              "line": 32,
+              "what": "breeze_clone 收 persona_name 形参",
+              "usage": "clone"
+            },
+            {
+              "file": "app/integrated_app/routes/generate/breeze_tts2/_ref.py",
+              "line": 69,
+              "what": "persona 转写缺失时返回 400",
+              "usage": "clone"
+            },
+            {
+              "file": "app/integrated_app/engines/breeze_tts2/engine.py",
+              "line": 451,
+              "what": "引擎侧硬校验：有参考音频就必须有转写",
+              "usage": "clone"
+            }
+          ],
+          "status_if_txt_present": "usable",
+          "status_if_txt_absent": "missing_asset"
+        },
+        "ultimate": {
+          "supported": true,
+          "requires_txt": true,
+          "ui_entry": "none",
+          "ui_tabs": [],
+          "route": "/api/generate/breeze_direction",
+          "consent": "switch",
+          "shared_persona_cache": true,
+          "evidence": [
+            {
+              "file": "app/integrated_app/routes/generate/breeze_tts2/direction.py",
+              "line": 33,
+              "what": "breeze_direction 收 persona_name 形参",
+              "usage": "ultimate"
+            },
+            {
+              "file": "app/integrated_app/routes/generate/breeze_tts2/direction.py",
+              "line": 102,
+              "what": "映射到 generate_ultimate_clone",
+              "usage": "ultimate"
+            },
+            {
+              "file": "app/integrated_app/engines/breeze_tts2/engine.py",
+              "line": 664,
+              "what": "Voice Direction 强制 ref_text",
+              "usage": "ultimate"
+            }
+          ],
+          "status_if_txt_present": "usable",
+          "status_if_txt_absent": "missing_asset"
+        },
+        "design_anchor": {
+          "supported": false,
+          "requires_txt": false,
+          "ui_entry": "none",
+          "ui_tabs": [],
+          "route": "",
+          "consent": "none",
+          "shared_persona_cache": false,
+          "evidence": [
+            {
+              "file": "app/integrated_app/routes/generate/breeze_tts2/design.py",
+              "line": 25,
+              "what": "breeze_design 形参无 persona_name",
+              "usage": "design_anchor"
+            }
+          ],
+          "status_if_txt_present": "unsupported",
+          "status_if_txt_absent": "unsupported"
+        },
+        "script": {
+          "supported": false,
+          "requires_txt": false,
+          "ui_entry": "none",
+          "ui_tabs": [],
+          "route": "",
+          "consent": "none",
+          "shared_persona_cache": false,
+          "evidence": [
+            {
+              "file": "app/integrated_app/routes/tabs.py",
+              "line": 101,
+              "what": "Breeze 专属 tab 仅 design/clone/direction，无 script 路由",
+              "usage": "script"
+            }
+          ],
+          "status_if_txt_present": "unsupported",
+          "status_if_txt_absent": "unsupported"
+        },
+        "streaming": {
+          "supported": false,
+          "requires_txt": false,
+          "ui_entry": "none",
+          "ui_tabs": [],
+          "route": "",
+          "consent": "none",
+          "shared_persona_cache": false,
+          "evidence": [
+            {
+              "file": "app/integrated_app/engines/breeze_tts2/engine.py",
+              "line": 698,
+              "what": "引擎侧有 generate_streaming，但无任何 HTTP 路由（按 HTTP 可达性记 unsupported）",
+              "usage": "streaming"
+            },
+            {
+              "file": "app/integrated_app/routes/tabs.py",
+              "line": 101,
+              "what": "Breeze 专属 tab 仅 design/clone/direction，无 streaming 路由",
+              "usage": "streaming"
+            }
+          ],
+          "status_if_txt_present": "unsupported",
+          "status_if_txt_absent": "unsupported"
+        }
+      },
+      "ui_entry": {
+        "clone": "none",
+        "ultimate": "none"
+      },
+      "ui_tabs": [],
+      "status_if_txt_present": "usable",
+      "status_if_txt_absent": "missing_asset",
+      "missing_if_txt_absent": [
+        "txt"
+      ],
+      "evidence": [
+        {
+          "file": "app/integrated_app/routes/generate/breeze_tts2/clone.py",
+          "line": 32,
+          "what": "breeze_clone 收 persona_name 形参",
+          "usage": "clone"
+        },
+        {
+          "file": "app/integrated_app/routes/generate/breeze_tts2/_ref.py",
+          "line": 69,
+          "what": "persona 转写缺失时返回 400",
+          "usage": "clone"
+        },
+        {
+          "file": "app/integrated_app/engines/breeze_tts2/engine.py",
+          "line": 451,
+          "what": "引擎侧硬校验：有参考音频就必须有转写",
+          "usage": "clone"
+        },
+        {
+          "file": "app/integrated_app/routes/generate/breeze_tts2/direction.py",
+          "line": 33,
+          "what": "breeze_direction 收 persona_name 形参",
+          "usage": "ultimate"
+        },
+        {
+          "file": "app/integrated_app/routes/generate/breeze_tts2/direction.py",
+          "line": 102,
+          "what": "映射到 generate_ultimate_clone",
+          "usage": "ultimate"
+        },
+        {
+          "file": "app/integrated_app/engines/breeze_tts2/engine.py",
+          "line": 664,
+          "what": "Voice Direction 强制 ref_text",
+          "usage": "ultimate"
+        },
+        {
+          "file": "app/integrated_app/routes/generate/breeze_tts2/design.py",
+          "line": 25,
+          "what": "breeze_design 形参无 persona_name",
+          "usage": "design_anchor"
+        },
+        {
+          "file": "app/integrated_app/routes/tabs.py",
+          "line": 101,
+          "what": "Breeze 专属 tab 仅 design/clone/direction，无 script 路由",
+          "usage": "script"
+        },
+        {
+          "file": "app/integrated_app/engines/breeze_tts2/engine.py",
+          "line": 698,
+          "what": "引擎侧有 generate_streaming，但无任何 HTTP 路由（按 HTTP 可达性记 unsupported）",
+          "usage": "streaming"
+        },
+        {
+          "file": "app/integrated_app/routes/tabs.py",
+          "line": 101,
+          "what": "Breeze 专属 tab 仅 design/clone/direction，无 streaming 路由",
+          "usage": "streaming"
+        }
+      ],
+      "note": "引擎侧存在 generate_streaming（engines/breeze_tts2/engine.py:698），但无 HTTP 路由（routes/tabs.py:101-102 仅 design/clone/direction），按 HTTP 可达性记 unsupported（契约 P4）。"
+    }
+  ],
+  "excluded": [
+    {
+      "name": "voicebox",
+      "kind": "辅助引擎",
+      "reason": "音频→音频音色转换，不实现 TTSEngine（文本→语音），无「音色 × 文本生成」适配面",
+      "evidence": [
+        {
+          "file": "app/integrated_app/engine_interface.py",
+          "line": 948,
+          "what": "Voicebox 注册为语音转换引擎（音频→音频）"
+        },
+        {
+          "file": "app/integrated_app/routes/generate/voicebox/convert.py",
+          "line": 6,
+          "what": "Voicebox 路由：音频→音频音色转换，不收文本"
+        }
+      ]
+    },
+    {
+      "name": "step-audio-editx",
+      "kind": "辅助引擎",
+      "reason": "音频编辑（参考音频 + 编辑指令 → 编辑音频），不做文本→语音；路由不收 persona_name",
+      "evidence": [
+        {
+          "file": "app/integrated_app/engine_interface.py",
+          "line": 964,
+          "what": "Step-Audio-EditX 注册为音频编辑引擎"
+        },
+        {
+          "file": "app/integrated_app/routes/generate/step_audio_editx/edit.py",
+          "line": 4,
+          "what": "编辑路由：参考音频 + 编辑指令 → 编辑音频"
+        }
+      ]
+    },
+    {
+      "name": "SenseVoiceSmall",
+      "kind": "辅助小模型",
+      "reason": "ASR（语音识别），用于转写/参考文本，无音色生成能力",
+      "evidence": [
+        {
+          "file": "config.yaml",
+          "line": 27,
+          "what": "asr_path 指向 SenseVoiceSmall 转写模型"
+        },
+        {
+          "file": "app/integrated_app/config.py",
+          "line": 114,
+          "what": "VOXCPM2_ASR_PATH：ASR 辅助模型，不参与 TTS 生成"
+        }
+      ]
+    },
+    {
+      "name": "speech_zipenhancer",
+      "kind": "辅助小模型",
+      "reason": "降噪/语音增强，无音色生成能力",
+      "evidence": [
+        {
+          "file": "config.yaml",
+          "line": 28,
+          "what": "denoiser_path 指向 speech_zipenhancer 降噪模型"
+        },
+        {
+          "file": "app/integrated_app/config.py",
+          "line": 115,
+          "what": "VOXCPM2_DENOISER_PATH：降噪辅助模型，不参与 TTS 生成"
+        }
+      ]
+    }
+  ]
+}
