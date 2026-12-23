@@ -965,5 +965,18 @@
   "engine_needed": "本页需要",
   "engine_load_switch": "切换并加载",
   "badge_ready": "环境与权重已就绪",
-  "badge_env_only": "环境已装 · 权重未齐"
+  "badge_env_only": "环境已装 · 权重未齐",
+  "engine_matrix_col": "适配矩阵",
+  "api_only": "仅 API",
+  "api_only_hint": "引擎能力可用，但当前页面没有已保存音色入口，只能走 API",
+  "matrix_details": "详情",
+  "matrix_missing_label": "缺失",
+  "matrix_usages_label": "用法",
+  "matrix_warnings_label": "警告",
+  "matrix_note_label": "备注",
+  "matrix_status_usable": "可用",
+  "matrix_status_missing_asset": "缺资产",
+  "matrix_status_unsupported": "不支持",
+  "matrix_status_unknown": "未知",
+  "matrix_load_failed": "适配信息加载失败"
 }

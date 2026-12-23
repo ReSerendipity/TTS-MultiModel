@@ -40,6 +40,7 @@ from ..persona_manager import (
     get_persona_detail_table,
     get_persona_list,
     get_total_persona_count,
+    load_voice_profile,
 )
 from .generate.utils import ALLOWED_AUDIO_EXTENSIONS, save_uploaded_audio
 
@@ -286,6 +287,51 @@ async def persona_table(request: Request) -> JSONResponse:
             "total": get_total_persona_count(),
         }
     )
+
+
+@router.get(
+    "/{name}/engine-matrix",
+    summary="音色引擎适配矩阵",
+    description="只读返回指定音色在四个主引擎（voxcpm2/indextts2/indextts20/breeze-tts2）下的适配判定",
+)
+async def persona_engine_matrix(request: Request, name: str) -> JSONResponse:
+    """返回「单个已保存音色 × 四主引擎」的只读适配矩阵。
+
+    契约：``docs/persona-engine-matrix-v1.md``（冻结稿）。本端点只读：
+    不加载模型、不触发推理、不写盘，也不复用 `/api/persona/table` 的 5 列 records。
+
+    Args:
+        request: FastAPI Request（用 ``request.app.routes`` 做契约漂移检测）。
+        name: 音色名称（原样回显，不做 basename 改写）。
+
+    Returns:
+        JSONResponse: 契约 2.1 的 5 字段响应
+            ``name`` / ``fingerprint`` / ``generated_at`` / ``engines`` / ``summary``。
+
+    Raises:
+        TTSValidationError: 名称非法时抛出，HTTP 400（与 DELETE 端点同口径）。
+        PersonaNotFoundError: 音色不存在时抛出，HTTP 404。
+    """
+    from ..persona_engine_matrix import build_engine_matrix
+
+    try:
+        _validate_persona_id(name)
+    except TTSValidationError as exc:
+        # 基线缺陷（app_server.py:862）：TTS ValidationError 被注册到了
+        # RequestValidationError 的处理器上，直接冒泡会变成 500 FATAL_ERROR。
+        # 契约 P1 要求本端点非法 id 必须返回 400，故在此按统一错误信封透传。
+        from ..middleware.error_handler import _build_error_response
+
+        return _build_error_response(
+            code=exc.code,
+            message=exc.message,
+            status_code=exc.status_code,
+            request_id=getattr(request.state, "request_id", ""),
+        )
+    profile = load_voice_profile(name)
+    if profile is None:
+        raise PersonaNotFoundError(f"音色不存在: {name}", persona_id=name)
+    return JSONResponse(build_engine_matrix(profile, app_routes=request.app.routes))
 
 
 @router.delete("/{name}", summary="删除音色", description="删除指定音色及其关联文件（wav/txt/pt/json）")

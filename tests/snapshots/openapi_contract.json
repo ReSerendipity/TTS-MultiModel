@@ -589,6 +589,15 @@
       ]
     }
   },
+  "/api/persona/{name}/engine-matrix": {
+    "GET": {
+      "operationId": "persona_engine_matrix_api_persona__name__engine_matrix_get",
+      "status_codes": [
+        "200",
+        "422"
+      ]
+    }
+  },
   "/api/speaker/sample/{key}": {
     "GET": {
       "operationId": "get_speaker_sample_api_speaker_sample__key__get",
