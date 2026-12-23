@@ -965,5 +965,18 @@
   "engine_mismatch_prefix": "현재 엔진",
   "engine_needed": "이 페이지 필요",
   "badge_env_only": "환경 설치됨 · 가중치 미완",
-  "badge_ready": "환경·가중치 준비 완료"
+  "badge_ready": "환경·가중치 준비 완료",
+  "engine_matrix_col": "엔진 적합성",
+  "api_only": "API 전용",
+  "api_only_hint": "엔진은 사용 가능하지만 이 페이지에 저장된 음성 선택 입력이 없어 API 전용입니다",
+  "matrix_details": "상세",
+  "matrix_missing_label": "누락",
+  "matrix_usages_label": "용도",
+  "matrix_warnings_label": "경고",
+  "matrix_note_label": "비고",
+  "matrix_status_usable": "사용 가능",
+  "matrix_status_missing_asset": "자산 누락",
+  "matrix_status_unsupported": "미지원",
+  "matrix_status_unknown": "알 수 없음",
+  "matrix_load_failed": "엔진 적합성 정보를 불러오지 못했습니다"
 }
