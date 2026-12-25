@@ -86,8 +86,8 @@ class TestMatrixShape:
         assert summary["engines_total"] == 4
         assert set(summary["status_counts"]) == set(matrix.STATUS_ENUM)
         assert summary["status_counts"] == {"usable": 4, "missing_asset": 0, "unsupported": 0, "unknown": 0}
-        assert summary["ui_ready_engines"] == ["voxcpm2"]
-        assert summary["api_only_engines"] == ["breeze-tts2", "indextts2", "indextts20"]
+        assert summary["ui_ready_engines"] == ["breeze-tts2", "indextts2", "indextts20", "voxcpm2"]
+        assert summary["api_only_engines"] == []
         assert summary["policy"] == {
             "clone_unverified_allow": True,
             "current_engine": "breeze-tts2",
@@ -121,8 +121,16 @@ class TestMatrixShape:
         breeze = _engine(result, "breeze-tts2")
         assert breeze["status"] == "usable"
         assert breeze["usages"] == ["clone", "ultimate"]
-        assert breeze["ui_entry"] == {"clone": "none", "ultimate": "none"}
-        assert breeze["ui_tabs"] == []
+        assert breeze["ui_entry"] == {"clone": "select", "ultimate": "select"}
+        assert breeze["ui_tabs"] == ["breeze_clone", "breeze_direction"]
+
+        indextts25 = _engine(result, "indextts2")
+        assert indextts25["ui_entry"] == {"clone": "select"}
+        assert indextts25["ui_tabs"] == ["indextts2_clone"]
+
+        indextts20 = _engine(result, "indextts20")
+        assert indextts20["ui_entry"] == {"clone": "select"}
+        assert indextts20["ui_tabs"] == ["indextts20_clone"]
 
         for engine in result["engines"]:
             assert set(engine["usages"]) <= set(engine["ui_entry"])
@@ -152,7 +160,8 @@ class TestStatusEnum:
 
         indextts = _engine(result, "indextts2")
         assert indextts["usages"] == ["clone"]
-        assert indextts["ui_entry"] == {"clone": "none"}
+        assert indextts["ui_entry"] == {"clone": "select"}
+        assert indextts["ui_tabs"] == ["indextts2_clone"]
         assert {item["usage"] for item in indextts["evidence"]} >= {
             "clone",
             "ultimate",
@@ -255,8 +264,9 @@ class TestRuntimeWarnings:
             engine = _engine(result, engine_name)
             assert "derived_cache_missing" in _codes(engine, "clone")
             assert engine["status"] == "usable"
-        assert _engine(result, "indextts2")["ui_tabs"] == []
-        assert "indextts2" in result["summary"]["api_only_engines"]
+        assert _engine(result, "indextts2")["ui_tabs"] == ["indextts2_clone"]
+        assert _engine(result, "indextts20")["ui_tabs"] == ["indextts20_clone"]
+        assert result["summary"]["api_only_engines"] == []
 
     def test_language_unsupported_is_warning_only(self, persona_root, fake_registry, clone_allowed):
         name = _write_persona(persona_root, language="ja")

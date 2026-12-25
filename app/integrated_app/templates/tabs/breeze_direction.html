@@ -16,6 +16,22 @@
                             {{ "breeze_direction_desc"|t(lang, default="保留参考音色，同时用指令控制语气/情感/语速（如“说得慢一些，语气克制而严肃”）。需参考音频 + 准确转写 + 指令。") }}
                         </div>
                         <div class="fg">
+                            <label class="fl" for="brzr-persona-name">{{ "saved_voices"|t(lang) }}</label>
+                            <div style="display:flex;gap:8px;align-items:center">
+                                <select name="persona_name" id="brzr-persona-name" class="fs" style="flex:1">
+                                    <option value="">{{ "upload_reference"|t(lang) }}</option>
+                                    {% for p in persona_list %}
+                                    <option value="{{ p }}">{{ p }}</option>
+                                    {% endfor %}
+                                </select>
+                                <button type="button" class="btn btn-o btn-sm" hx-get="/api/persona/list" hx-target="#brzr-persona-name" hx-swap="innerHTML" style="white-space:nowrap">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><polyline points="23 20 23 14 17 14"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+                                    {{ "refresh_list"|t(lang) }}
+                                </button>
+                            </div>
+                            <div class="fh">{{ "select_persona"|t(lang) }}</div>
+                        </div>
+                        <div class="fg">
                             <label class="fl">{{ "ref_audio"|t(lang) }}</label>
                             <div class="upload-zone" onclick="this.querySelector('input').click()">
                                 <input type="file" id="brzr-ref-audio-input" name="ref_audio" accept=".wav,.mp3,.flac,.ogg,.m4a,audio/*" style="display:none" onchange="updateBrzrFileName(this)">
@@ -26,11 +42,11 @@
                         </div>
                         {# P0-1 声音克隆授权 #}
                         <div class="fg" style="display:flex;align-items:flex-start;gap:8px;margin-top:4px">
-                            <input type="checkbox" name="has_consent" id="brzr-has-consent" value="true" style="margin-top:2px" required>
+                            <input type="checkbox" name="has_consent" id="brzr-has-consent" value="true" style="margin-top:2px">
                             <label for="brzr-has-consent" class="fl" style="font-size:12px;margin:0;line-height:1.5">{{ "consent_declare"|t(lang) }}</label>
                         </div>
                         <div class="fg">
-                            <label class="fl" for="brzr-ref-text">{{ "breeze_ref_text"|t(lang, default="参考音频转写（必填，逐字对齐）") }}</label>
+                            <label class="fl" for="brzr-ref-text">{{ "prompt_text_label"|t(lang) }}</label>
                             <textarea name="ref_text" dir="auto" id="brzr-ref-text" class="ft tts-textarea tts-auto-resize" rows="2"
                                       placeholder="{{ 'breeze_ref_text_ph'|t(lang, default='例如：这是参考音频里说的原话，一字不差。') }}"></textarea>
                         </div>

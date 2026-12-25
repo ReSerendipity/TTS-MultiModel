@@ -80,10 +80,12 @@ from fastapi import File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse
 
 from ....config import SAVE_DIR
+from ....persona_manager import get_persona_consent_state
 from ..utils import (
     _error_html,
     _execute_generation,
     pre_validate,
+    resolve_persona_ref,
     router,
     save_uploaded_audio,
 )
@@ -187,6 +189,7 @@ async def generate_indextts2(
     text: str = Form(""),
     lang: str = Form("Auto"),
     ref_audio: UploadFile | None = File(None),
+    persona_name: str = Form(""),
     seed: int = Form(0),
     emo_text: str = Form(""),
     emo_audio: UploadFile | None = File(None),
@@ -227,7 +230,8 @@ async def generate_indextts2(
         request: FastAPI Request 对象。
         text: 待合成的朗读文本，必填，<= MAX_TEXT_LENGTH。
         lang: 语言标识（当前仅日志用，IndexTTS2 内部自动识别语种）。
-        ref_audio: 克隆音色用的参考音频文件（可选；不传则用默认说话人）。
+        ref_audio: 克隆音色用的参考音频文件（可选；与 persona_name 二选一）。
+        persona_name: 已保存音色名（参考音频来源之一；上传文件优先）。
         ref_text: 已移除——引擎 infer 无此参数，历史声明从未被消费（报告 B9）。
         seed: 随机种子，0 表示随机；正数可复现生成结果。
         emo_text: 情感文本描述（优先级最高）。
@@ -267,10 +271,31 @@ async def generate_indextts2(
     # Why 先于 pre_validate（同 voxcpm_clone）：授权是安全门禁，引擎未就绪时
     # 也应拦截，避免 gate 被 EngineNotReady 短路而形同虚设。
     # ------------------------------------------------------------------
-    if ref_audio is not None and ref_audio.filename and not has_consent:
-        return _error_html(
-            request,
-            "请先勾选「我已确认拥有该参考声音的使用权或已获得其授权」再生成",
+    upload_present = ref_audio is not None and bool(ref_audio.filename)
+    if upload_present:
+        if not has_consent:
+            return _error_html(
+                request,
+                "请先勾选「我已确认拥有该参考声音的使用权或已获得其授权」再生成",
+            )
+    elif persona_name:
+        state = get_persona_consent_state(persona_name)
+        if state == "unverified":
+            from ....config import get_config
+
+            if not get_config().pydantic_config.security.clone_unverified_allow:
+                return _error_html(
+                    request,
+                    f"音色 [{persona_name}] 缺少声音使用授权声明（unverified），且当前配置禁止放行未声明音色",
+                )
+        from ....security.audit import log_audit
+
+        log_audit(
+            "voice_clone",
+            detail=f"persona={persona_name} consent_state={state} endpoint=indextts2",
+            severity="warning" if state == "unverified" else "info",
+            outcome="success",
+            request_id=getattr(request.state, "request_id", None),
         )
 
     # ------------------------------------------------------------------
@@ -308,18 +333,20 @@ async def generate_indextts2(
         return err
 
     # ------------------------------------------------------------------
-    # B4/U7: IndexTTS 音色克隆**必须**有参考音频。区分两种情况，避免把
-    # "用户根本没上传"误报成引擎内部的"音频文件不存在或已被删除"：
-    #   - ref_audio_path 为 None/空  → 用户未上传（save_uploaded_audio 对
-    #     空文件返回 (None, None)），给出明确的上传引导；
-    #   - 路径已拿到但落盘后文件不在磁盘 → 上传后被清理任务误删等极端情况，
-    #     才提示"文件丢失，请重新上传"。
+    # B4/U7: IndexTTS 音色克隆**必须**有参考音频。上传优先，其次 Persona。
+    # 区分两种情况，避免把"用户没选/没传"误报成引擎内部的"文件丢失"：
+    #   - 两者都没给 → 给出选已保存音色或上传的引导；
+    #   - 路径已拿到但落盘后文件不在磁盘 → 才提示文件丢失。
     # ------------------------------------------------------------------
+    if ref_audio_path is None and persona_name:
+        ref_audio_path, err = await resolve_persona_ref(request, persona_name)
+        if err is not None:
+            return err
     if not ref_audio_path:
         return _error_html(
             request,
-            "IndexTTS 需要上传参考音频才能进行音色克隆。"
-            "请先在上方上传一段参考音频（建议 3-10 秒清晰人声），再点击生成。",
+            "IndexTTS 需要参考音频才能进行音色克隆。"
+            "请在上方选择一个已保存音色，或上传一段参考音频（建议 3-10 秒清晰人声），再点击生成。",
             error_type="validation",
         )
     if not os.path.isfile(ref_audio_path):
@@ -526,7 +553,7 @@ async def generate_indextts2(
         text=text,
         run_fn=_run,
         endpoint_name="IndexTTS2",
-        voice_or_persona="",
+        voice_or_persona=persona_name or "upload",
         model_type=model_label,
         engine="indextts2",
         tempo_factor=tempo_factor,

@@ -185,26 +185,43 @@ ENGINE_RULES: dict[str, EngineRule] = {
     "indextts2": EngineRule(
         display_name="IndexTTS 2.5",
         note=(
-            "UI 无入口：indextts2_clone.html:23-25 仅 ref_audio 上传；"
-            "/api/generate/indextts2 不收 persona_name（synthesize.py:180-211）。"
+            "克隆页已提供已保存音色下拉（indextts2_clone.html:25）；"
+            "/api/generate/indextts2 收 persona_name 并在上传缺省时解析为参考音频（synthesize.py:192,342）。"
             "采样率以 config.yaml:54（22050）为准，spec.py:64 的 48000 为遗留值。"
         ),
         usages={
             "clone": UsageRule(
                 supported=True,
-                ui="none",
-                route="/api/generate/generic/clone",
+                ui="select",
+                tabs=("indextts2_clone",),
+                route="/api/generate/indextts2",
                 consent="switch",
                 shared_cache=True,
                 evidence=(
-                    _ev(f"{_APP}/routes/generate/generic/clone.py", 106, "唯一收 persona_name 的克隆端点", "clone"),
                     _ev(
-                        f"{_APP}/routes/generate/generic/clone.py",
-                        190,
-                        "分发到当前引擎 generate_voice_clone",
+                        f"{_APP}/routes/generate/indextts2/synthesize.py",
+                        192,
+                        "indextts2 收 persona_name 形参",
                         "clone",
                     ),
-                    _ev(f"{_APP}/engines/indextts2_engine.py", 1353, "IndexTTS generate_voice_clone 实现", "clone"),
+                    _ev(
+                        f"{_APP}/routes/generate/indextts2/synthesize.py",
+                        342,
+                        "上传缺省时 persona_name 解析为参考 wav",
+                        "clone",
+                    ),
+                    _ev(
+                        f"{_APP}/templates/tabs/indextts2_clone.html",
+                        25,
+                        "克隆页提供已保存音色下拉",
+                        "clone",
+                    ),
+                    _ev(
+                        f"{_APP}/routes/generate/indextts2/synthesize.py",
+                        506,
+                        "使用解析后的参考音频调用 engine.infer 推理",
+                        "clone",
+                    ),
                 ),
             ),
             "ultimate": UsageRule(
@@ -256,26 +273,43 @@ ENGINE_RULES: dict[str, EngineRule] = {
     "indextts20": EngineRule(
         display_name="IndexTTS 2.0",
         note=(
-            "UI 无入口：indextts20_clone.html:11-12 仅声明 expected_engine=indextts20 并直发"
-            " /api/generate/indextts2；该端点不收 persona_name（synthesize.py:180-211）。"
+            "克隆页已提供已保存音色下拉（indextts20_clone.html:28），与 2.5 共用 "
+            "/api/generate/indextts2（synthesize.py:192,342）并由 expected_engine 做版本闸门。"
             "采样率以 config.yaml:69（22050）为准，spec.py:65 的 48000 为遗留值。"
         ),
         usages={
             "clone": UsageRule(
                 supported=True,
-                ui="none",
-                route="/api/generate/generic/clone",
+                ui="select",
+                tabs=("indextts20_clone",),
+                route="/api/generate/indextts2",
                 consent="switch",
                 shared_cache=True,
                 evidence=(
-                    _ev(f"{_APP}/routes/generate/generic/clone.py", 106, "唯一收 persona_name 的克隆端点", "clone"),
                     _ev(
-                        f"{_APP}/routes/generate/generic/clone.py",
-                        190,
-                        "分发到当前引擎 generate_voice_clone",
+                        f"{_APP}/routes/generate/indextts2/synthesize.py",
+                        192,
+                        "indextts2 收 persona_name 形参",
                         "clone",
                     ),
-                    _ev(f"{_APP}/engines/indextts2_engine.py", 1353, "2.0/2.5 共用 generate_voice_clone 实现", "clone"),
+                    _ev(
+                        f"{_APP}/routes/generate/indextts2/synthesize.py",
+                        342,
+                        "上传缺省时 persona_name 解析为参考 wav",
+                        "clone",
+                    ),
+                    _ev(
+                        f"{_APP}/templates/tabs/indextts20_clone.html",
+                        28,
+                        "2.0 克隆页提供已保存音色下拉",
+                        "clone",
+                    ),
+                    _ev(
+                        f"{_APP}/routes/generate/indextts2/synthesize.py",
+                        506,
+                        "2.0/2.5 共用 engine.infer 推理路径",
+                        "clone",
+                    ),
                 ),
             ),
             "ultimate": UsageRule(
@@ -333,7 +367,8 @@ ENGINE_RULES: dict[str, EngineRule] = {
         usages={
             "clone": UsageRule(
                 supported=True,
-                ui="none",
+                ui="select",
+                tabs=("breeze_clone",),
                 route="/api/generate/breeze_clone",
                 consent="switch",
                 needs_txt=True,
@@ -341,6 +376,12 @@ ENGINE_RULES: dict[str, EngineRule] = {
                 evidence=(
                     _ev(
                         f"{_APP}/routes/generate/breeze_tts2/clone.py", 32, "breeze_clone 收 persona_name 形参", "clone"
+                    ),
+                    _ev(
+                        f"{_APP}/templates/tabs/breeze_clone.html",
+                        22,
+                        "克隆页提供已保存音色下拉",
+                        "clone",
                     ),
                     _ev(
                         f"{_APP}/routes/generate/breeze_tts2/_ref.py",
@@ -358,7 +399,8 @@ ENGINE_RULES: dict[str, EngineRule] = {
             ),
             "ultimate": UsageRule(
                 supported=True,
-                ui="none",
+                ui="select",
+                tabs=("breeze_direction",),
                 route="/api/generate/breeze_direction",
                 consent="switch",
                 needs_txt=True,
@@ -368,6 +410,12 @@ ENGINE_RULES: dict[str, EngineRule] = {
                         f"{_APP}/routes/generate/breeze_tts2/direction.py",
                         33,
                         "breeze_direction 收 persona_name 形参",
+                        "ultimate",
+                    ),
+                    _ev(
+                        f"{_APP}/templates/tabs/breeze_direction.html",
+                        21,
+                        "导演页提供已保存音色下拉",
                         "ultimate",
                     ),
                     _ev(
