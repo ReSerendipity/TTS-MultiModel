@@ -1,7 +1,7 @@
 # 音色 × 四主引擎适配矩阵 v1（契约冻结稿）
 
-> **状态**：已冻结（2026-12-23 用户确认：P1=400，P2–P6 按建议）
-> **基线**：`main` @ `ca53396`
+> **状态**：v1.0 已冻结（2026-12-23 用户确认：P1=400，P2–P6 按建议）；v1.2 增量（2026-12-25）补齐 4 个克隆/导演页的已保存音色入口
+> **基线**：`main` @ `ca53396`；v1.2 增量基于 `bc3ce98`
 > **端点**：`GET /api/persona/{name}/engine-matrix`
 > **范围**：只覆盖 4 个主 TTS 引擎 —— `voxcpm2` / `indextts2` / `indextts20` / `breeze-tts2`
 > **文档职责**：定义「单个已保存音色 × 四主引擎」的只读适配判定；不含源码实现、不改测试。
@@ -141,25 +141,26 @@
       "display_name": "IndexTTS 2.5",
       "status": "usable",
       "usages": ["clone"],
-      "ui_entry": {"clone": "none"},
-      "ui_tabs": [],
+      "ui_entry": {"clone": "select"},
+      "ui_tabs": ["indextts2_clone"],
       "missing": [],
       "warnings": [
         {"code": "engine_inactive", "message": "当前激活引擎为 breeze-tts2；该用法需 current_engine == indextts2", "usage": "clone"},
         {"code": "derived_cache_missing", "message": "无 阿岚.pt 且 VoxCPM2 未加载：首个克隆请求会以 400 EngineNotLoadedError 失败", "usage": "clone"}
       ],
       "evidence": [
-        {"file": "app/integrated_app/routes/generate/generic/clone.py", "line": 180, "what": "唯一收 persona_name 的克隆端点", "usage": "clone"},
-        {"file": "app/integrated_app/engines/indextts2_engine.py", "line": 1400, "what": "generate_script 抛 NotImplementedError", "usage": "script"}
+        {"file": "app/integrated_app/routes/generate/indextts2/synthesize.py", "line": 192, "what": "indextts2 收 persona_name 形参", "usage": "clone"},
+        {"file": "app/integrated_app/routes/generate/indextts2/synthesize.py", "line": 342, "what": "上传缺省时 persona_name 解析为参考 wav", "usage": "clone"},
+        {"file": "app/integrated_app/templates/tabs/indextts2_clone.html", "line": 25, "what": "克隆页提供已保存音色下拉", "usage": "clone"}
       ],
-      "note": "UI 无入口（indextts2_clone.html:23-25 仅 ref_audio 上传）；/api/generate/indextts2 不收 persona_name（synthesize.py:185-211）。"
+      "note": "克隆页已提供已保存音色下拉（indextts2_clone.html:25）；/api/generate/indextts2 收 persona_name 并在上传缺省时解析为参考音频（synthesize.py:192,342）。"
     }
   ],
   "summary": {
     "engines_total": 4,
     "status_counts": {"usable": 4, "missing_asset": 0, "unsupported": 0, "unknown": 0},
-    "ui_ready_engines": ["voxcpm2"],
-    "api_only_engines": ["breeze-tts2", "indextts2", "indextts20"],
+    "ui_ready_engines": ["breeze-tts2", "indextts2", "indextts20", "voxcpm2"],
+    "api_only_engines": [],
     "warning_count": 12,
     "policy": {"clone_unverified_allow": true, "current_engine": "breeze-tts2", "voxcpm2_ready": false},
     "excluded": [],
@@ -290,22 +291,22 @@ else:                                             status = unsupported
   - `select`：下拉框直接选中已保存音色
   - `datalist`：文本框 + `datalist` 候选（自由文本，可留空）
   - `none`：页面无入口（能力可能存在，但只能走 API）
-- `ui_tabs`：上述入口所在的 tab id 集合，去重升序。tab id 全集见 `routes/tabs.py:56-78`，`persona_list` 仅在 5 个 tab 注入（`routes/tabs.py:245-250`）。
+- `ui_tabs`：上述入口所在的 tab id 集合，去重升序。tab id 全集见 `routes/tabs.py:56-78`，`persona_list` 在 9 个 tab 注入（`routes/tabs.py:245-257`，v1.2 新增 4 个克隆/导演页）。
 
 **不变量**：`ui_tabs == [] ⇔ ui_entry 全为 none 或 ui_entry == {}`；`ui_tabs` 中的每个 tab 至少对应一个 `select`/`datalist`。
 
-### 5.2 当前取值（冻结）
+### 5.2 当前取值（v1.2，2026-12-25）
 
 | 引擎 | ui_entry | ui_tabs | 证据 |
 |---|---|---|---|
 | `voxcpm2` | `clone: select`、`ultimate: select`、`design_anchor: select`、`script: datalist`、`streaming: select` | `["script","ultimate_clone","voice_clone","voice_design"]` | `voice_clone.html:57-65`（select `persona_name`）；`ultimate_clone.html:57-65`；`voice_design.html:83-94`（`vd-tab-saved` 面板内 select）；`script.html:54-60`（text + datalist）；streaming 入口：`voice_clone.html:515` + `:528`、`voice_design.html:733` + `:745`（长文本模式复用 `/api/generate/streaming_sse` 并携带 `persona_name`） |
-| `indextts2` | `clone: none` | `[]` | `indextts2_clone.html:23-25` 仅 `ref_audio` 文件控件；该 tab 不在 `persona_list` 注入白名单（`routes/tabs.py:245`） |
-| `indextts20` | `clone: none` | `[]` | `indextts20_clone.html` 同构（`:11-12` 表单直发 `/api/generate/indextts2`） |
-| `breeze-tts2` | `clone: none`、`ultimate: none` | `[]` | `breeze_clone.html:20-22` 仅 `ref_audio`；`breeze_direction.html:19-21` 同构；三页均不在注入白名单 |
+| `indextts2` | `clone: select` | `["indextts2_clone"]` | `indextts2_clone.html:25` 提供 `persona_name` 下拉；`synthesize.py:192,342` 接收并在上传缺省时解析为参考 wav |
+| `indextts20` | `clone: select` | `["indextts20_clone"]` | `indextts20_clone.html:28` 独立模板提供下拉；与 2.5 共用 `/api/generate/indextts2`（`expected_engine=indextts20` 版本闸门） |
+| `breeze-tts2` | `clone: select`、`ultimate: select` | `["breeze_clone","breeze_direction"]` | `breeze_clone.html:22` 与 `breeze_direction.html:21` 提供下拉；`persona_name` 自动读取 `.txt` 转写 |
 
-> **注意（对调研结论的更正）**：第 1 份调研称 `persona_list` 只注入 5 个 tab（正确的注入事实，`routes/tabs.py:245`），但结论「streaming 无 UI 入口」**不成立** —— `voice_clone` 与 `voice_design` 页在长文本模式下会带 `persona_name` 调用 `/api/generate/streaming_sse`（`voice_clone.html:515,528`；`voice_design.html:733,745`）。故 `streaming` 的 `ui_entry = select`。
+> **注意（v1.0 调研结论的历史更正）**：v1.0 时 `persona_list` 只注入 5 个 tab，V2 已补入 4 个克隆/导演页；`streaming` 在 `voice_clone` / `voice_design` 长文本模式携带 `persona_name` 调 `/api/generate/streaming_sse`，故仍为 `select`。
 
-### 5.3 UI 侧建议结构（供 V2，不在本轮实现）
+### 5.3 UI 侧建议结构（v1.2 已落地）
 
 ```json
 {
@@ -441,16 +442,16 @@ else:                                             status = unsupported
 
 ## 11. 非目标与本轮明确不做
 
-1. **不给 IndexTTS / Breeze 克隆页补音色下拉**（`indextts2_clone.html`、`indextts20_clone.html`、`breeze_clone.html`、`breeze_direction.html`）。本轮只如实报告 `ui_entry = none`。
+1. **v1.2 已补：IndexTTS / Breeze 克隆与导演页的音色下拉**（`indextts2_clone.html`、`indextts20_clone.html`、`breeze_clone.html`、`breeze_direction.html`）；v1.0 冻结时未做，原先的 `ui_entry = none` 已被 v1.2 覆盖。
 2. 不改 `generic/clone` 的 UI 缺位（help 页已标「API 专用（无 UI）」：`templates/tabs/help.html:301`）。
 3. 不新增/修改 `.pt` 生成策略、不改 `load_persona_embedding` 的 `EngineNotLoadedError` 语义。
 4. 不统一 `spec.py` 与 `config.yaml` 的采样率（只记录差异）。
 5. 不把矩阵接入 `persona.html` 表格页（V2）。
 6. 不修 OpenAI 兼容端点「不传参考音频」的问题（只记录）。
 
-### V2 建议（写进后续迭代，不进本轮验收）
+### V2 建议（后续迭代，不进 v1.0 验收；首项已在 v1.2 落地）
 
-- 给 `indextts2_clone` / `indextts20_clone` / `breeze_clone` / `breeze_direction` 增加 `persona_name` 下拉，复用 `/api/persona/list` 片段（`routes/persona.py:228-254`）与 `persona_list` 注入白名单（`routes/tabs.py:245`）。
+- ~~给 `indextts2_clone` / `indextts20_clone` / `breeze_clone` / `breeze_direction` 增加 `persona_name` 下拉~~（v1.2 2026-12-25 已完成，复用 `/api/persona/list` 与 `persona_list` 注入白名单）。
 - 在 `persona.html` 行尾增加「适配」按钮，打开矩阵抽屉。
 - 为 breeze `generate_streaming` 补 HTTP 路由后再把 `streaming` 翻成 `usable`。
 - 让 `openai_api._generate_voxcpm2` 真正传 `reference_audio_path`（当前把音色名当 instruction，`:1139-1149`）。
@@ -536,9 +537,10 @@ else:                                             status = unsupported
 | `app/integrated_app/templates/tabs/ultimate_clone.html` | 57-65 | select |
 | `app/integrated_app/templates/tabs/voice_design.html` | 83-94 / 733 / 745 | saved 面板 select + streaming 入口 |
 | `app/integrated_app/templates/tabs/script.html` | 54-60 | datalist |
-| `app/integrated_app/templates/tabs/indextts2_clone.html` | 8-9 / 23-25 | 无 persona、版本声明 |
-| `app/integrated_app/templates/tabs/indextts20_clone.html` | 11-12 | 版本声明 |
-| `app/integrated_app/templates/tabs/breeze_clone.html` | 20-22 | 无 persona |
+| `app/integrated_app/templates/tabs/indextts2_clone.html` | 9 / 25 | 版本声明 + select `persona_name` |
+| `app/integrated_app/templates/tabs/indextts20_clone.html` | 12 / 28 | 版本声明 + select `persona_name` |
+| `app/integrated_app/templates/tabs/breeze_clone.html` | 22 | select `persona_name` |
+| `app/integrated_app/templates/tabs/breeze_direction.html` | 21 | select `persona_name` |
 | `app/integrated_app/templates/tabs/help.html` | 301-302 | generic/clone 与 streaming_audio 标 API 专用 |
 | `app/integrated_app/openai_api.py` | 831-859 / 1139-1149 | persona 校验但不消费 |
 | `tests/test_engine_sample_rate_consistency.py` | 6-16 | config 为采样率权威 |
@@ -550,3 +552,4 @@ else:                                             status = unsupported
 | 版本 | 日期 | 说明 |
 |---|---|---|
 | v1-draft | 2026-12-23 | 基于 `ca53396` + 三份只读调研起草；含 7 处证据更正（第 13 节） |
+| v1.2 | 2026-12-25 | 补齐 IndexTTS 2.5/2.0 克隆页与 Breeze 克隆/导演页的已保存音色下拉；`ui_entry` 全部变为 `select`，`api_only_engines=[]`；`/api/generate/indextts2` 新增 `persona_name`（上传优先，授权/审计同口径） |
