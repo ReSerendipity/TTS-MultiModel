@@ -572,6 +572,8 @@ def test_programmatic_tab_jumps_use_goto_tab():
         rel = path.relative_to(_APP).as_posix()
         if "vendor" in rel or rel.endswith(".min.js") or rel.endswith("js/sidebar.js"):
             continue  # sidebar.js 是定义与导出处
+        if rel.endswith("js/tab_cache.js"):
+            continue  # 捕获阶段拦截真实点击并从缓存恢复 DOM，只同步侧栏高亮；走 gotoTab 会再次触发 click 递归
         text = path.read_text(encoding="utf-8", errors="replace")
         scanned += 1
         offenders += [f"{rel}:{line}" for line in _illegal_activate_tab_calls(text)]
