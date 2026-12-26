@@ -1,15 +1,57 @@
 /* ===== Theme & Language Module ===== */
 (function() {
-// Restore theme from localStorage before render to prevent flash
-var savedTheme = localStorage.getItem('app_theme');
-var theme = (savedTheme === 'light' || savedTheme === 'dark') ? savedTheme : 'light';
-document.documentElement.classList.add(theme);
-document.documentElement.style.colorScheme = theme;
+// ============================================================
+// Theme: three-state (light | dark | system)  -- P0-6
+//   - localStorage.app_theme 存偏好（缺省 'system'）
+//   - html 上始终落具体类（dark / light），因为全部 CSS 都按 html.dark / html.light 写
+//   - system 时监听 prefers-color-scheme，系统切换即跟随
+// 首屏这段必须同步执行（theme_lang.js 是唯一保留同步加载的脚本），否则会白闪。
+// ============================================================
+var THEME_KEY = 'app_theme';
+var THEME_PREFS = ['light', 'dark', 'system'];
+var _mq = (window.matchMedia) ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+function _readThemePref() {
+    try {
+        var v = localStorage.getItem(THEME_KEY);
+        if (v === 'light' || v === 'dark' || v === 'system') { return v; }
+    } catch (e) {}
+    return 'system';
+}
+
+function _resolveTheme(pref) {
+    if (pref === 'system') { return (_mq && _mq.matches) ? 'dark' : 'light'; }
+    return pref;
+}
+
+function _applyThemePref(pref, animate) {
+    var html = document.documentElement;
+    var resolved = _resolveTheme(pref);
+    if (animate) {
+        html.classList.add('theme-transitioning');
+        setTimeout(function() { html.classList.remove('theme-transitioning'); }, 350);
+    }
+    html.classList.remove('dark', 'light');
+    html.classList.add(resolved);
+    html.style.colorScheme = resolved;
+    html.setAttribute('data-theme-pref', pref);
+    return resolved;
+}
+
+var _themePref = _readThemePref();
+_applyThemePref(_themePref, false);
 
 // Restore language from localStorage and apply to html element
 var savedLang = localStorage.getItem('app_lang');
 if (savedLang) {
     document.documentElement.setAttribute('lang', savedLang);
+}
+
+// 系统主题变化：只有「跟随系统」时才跟着切
+if (_mq && _mq.addEventListener) {
+    _mq.addEventListener('change', function() {
+        if (_readThemePref() === 'system') { _applyThemePref('system', true); }
+    });
 }
 
 // ============================================================
@@ -19,41 +61,77 @@ window.switchTheme = function() {
     window.toggleTheme();
 };
 
-// ============================================================
-// Theme Toggle
-// ============================================================
-// @deprecated 使用 TTSApp.theme.toggle 替代，此 window 挂载点将在未来版本移除
-window.toggleTheme = function() {
-    var html = document.documentElement;
-    var isDark = html.classList.contains('dark');
-    var newTheme = isDark ? 'light' : 'dark';
-
-    // Add transition class for smooth theme switch
-    html.classList.add('theme-transitioning');
-
-    html.classList.remove('dark', 'light');
-    html.classList.add(newTheme);
-    html.style.colorScheme = newTheme;
-    localStorage.setItem('app_theme', newTheme);
-
-    // Update icon visibility via CSS class on html element
-    // CSS handles: .dark #theme-icon-sun { display: block } etc.
-    // No inline style needed
-
-    // Remove transition class after animation completes
-    setTimeout(function() {
-        html.classList.remove('theme-transitioning');
-    }, 350);
+// 显式设置主题偏好：'light' | 'dark' | 'system'
+window.setThemePref = function(pref, animate) {
+    if (THEME_PREFS.indexOf(pref) < 0) { return; }
+    try { localStorage.setItem(THEME_KEY, pref); } catch (e) {}
+    _themePref = pref;
+    var resolved = _applyThemePref(pref, animate !== false);
+    try {
+        document.dispatchEvent(new CustomEvent('tts:themechange', { detail: { pref: pref, resolved: resolved } }));
+    } catch (e) {}
+    return resolved;
 };
 
-// Theme initialization - only update icons (theme class already set by IIFE above)
-function initTheme() {
-    var html = document.documentElement;
-    var isDark = html.classList.contains('dark');
-    // Icon visibility is now CSS-driven via .dark/.light on html element
-    // No inline style manipulation needed
-}
+window.getThemePref = function() { return _readThemePref(); };
+window.getResolvedTheme = function() { return _resolveTheme(_readThemePref()); };
 
+// ============================================================
+// Theme Toggle: light -> dark -> system -> light
+// @deprecated 使用 TTSApp.theme.toggle 替代，此 window 挂载点将在未来版本移除
+// ============================================================
+window.toggleTheme = function() {
+    var cur = _readThemePref();
+    var next = cur === 'light' ? 'dark' : (cur === 'dark' ? 'system' : 'light');
+    return window.setThemePref(next, true);
+};
+
+// Theme initialization - 同步按钮文案/无障碍标签
+function initTheme() {
+    var pref = _readThemePref();
+    var label = pref === 'system' ? '跟随系统' : (pref === 'dark' ? '深色' : '浅色');
+    var btns = document.querySelectorAll('#theme-toggle-btn, #top-theme-toggle-btn');
+    for (var i = 0; i < btns.length; i++) {
+        btns[i].setAttribute('title', '主题：' + label + '（点击切换）');
+        btns[i].setAttribute('aria-label', '切换主题，当前：' + label);
+    }
+    // 设置页的三态分段控件（HTMX 换页后也同步）
+    var segs = document.querySelectorAll('#settings-theme-control [data-theme-pref]');
+    for (var j = 0; j < segs.length; j++) {
+        var on = segs[j].getAttribute('data-theme-pref') === pref;
+        segs[j].setAttribute('aria-checked', on ? 'true' : 'false');
+        segs[j].setAttribute('tabindex', on ? '0' : '-1');
+    }
+}
+document.addEventListener('tts:themechange', initTheme);
+document.addEventListener('DOMContentLoaded', initTheme);
+
+// 事件委托：设置页三态控件 + 任何 [data-theme-pref] 按钮（HTMX 局部换页后无需重新绑定）
+document.addEventListener('click', function(e) {
+    var t = e.target;
+    var btn = (t && t.closest) ? t.closest('[data-theme-pref]') : null;
+    if (!btn) { return; }
+    var pref = btn.getAttribute('data-theme-pref');
+    if (THEME_PREFS.indexOf(pref) < 0) { return; }
+    window.setThemePref(pref, true);
+});
+// 键盘：分段控件内左右方向键切换
+ document.addEventListener('keydown', function(e) {
+    var t = e.target;
+    if (!t || !t.closest || !t.closest('#settings-theme-control')) { return; }
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') { return; }
+    var items = Array.prototype.slice.call(document.querySelectorAll('#settings-theme-control [data-theme-pref]'));
+    var idx = items.indexOf(t.closest('[data-theme-pref]'));
+    if (idx < 0) { return; }
+    var next = items[(idx + (e.key === 'ArrowRight' ? 1 : items.length - 1)) % items.length];
+    e.preventDefault();
+    next.focus();
+    window.setThemePref(next.getAttribute('data-theme-pref'), true);
+});
+// 设置页片段换入后同步一次选中态（HTMX swap 完触发）
+document.addEventListener('htmx:afterSwap', function() { initTheme(); });
+
+// ============================================================
 // ============================================================
 // Language Toggle
 // ============================================================
@@ -203,7 +281,10 @@ function initLanguage() {
 window.TTSTheme = {
     toggle: window.toggleTheme,
     switch: window.switchTheme,
-    init: initTheme
+    init: initTheme,
+    setPref: window.setThemePref,
+    getPref: window.getThemePref,
+    resolved: window.getResolvedTheme
 };
 
 // @deprecated 使用 TTSApp.lang 替代，此 window 挂载点将在未来版本移除

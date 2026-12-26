@@ -2,7 +2,7 @@
   "description": "TTS_MultiModel 核心模块完整性清单 (自动生成)",
   "algorithm": "sha256",
   "files": {
-    "app_server.py": "83c3d413d11c14093930bea76c96cdfab7f888e308eb82628c65afa909d29225",
+    "app_server.py": "fce6331e01544b81d9ed6c9c6c8d24eeed65eee6eecbda271748e4291daae488",
     "config.py": "9556a70ed741e9b4cbf26c1b2ac42f29bc8b119316c5931d300cd684f2cad9f8",
     "config_models.py": "1e725037b4b53ff27223989a3a5b24497de14eaa958527358e0409d8fba48dd4",
     "engine_interface.py": "e712ea5743520414c3f2d8c649c97cd296de56c9ccf3f8baff241f6238798dea",
