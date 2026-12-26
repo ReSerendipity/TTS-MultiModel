@@ -45,8 +45,14 @@ def WNCausalTransposeConv1d(*args, **kwargs):
     return weight_norm(CausalTransposeConv1d(*args, **kwargs))
 
 
+def _script_if_available(fn):
+    """TorchScript when supported, eager fallback on newer torch (no jit.script)."""
+    script = getattr(torch.jit, "script", None)
+    return script(fn) if callable(script) else fn
+
+
 # Scripting this brings model speed up 1.4x
-@torch.jit.script
+@_script_if_available
 def snake(x, alpha):
     shape = x.shape
     x = x.reshape(shape[0], shape[1], -1)
