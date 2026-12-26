@@ -85,7 +85,8 @@ class TestVenvPath:
     def test_project_venv_used_by_default(self, monkeypatch, tmp_path):
         monkeypatch.delenv("TTS_BREEZE_VENV", raising=False)
         monkeypatch.setattr(br, "_PROJECT_ROOT", tmp_path)
-        exe = tmp_path / ".venv-breeze" / "Scripts" / "python.exe"
+        rel = Path("Scripts") / "python.exe" if br.sys.platform == "win32" else Path("bin") / "python"
+        exe = tmp_path / ".venv-breeze" / rel
         exe.parent.mkdir(parents=True)
         exe.touch()
         assert br.breeze_venv_python() == exe
