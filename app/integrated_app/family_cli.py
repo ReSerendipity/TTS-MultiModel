@@ -231,12 +231,12 @@ def doctor_report(
     """执行只读自检；返回稳定 JSON 结构，不修改任何用户数据。"""
     checks: list[dict[str, Any]] = []
 
-    py_ok = sys.version_info >= (3, 10)
+    py_ok = sys.version_info >= (3, 11)
     _check(
         checks,
         "python",
         "ok" if py_ok else "fail",
-        f"{sys.version.split()[0]}（要求 >= 3.10）",
+        f"{sys.version.split()[0]}（要求 >= 3.11）",
         required=True,
     )
 

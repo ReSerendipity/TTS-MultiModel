@@ -7,7 +7,7 @@ echo ""
 # Check Python version
 PYTHON=${PYTHON:-python3}
 if ! command -v "$PYTHON" &>/dev/null; then
-    echo "[ERROR] $PYTHON not found. Please install Python 3.10+."
+    echo "[ERROR] $PYTHON not found. Please install Python 3.11+."
     exit 1
 fi
 

@@ -117,7 +117,7 @@ echo   You have two options:
 echo ============================================================
 echo.
 echo   Option A (Recommended) - Use system Python:
-echo     1. Install Python 3.10+ from https://www.python.org/downloads/
+echo     1. Install Python 3.11+ from https://www.python.org/downloads/
 echo        Make sure to check "Add Python to PATH" during installation.
 echo     2. Verify: open Command Prompt and run: python --version
 echo     3. Run install.bat to install dependencies

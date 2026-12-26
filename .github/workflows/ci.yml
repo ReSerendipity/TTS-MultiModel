@@ -150,7 +150,7 @@ jobs:
     needs: lint
     strategy:
       matrix:
-        python-version: ["3.10", "3.11", "3.12", "3.13"]
+        python-version: ["3.11", "3.12", "3.13"]
         os: [ubuntu-latest, windows-latest, macos-latest]
       fail-fast: false
 
@@ -179,10 +179,9 @@ jobs:
           # 训练层测试依赖（= pyproject.toml [training] extra）：缺失时
           # tests/training/* 因 skipif 整体跳过 → training/{data,packers,state}.py
           # 覆盖率 0%，覆盖率预算门禁结构性假红（2026-09-11 修复）。
-          # hub 上界显式入图（2026-10-06 建；2026-10-27 随 AI 栈整组迁移改 <2.0）：
-          # datasets 新版把 huggingface-hub 拉到 2.x，而锁基线 transformers 5.20.2
-          # 与 hub 1.33 同代——同图约束让解析器回溯到 hub 1.x 兼容的 datasets 版本。
-          pip install "huggingface-hub<2.0" datasets einops argbind tensorboard
+          # hub 下界显式入图（2026-12-26 随 transformers 5.25.1 安全升级改为 >=2.4,<3.0）：
+          # transformers 5.25 要求 Python>=3.11 与 hub>=2.4，数据集训练层用同代 hub 2.x。
+          pip install "huggingface-hub>=2.4,<3.0" datasets einops argbind tensorboard
           pip check
           pip install pytest pytest-asyncio pytest-cov pytest-timeout httpx pytest-github-actions-annotate-failures
 
@@ -195,8 +194,8 @@ jobs:
           # 训练层测试依赖（= pyproject.toml [training] extra）：缺失时
           # tests/training/* 因 skipif 整体跳过 → training/{data,packers,state}.py
           # 覆盖率 0%，覆盖率预算门禁结构性假红（2026-09-11 修复）。
-          # hub 上界显式入图（2026-10-27 随 AI 栈整组迁移改 <2.0）：同 Linux 块注释。
-          pip install "huggingface-hub<2.0" datasets einops argbind tensorboard
+          # hub 区间显式入图（2026-12-26 随 transformers 5.25.1 安全升级改为 >=2.4,<3.0）：同 Linux 块注释。
+          pip install "huggingface-hub>=2.4,<3.0" datasets einops argbind tensorboard
           pip check
           pip install pytest pytest-asyncio pytest-cov pytest-timeout httpx pytest-github-actions-annotate-failures
 
@@ -209,8 +208,8 @@ jobs:
           # 训练层测试依赖（= pyproject.toml [training] extra）：缺失时
           # tests/training/* 因 skipif 整体跳过 → training/{data,packers,state}.py
           # 覆盖率 0%，覆盖率预算门禁结构性假红（2026-09-11 修复）。
-          # hub 上界显式入图（2026-10-27 随 AI 栈整组迁移改 <2.0）：同 Linux 块注释。
-          pip install "huggingface-hub<2.0" datasets einops argbind tensorboard
+          # hub 区间显式入图（2026-12-26 随 transformers 5.25.1 安全升级改为 >=2.4,<3.0）：同 Linux 块注释。
+          pip install "huggingface-hub>=2.4,<3.0" datasets einops argbind tensorboard
           pip check
           pip install pytest pytest-asyncio pytest-cov pytest-timeout httpx pytest-github-actions-annotate-failures
         shell: pwsh

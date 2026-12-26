@@ -50,7 +50,7 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 #: 支持的最低 Python 版本（与 pyproject.toml 的 requires-python 同源）
-MIN_PYTHON = (3, 10)
+MIN_PYTHON = (3, 11)
 
 #: 探测脚本：能跑起来且版本达标才算「可用解释器」
 _PROBE_CODE = "import sys; raise SystemExit(0 if sys.version_info >= ({}, {}) else 1)".format(*MIN_PYTHON)
@@ -168,7 +168,7 @@ def unresolved_reason(
     lines = ["无法解析可用的 Python 解释器（候选逐个实际执行探测，均失败）："]
     for interpreter in iter_candidates(project_root, environ, which):
         lines.append(f"  [FAIL] {interpreter.describe()}  <- {interpreter.source}")
-    lines.append("修复：安装 Python >= 3.10 并加入 PATH，或重建项目 .venv，")
+    lines.append("修复：安装 Python >= 3.11 并加入 PATH，或重建项目 .venv，")
     lines.append(f"或用 {ENV_OVERRIDE}=<解释器绝对路径> 显式指定。")
     return "\n".join(lines)
 
