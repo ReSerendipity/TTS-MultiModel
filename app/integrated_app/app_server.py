@@ -37,6 +37,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.middleware.gzip import GZipMiddleware
 
 from .auth import APIAuthMiddleware
 from .exceptions import TTSError, ValidationError
@@ -105,10 +106,15 @@ class CachedStaticFiles(StaticFiles):
     """StaticFiles subclass with differentiated Cache-Control headers (P1-1).
 
     Strategy (来源：Seedvr2 VersionedStaticFiles):
-    - CSS / JS / HTML / JSON: ``no-cache, must-revalidate`` (开发时经常改)
+    - 带 ``?v=`` 版本参数（base.html 全部资源都带）的 CSS/JS/字体/图片：
+      ``public, max-age=31536000, immutable`` —— URL 变了才取新文件，没变就不回源
+    - 未带版本的 CSS / JS / HTML / JSON: ``no-cache, must-revalidate``（开发时经常改）
     - Fonts (.woff2 / .woff / .ttf / .eot / .otf): ``public, max-age=2592000`` (缓存 30 天)
     - Images (.png / .jpg / .jpeg / .gif / .svg / .ico / .webp): ``public, max-age=86400`` (缓存 1 天)
     - Other: 保持默认（不加 Cache-Control 头）
+
+    P0-2：版本串由 app/integrated_app/asset_version.py 生成（config.version + 静态资源指纹），
+    同一次构建内稳定、文件一改就变，所以 ``immutable`` 不会把旧文件钉死在浏览器里。
     """
 
     async def get_response(self, path: str, scope: dict[str, Any]) -> Response:
@@ -124,6 +130,14 @@ class CachedStaticFiles(StaticFiles):
         response = await super().get_response(path, scope)
         if hasattr(response, "headers") and response.status_code == 200:
             ext = os.path.splitext(path)[1].lower()
+            raw_qs = scope.get("query_string") or b""
+            qs = raw_qs.decode("latin-1", "ignore") if isinstance(raw_qs, (bytes, bytearray)) else str(raw_qs)
+            versioned = any(part.split("=", 1)[0] == "v" for part in qs.split("&") if part)
+            if versioned and ext != ".html" and ext in _NO_CACHE_EXTENSIONS | _FONT_EXTENSIONS | _IMAGE_EXTENSIONS:
+                response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+                with contextlib.suppress(KeyError):
+                    del response.headers["Pragma"]
+                return response
             if ext in _NO_CACHE_EXTENSIONS:
                 response.headers["Cache-Control"] = "no-cache, must-revalidate"
                 response.headers["Pragma"] = "no-cache"
@@ -869,19 +883,16 @@ def create_app() -> FastAPI:
     app.add_exception_handler(RequestValidationError, validation_error_handler)  # type: ignore[arg-type]
     app.add_exception_handler(Exception, generic_error_handler)
 
-    # --- 中间件注册顺序（重要！先注册的先处理请求）---
-    # SecurityHeadersMiddleware 置于最外层（最先 add_middleware = 执行链最外）：
-    # 确保 CSRF/APIAuth 自身产生的 401/403 响应也携带 CSP / nosniff / frame-ancestors
-    # 等安全头（对应安全评估 M-02）。默认开启，经 config.security.headers 可关闭。
-    app.add_middleware(SecurityHeadersMiddleware, config=get_config().pydantic_config)
+    # --- 中间件注册顺序 ---
+    # Starlette 的 add_middleware 是 insert(0)，**后注册的在最外层**（不是先注册的最外）。
+    # 所以下面按「内 → 外」的顺序注册：CORS → CSRF → APIAuth → RateLimit → 指标 →
+    # GZip → SecurityHeaders → RequestID。最终请求链最外层是 RequestID，其次是
+    # SecurityHeaders（这样 CSRF/APIAuth 自己产生的 401/403 也带 CSP/nosniff 头，
+    # 对应安全评估 M-02），最内层才进路由。
+    # 注：此前把 SecurityHeaders / RequestID 放在最前面注册，实际落到了最内层，
+    # M-02 与「request_id 覆盖中间件日志」两个目标都没有真正生效。
 
-    # Why RequestIDMiddleware 必须是第一个：
-    #   后续 CSRF、APIAuth、路由 handler、异常 handler 中的所有 logger
-    #   都依赖 RequestIDLogFilter 读取 request_id。如果 RequestID 注入晚了，
-    #   前面中间件的日志会丢失 request_id，链路追踪断链。
-    app.add_middleware(RequestIDMiddleware)
-
-    # CORS 在 CSRF 之前：CORS 预检 OPTIONS 不携带 CSRF Token，
+    # CORS 在 CSRF 之前（更靠内）：CORS 预检 OPTIONS 不携带 CSRF Token，
     # 必须先由 CORSMiddleware 放行 OPTIONS，否则 CSRF 会拦截预检请求。
     cors_origins_str = os.environ.get("TTS_CORS_ORIGINS", "")
     if cors_origins_str:
@@ -955,6 +966,20 @@ def create_app() -> FastAPI:
     os.makedirs(static_dir, exist_ok=True)
     app.mount("/static", CachedStaticFiles(directory=static_dir), name="static")
 
+    # --- 响应压缩（P0-1）---
+    # 首屏 HTML/CSS/JS 合计 ~1.9 MB，之前全部原样下发（首屏实测 8.5 MB，含字体）。
+    # Starlette 的 GZipMiddleware 默认跳过 text/event-stream 与 audio/*、woff2/图片，
+    # 所以 SSE（/api/sse/*）与音频流不受影响，只压文本类响应。
+    app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
+
+    # 安全响应头（CSP / nosniff / frame-ancestors …）默认开启，经 config.security.headers 可关闭。
+    # 注册在 GZip 之后 = 包在 GZip 外面：被限流/鉴权/CSRF 提前拒绝的响应同样带安全头。
+    app.add_middleware(SecurityHeadersMiddleware, config=get_config().pydantic_config)
+
+    # RequestID 最后注册 = 最外层：后续 CSRF、APIAuth、限流、路由 handler、异常 handler
+    # 里的所有 logger 都依赖 RequestIDLogFilter 读 request_id；注入晚了前面中间件的日志就断链。
+    app.add_middleware(RequestIDMiddleware)
+
     setup_logging()
 
     # --- Jinja2 模板初始化，模板缺失时回退到最小模板 ---
@@ -994,6 +1019,13 @@ def create_app() -> FastAPI:
         if not app_version:
             app_version = str(int(time.time()))
         templates.env.globals["app_version"] = app_version
+        # P0-2：?v= 用「config.version + 静态资源指纹」，不再用每次启动都变的时间戳。
+        try:
+            from .asset_version import compute_asset_version
+
+            templates.env.globals["asset_version"] = compute_asset_version()
+        except Exception:  # noqa: BLE001
+            templates.env.globals["asset_version"] = app_version
         app.state.templates = templates
 
     # --- 轻量级健康检查端点 ---

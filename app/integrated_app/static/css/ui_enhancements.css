@@ -802,3 +802,37 @@ html.dark .btn-hint-tooltip {
     line-height: 1.4;
     color: var(--text-muted, #6b7280);
 }
+
+/* ===== 外观主题三态切换（P0-6） ===== */
+.seg-control {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--bg-tertiary, rgba(127, 127, 127, 0.12));
+    border: 1px solid var(--border-subtle, rgba(127, 127, 127, 0.2));
+}
+.seg-control [data-theme-pref] {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary, #4b5563);
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.2;
+    padding: 7px 14px;
+    min-height: 32px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+.seg-control [data-theme-pref]:hover { color: var(--text-primary, #111827); }
+.seg-control [data-theme-pref][aria-checked="true"] {
+    background: var(--accent-primary, #1c6a58);
+    color: var(--text-on-accent, #fff);
+    font-weight: 600;
+}
+.seg-control [data-theme-pref]:focus-visible {
+    outline: 2px solid var(--accent-primary, #1c6a58);
+    outline-offset: 2px;
+}

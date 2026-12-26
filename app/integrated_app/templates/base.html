@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
     <!-- Immediate theme/language initialization - runs before render to prevent flash -->
-    <script src="/static/js/theme_lang.js?v=2.12.4c"></script>
+    <script src="/static/js/theme_lang.js?v={{ asset_version }}"></script>
     <script>
     window.TTS_CONFIG = {
         audioPlayer: {{ audio_player_config | tojson }},
@@ -19,12 +19,14 @@
          在任何环境（包括联网）都会被浏览器拦掉 —— 每次进页面刷一条 CSP 报错，而
          字体菜单的 14 个选项全部静默回退成系统 sans/serif/cursive。
          清单/许可/重生成方式见 static/fonts/README.md（scripts/fetch_title_fonts.py）。
-    -->
-    <link rel="stylesheet" href="/static/css/fonts.local.css?v={{ app_version }}">
-    <link rel="stylesheet" href="/static/css/variables.css?v={{ app_version }}">
-    <link rel="stylesheet" href="/static/css/styles.css?v={{ app_version }}">
-    <link rel="stylesheet" href="/static/css/beautify.css?v={{ app_version }}">
-    <script src="/static/js/htmx.min.js?v={{ app_version }}"></script>
+         P0-3：这里只引 UI 字族（Noto Sans/Serif SC，202 条 @font-face / 205 KB）；
+         另外 12 个标题装饰字族（574 条 / 595 KB）在 fonts-deco.css，由下方字体菜单
+         首次打开（或检测到用户已选过装饰字体）时按需注入。 -->
+    <link rel="stylesheet" href="/static/css/fonts-ui.css?v={{ asset_version }}">
+    <link rel="stylesheet" href="/static/css/variables.css?v={{ asset_version }}">
+    <link rel="stylesheet" href="/static/css/styles.css?v={{ asset_version }}">
+    <link rel="stylesheet" href="/static/css/beautify.css?v={{ asset_version }}">
+    <script defer src="/static/js/htmx.min.js?v={{ asset_version }}"></script>
     <script>
         // CSRF token: auto-attach from cookie to all HTMX requests
         (function() {
@@ -89,31 +91,36 @@
             });
     </script>
     <!-- htmx.ext.sse.js 已随报告 D3 移除：SSE 走 sse_manager.js 原生 EventSource，该扩展从未被任何元素使用 -->
-    <link rel="stylesheet" href="/static/css/main.css?v={{ app_version }}">
-    <link rel="stylesheet" href="/static/css/tabs.css?v={{ app_version }}">
-    <link rel="stylesheet" href="/static/css/components.css?v={{ app_version }}">
+    <link rel="stylesheet" href="/static/css/main.css?v={{ asset_version }}">
+    <link rel="stylesheet" href="/static/css/tabs.css?v={{ asset_version }}">
+    <link rel="stylesheet" href="/static/css/components.css?v={{ asset_version }}">
     <!-- Embedded result-card audio player (waveform + draggable progress) -->
-    <link rel="stylesheet" href="/static/css/embedded_player.css?v={{ app_version }}">
+    <link rel="stylesheet" href="/static/css/embedded_player.css?v={{ asset_version }}">
     <!-- Prototype V4 theme - scoped under .pv-theme wrapper, no conflict with existing CSS -->
-    <link rel="stylesheet" href="/static/css/prototype_v4.css?v={{ app_version }}">
+    <link rel="stylesheet" href="/static/css/prototype_v4.css?v={{ asset_version }}">
     <!-- UI Enhancements - modern tags, empty states, theme transitions, skeleton, responsive -->
-    <link rel="stylesheet" href="/static/css/ui_enhancements.css?v={{ app_version }}">
+    <link rel="stylesheet" href="/static/css/ui_enhancements.css?v={{ asset_version }}">
     <!-- Refine layer - 全局设计系统精修（克制强调色 + 暗色纵深质感），必须最后加载以覆盖以上全部 -->
-    <link rel="stylesheet" href="/static/css/refine.css?v={{ app_version }}">
+    <link rel="stylesheet" href="/static/css/refine.css?v={{ asset_version }}">
+    <!-- P0-5：窄屏适配（≤768px 侧栏抽屉 + 触控目标 ≥44px）。此前该文件存在但从未被引用，
+         桌面端最小窗口 1024×768 不受影响，只在窗口被拖窄 / 平板竖屏时生效；放在最后加载
+         以覆盖上面各层的固定宽度。 -->
+    <link rel="stylesheet" href="/static/css/responsive.css?v={{ asset_version }}">
     <!-- Alpine.js for Phase 2 client-side state management -->
-    <script defer src="/static/js/alpine.min.js?v={{ app_version }}"></script>
-    <script defer src="/static/js/alpine_init.js?v={{ app_version }}"></script>
-    <script src="/static/js/char_counter.js?v={{ app_version }}"></script>
-    <script src="/static/js/confirm_dialog.js?v={{ app_version }}"></script>
-    <script src="/static/js/toast.js?v={{ app_version }}"></script>
-    <script src="/static/js/auto_resize.js?v={{ app_version }}"></script>
-    <script src="/static/js/reprocess.js?v={{ app_version }}"></script>
-    <script src="/static/js/tts_form.js?v={{ app_version }}"></script>
+    <script defer src="/static/js/alpine.min.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/alpine_init.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/char_counter.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/modal_a11y.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/confirm_dialog.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/toast.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/auto_resize.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/reprocess.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/tts_form.js?v={{ asset_version }}"></script>
     <!-- 边收边播：SSE audio 块入 Web Audio 队列 + 文本段/块联合进度（原生 API，无第三方依赖） -->
-    <script src="/static/js/streaming_audio.js?v={{ app_version }}-stream2"></script>
-    <script src="/static/js/api_cache.js?v={{ app_version }}"></script>
+    <script defer src="/static/js/streaming_audio.js?v={{ asset_version }}-stream2"></script>
+    <script defer src="/static/js/api_cache.js?v={{ asset_version }}"></script>
     <!-- Prototype V4 theme - shared JS utilities for .pv-theme components -->
-    <script src="/static/js/prototype_v4.js?v={{ app_version }}"></script>
+    <script defer src="/static/js/prototype_v4.js?v={{ asset_version }}"></script>
 </head>
 <body><a href="#main-content" class="skip-link">{{ "skip_to_main_content"|t(lang) }}</a>
 <div id="licenseBanner" style="display:none;padding:10px 16px;background:#3a2a12;color:#ffd48a;font:13px/1.5 system-ui,sans-serif">
@@ -692,6 +699,15 @@
                     if (data && (data.status === 'cancelling' || data.status === 'ok')) {
                         if (window.Toast) Toast.show(data.message || t('cancel_requested', '已请求取消当前生成'), 'success');
                         if (typeof window._setGeneratingState === 'function') window._setGeneratingState(false);
+                        // 中断尚在路上的 htmx 请求：后端取消要等当前段推理结束才返回，
+                        // 不中断的话按钮/进度条会挂到那时才回弹，用户体感就是“取消没反应”。
+                        if (window.htmx) {
+                            window.__genCancelRequested = true;
+                            var inflight = document.querySelectorAll('.htmx-request');
+                            for (var i = 0; i < inflight.length; i++) {
+                                try { window.htmx.trigger(inflight[i], 'htmx:abort'); } catch (e) {}
+                            }
+                        }
                     } else {
                         if (window.Toast) Toast.show((data && data.message) || t('no_active_generation', '没有正在进行的生成任务'), 'info');
                     }
@@ -713,24 +729,25 @@
     <div id="fontPop" role="menu" aria-label="标题字体" aria-orientation="vertical"></div>
 
     <!-- Modular JS files (loaded in dependency order) -->
-    <script src="/static/js/namespace.js?v={{ app_version }}"></script>
-    <script src="/static/js/audio_player.js?v={{ app_version }}"></script>
-    <script src="/static/js/embedded_player.js?v={{ app_version }}"></script>
-    <script src="/static/js/keyboard_manager.js?v={{ app_version }}"></script>
-    <script src="/static/js/icon_converter.js?v={{ app_version }}"></script>
-    <script src="/static/js/micro_interactions.js?v={{ app_version }}"></script>
-    <script src="/static/js/draft_saver.js?v={{ app_version }}"></script>
-    <script src="/static/js/engine_strip.js?v={{ app_version }}"></script>
-    <script src="/static/js/model_switcher.js?v={{ app_version }}-idx20"></script>
-    <script src="/static/js/health_monitor.js?v={{ app_version }}-idx20"></script>
-    <script src="/static/js/sidebar.js?v={{ app_version }}"></script>
-    <script src="/static/js/license_guard.js?v={{ app_version }}-license1"></script>
-    <script src="/static/js/help_drawer.js?v={{ app_version }}"></script>
-    <script src="/static/js/sse_manager.js?v={{ app_version }}"></script>
-    <script src="/static/js/app_init.js?v={{ app_version }}"></script>
-    <script src="/static/js/waveform_preview.js?v=19"></script>
-    <script src="/static/js/onboarding.js?v={{ app_version }}"></script>
-    <script src="/static/js/main.js?v={{ app_version }}"></script>
+    <script defer src="/static/js/namespace.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/audio_player.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/embedded_player.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/keyboard_manager.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/icon_converter.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/micro_interactions.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/draft_saver.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/engine_strip.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/model_switcher.js?v={{ asset_version }}-idx20"></script>
+    <script defer src="/static/js/health_monitor.js?v={{ asset_version }}-idx20"></script>
+    <script defer src="/static/js/sidebar.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/tab_cache.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/license_guard.js?v={{ asset_version }}-license1"></script>
+    <script defer src="/static/js/help_drawer.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/sse_manager.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/app_init.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/waveform_preview.js?v=19"></script>
+    <script defer src="/static/js/onboarding.js?v={{ asset_version }}"></script>
+    <script defer src="/static/js/main.js?v={{ asset_version }}"></script>
 
     <!-- Global Persistent Audio Player -->
     <div class="global-audio-player" id="global-audio-player" role="region" aria-label="音频播放器">
@@ -793,7 +810,7 @@
     <!-- Global Toast Container -->
     <div id="toast-container" class="tts-toast-container" role="status" aria-live="polite" aria-atomic="true"></div>
 
-    <script src="/static/js/command_palette.js?v={{ app_version }}-idx20"></script>
+    <script defer src="/static/js/command_palette.js?v={{ asset_version }}-idx20"></script>
 
     <!-- Font popup inline script (runs last, all DOM ready) -->
     <script>
@@ -823,7 +840,28 @@
         var pop = document.getElementById('fontPop');
         var btn = document.getElementById('font-toggle-btn');
         if (!pop || !btn) { console.warn('[FontPop] element not found:', !!pop, !!btn); return; }
-        console.log('[FontPop] initialized, pop=', pop, 'btn=', btn);
+
+        // P0-3：装饰字族的 @font-face 在 fonts-deco.css（595 KB），不在首屏样式里。
+        // 首次打开菜单 / 用户已选过装饰字体时才注入；加载完重测一遍可用性再渲染。
+        var DECO_CSS_HREF = '/static/css/fonts-deco.css?v={{ asset_version }}';
+        var UI_FAMS = { 'Noto Sans SC': 1, 'Noto Serif SC': 1 };
+        var _decoPromise = null;
+        function _isDecoFamily(stack) {
+            var fam = _familyOf(stack);
+            return !!fam && !UI_FAMS[fam];
+        }
+        function _loadDecoCss() {
+            if (_decoPromise) { return _decoPromise; }
+            _decoPromise = new Promise(function (resolve) {
+                var l = document.createElement('link');
+                l.rel = 'stylesheet';
+                l.href = DECO_CSS_HREF;
+                l.onload = function () { resolve(true); };
+                l.onerror = function () { resolve(false); };
+                document.head.appendChild(l);
+            });
+            return _decoPromise;
+        }
 
         pop.style.cssText = 'position:fixed;display:none;width:240px;max-height:52vh;background:#fff;border:1px solid rgba(0,0,0,.1);border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,.18);padding:4px;z-index:10000;overflow-y:auto;';
 
@@ -955,9 +993,7 @@
             sync();
         }
 
-        function showPop() {
-            console.log('[FontPop] showPop called');
-            pop.style.display = 'block';
+        function positionPop() {
             var btnRect = btn.getBoundingClientRect();
             var gap = 6;
             var top = btnRect.bottom + gap;
@@ -969,13 +1005,27 @@
             if (top < 8) top = 8;
             pop.style.top = top + 'px';
             pop.style.left = left + 'px';
+        }
+
+        function showPop() {
+            pop.style.display = 'block';
+            positionPop();
             btn.setAttribute('aria-expanded', 'true');
             var first = pop.querySelector('button[data-avail="1"]') || pop.querySelector('button[data-f]');
             if (first) { first.focus(); }
+            // 装饰字族样式表还没注入：注入后重测并重建菜单（否则 12 项会一直显示"未安装"）
+            if (!_decoPromise) {
+                _loadDecoCss().then(function () {
+                    _availCache = {};
+                    _fallbackBase = null;
+                    build();
+                    _remeasureWhenFontsReady();
+                    if (pop.style.display === 'block') { positionPop(); }
+                });
+            }
         }
 
         function hidePop() {
-            console.log('[FontPop] hidePop called');
             // 焦点还在弹层里才收回按钮上：鼠标选中时不该凭空抢焦点、冒出焦点框。
             var hadFocus = pop.contains(document.activeElement);
             pop.style.display = 'none';
@@ -998,7 +1048,6 @@
         });
 
         btn.addEventListener('click', function (e) {
-            console.log('[FontPop] click handler fired, display=', pop.style.display);
             e.stopPropagation();
             if (pop.style.display === 'none' || !pop.style.display) {
                 showPop();
@@ -1015,6 +1064,8 @@
             if (e.key === 'Escape') hidePop();
         });
 
+        // 用户此前选过装饰字族：启动就得把 fonts-deco.css 注进来，否则标题会回退成系统字体
+        if (_isDecoFamily(curFont() || '')) { _loadDecoCss(); }
         build();
         restore();
         _remeasureWhenFontsReady();
