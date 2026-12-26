@@ -9,7 +9,7 @@ Six open-source TTS engines — voice cloning, voice design, multi-character scr
 
 [![CI](https://github.com/ReSerendipity/TTS-MultiModel/actions/workflows/ci.yml/badge.svg)](https://github.com/ReSerendipity/TTS-MultiModel/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/ReSerendipity/TTS-MultiModel?label=release)](https://github.com/ReSerendipity/TTS-MultiModel/releases)
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![Last commit](https://img.shields.io/github/last-commit/ReSerendipity/TTS-MultiModel)](https://github.com/ReSerendipity/TTS-MultiModel/commits/main)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/ReSerendipity/.github/blob/main/CONTRIBUTING.md)
@@ -71,7 +71,7 @@ Six open-source TTS engines — voice cloning, voice design, multi-character scr
 
 ### 快速开始
 
-**环境要求**：Windows 10/11 (64-bit) 或 Linux；Python 3.10+（推荐 3.12）；本地引擎建议 NVIDIA GPU（6.5 GB+ 显存）。
+**环境要求**：Windows 10/11 (64-bit) 或 Linux；Python 3.11+（推荐 3.12）；本地引擎建议 NVIDIA GPU（6.5 GB+ 显存）。
 
 ```bash
 git clone https://github.com/ReSerendipity/TTS-MultiModel.git
@@ -112,7 +112,7 @@ docker pull ghcr.io/reserendipity/tts-multimodel:2.12.6
 | 项目 | 说明 |
 |---|---|
 | 操作系统 | Windows 10/11 (64-bit) 或 Linux（macOS 经 MPS 后端可运行，主要在 Windows 上测试） |
-| Python | 3.10+，推荐 3.12；或解压便携 WinPython 到项目根目录完全隔离 |
+| Python | 3.11+，推荐 3.12；或解压便携 WinPython 到项目根目录完全隔离 |
 | GPU | 本地引擎推荐 NVIDIA CUDA（6.5 GB+ 显存）；Apple Silicon MPS 亦可 |
 | 音频组件 | Windows 需自行安装 Visual C++ Redistributable (x64) 与 SoX；Linux/macOS 用包管理器安装 FFmpeg/SoX |
 | 容器 | 提供 Dockerfile 与 docker-compose.yml，GPU 部署需 nvidia-docker runtime |
@@ -299,7 +299,7 @@ After the first-run walkthrough, the Voice Design workbench: engine and mode nav
 
 ### Quick start
 
-**Requirements**: Windows 10/11 (64-bit) or Linux; Python 3.10+ (3.12 recommended); a NVIDIA GPU with 6.5 GB+ VRAM for local engines.
+**Requirements**: Windows 10/11 (64-bit) or Linux; Python 3.11+ (3.12 recommended); a NVIDIA GPU with 6.5 GB+ VRAM for local engines.
 
 ```bash
 git clone https://github.com/ReSerendipity/TTS-MultiModel.git
@@ -340,7 +340,7 @@ Then open <http://localhost:7869>. Sanity check: the left sidebar and the "Voice
 | Item | Details |
 |---|---|
 | OS | Windows 10/11 (64-bit) or Linux (macOS runs via the MPS backend; primary testing is on Windows) |
-| Python | 3.10+, 3.12 recommended; or extract portable WinPython into the repo root for full isolation |
+| Python | 3.11+, 3.12 recommended; or extract portable WinPython into the repo root for full isolation |
 | GPU | Local engines prefer NVIDIA CUDA (6.5 GB+ VRAM); Apple MPS works |
 | Audio | Windows needs the VC++ Redistributable (x64) and SoX; Linux/macOS use package-manager FFmpeg/SoX |
 | Containers | Dockerfile + docker-compose.yml provided; GPU deployment needs the nvidia-docker runtime |

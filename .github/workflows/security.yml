@@ -31,24 +31,27 @@ jobs:
 
       - name: Scan dependencies for known vulnerabilities
         run: |
-          # 已接受风险（2026-10-29 复审后仅剩 2 条）：protobuf 3.19.6 被 descript-audiotools
+          # 已接受风险（2026-12-26 复审后 3 条）：protobuf 3.19.6 被 descript-audiotools
           # ==0.7.2（indextts 引擎依赖）钉在 <3.20，3.x 无官方修复分支，判据与可达性分析见
           # docs/SECURITY_DEPENDABOT_TRIAGE.md §1 A19/A20。原先 20 条豁免中的 18 条（transformers
-          # A1–A17 + accelerate A18）已随 AI 栈整组迁移 5.20.2 / accelerate 1.15.0 被版本真实
-          # 消解——OSV 对 transformers@5.20.2 与 accelerate@1.15.0 均返回 0 公告，复审证据见
-          # 同一文档 §1c；镜像侧同源豁免见 .trivyignore.yaml（同样只剩 protobuf 2 条）。
+          # A1–A17 + accelerate A18）已随 AI 栈迁移被版本真实消解；transformers 于 2026-10-27
+          # 用 5.20.2 消解，2026-12-26 再因 CVE-2026-145808 升 5.25.1。
+          # pillow A22：CVE-2026-137940 目前无修复版本（OSV last_affected=13.0.0，PyPI 最新即 13.0.0），
+          # 临时豁免待上游发版，可达性分析与复审截止见分诊文档 §1d/§2 A22。
+          # 镜像侧同源豁免见 .trivyignore.yaml（protobuf 2 条 + setuptools 归因误报 1 条）。
           #
-          # 两条约束，别绕过：
-          #   1. 只豁免这 2 个号；**任何新出现的公告仍会让本步变红**；
-          #   2. 号必须绑定证据：取自 §1c 的 OSV 实测（protobuf@3.19.6 → 4 条记录 = 2 个去重
-          #      公告 PYSEC-2026-1805/1806）。上一代豁免曾发生过 4 个把长号截断出来的假号
-          #      （pip-audit 按全号精确匹配），所以现在由 D4 守卫做"工作流集合 == 分诊文档
-          #      在册集合"的双向相等断言，残缺号会被当场抓住。
-          #   3. pip-audit 没有 expiration 机制，到期复审靠人：本批豁免复审截止 2026-12-31
-          #      （载体是 issue #158，A19/A20 口径），audiotools 放开 protobuf 上界即整批注销。
+          # 三条约束，别绕过：
+          #   1. 只豁免这些号；**任何新出现的公告仍会让本步变红**；
+          #   2. 号必须绑定证据：取自 §1c/§1d 的 OSV 实测。上一代豁免曾发生过 4 个把长号截断
+          #      出来的假号（pip-audit 按全号精确匹配），所以现在由 D4 守卫做"工作流集合 ==
+          #      分诊文档在册集合"的双向相等断言，残缺号会被当场抓住。
+          #   3. pip-audit 没有 expiration 机制，到期复审靠人：protobuf 豁免复审截止 2026-12-31
+          #      （载体是 issue #158，A19/A20 口径），audiotools 放开 protobuf 上界即整批注销；
+          #      pillow 豁免复审截止 2027-03-31（A22 口径），Pillow 发布修复版本即注销。
           pip-audit -r requirements.txt --desc \
             --ignore-vuln PYSEC-2026-1805 \
-            --ignore-vuln PYSEC-2026-1806
+            --ignore-vuln PYSEC-2026-1806 \
+            --ignore-vuln CVE-2026-137940
           # 2026-08-16 本地评估 0 已知漏洞，解锁为门禁；依赖升级由 dependabot 自动跟进
 
   bandit:

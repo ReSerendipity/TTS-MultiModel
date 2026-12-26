@@ -4,7 +4,7 @@ version = "2.12.6"
 description = "TTS MultiModel - Multi-engine Text-to-Speech platform with voice cloning, voice design, and LoRA fine-tuning"
 readme = "README.md"
 license = "Apache-2.0"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 authors = [
     { name = "ReSerendipity" },
 ]
@@ -36,7 +36,6 @@ classifiers = [
     "Operating System :: Microsoft :: Windows :: Windows 11",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -71,8 +70,11 @@ dependencies = [
     #   tokenizers<=0.23.0，只能整组跳）：同期 hub 0.36.2→1.33.0、tokenizers 0.22.2→0.23.3。
     #   indextts shim（engines/indextts_tf_compat.py）按 4.53+ 断裂面回填，5.x 新增移除
     #   符号的兼容性以 CI pytest 导入测试 + 合并后真机推理冒烟为准，发布前必须完成冒烟。
+    # - 2026-12-26 为修复 CVE-2026-145808（修复版本 5.25.0）抬到 5.25.x：同期 hub 1.33.0→2.8.0，
+    #   transformers 5.25 要求 Python>=3.11（项目下限随之上调，CI 矩阵移除 3.10）；
+    #   tokenizers 0.23.3 仍满足其 >=0.23.1,<0.24 约束。默认锁集不再安装旧版 transformers。
     # tests/test_dependency_consistency.py 会核对：本声明与 requirements-lock.txt 的钉版互相满足。
-    "transformers>=5.20.2,<5.21",
+    "transformers>=5.25.0,<5.26",
     "tokenizers>=0.23.3,<0.24",
     # === AI 生态 ===
     "funasr>=1.0.0",

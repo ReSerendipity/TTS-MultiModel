@@ -14,10 +14,11 @@ D1 ``test_lock_pins_satisfy_declared_specifiers`` —— `requirements.txt` / `p
    IndexTTS 2.0/2.5 直接起不来（实测见 docs/SECURITY_DEPENDABOT_TRIAGE.md §2）。
 
 D2 ``test_engine_pinned_transformers_lineage`` —— 把"引擎实测钉版"这件事变成断言：
-   锁里必须是 `transformers==5.20.2` + `tokenizers==0.23.3` + `huggingface-hub==1.33.0`，
-   且声明必须是 `>=5.20.2,<5.21`（2026-10-28 PR #238 整组迁移，兼容层见
-   engines/indextts_tf_compat.py + engines/transformers_452_backfill.py）。谁要挪动这条
-   血统，必须按 _ENGINE_FACT 列的四件事重测后连同证据一起改。
+   锁里必须是 `transformers==5.25.1` + `tokenizers==0.23.3` + `huggingface-hub==2.8.0`，
+   且声明必须是 `>=5.25.0,<5.26`（2026-12-26 为修复 CVE-2026-145808 升级，兼容层见
+   engines/indextts_tf_compat.py + engines/transformers_452_backfill.py；transformers 5.25
+   要求 Python>=3.11，项目下限随之上调）。谁要挪动这条血统，必须按 _ENGINE_FACT 列的重测项
+   连同证据一起改。
 
 D3 ``test_accepted_risk_registers_stay_in_sync`` —— 两道扫描器的豁免集不许各自漂移：
    `.trivyignore.yaml` 的每条必须有 `expiration`（到期自动重新变红）且 id 出现在
@@ -148,9 +149,9 @@ def test_d1_guard_is_not_vacuous():
     pins = _pins(_LOCK)
     tf = pins.get("transformers")
     assert tf is not None, "锁里没有 transformers，样本失效"
-    assert _violations(pins, {"transformers": [">=5.20.2,<5.21"]}) == []
-    assert _violations(pins, {"transformers": [">=5.21"]}), "声明越过实测血统上界时必须报错，否则守卫空转"
-    assert _violations(pins, {"transformers": ["<5.20.2"]}), "声明低于实测下界时必须报错，否则守卫空转"
+    assert _violations(pins, {"transformers": [">=5.25.0,<5.26"]}) == []
+    assert _violations(pins, {"transformers": [">=5.26"]}), "声明越过实测血统上界时必须报错，否则守卫空转"
+    assert _violations(pins, {"transformers": ["<5.25.0"]}), "声明低于实测下界时必须报错，否则守卫空转"
 
     # 第二份钉版集必须真的在检查范围内，而不是挂在循环里凑数：
     # 小清单与锁共享 92 个包，能对上声明的也应 ≥20，且 #88 那个形状要能被抓到。
@@ -158,47 +159,49 @@ def test_d1_guard_is_not_vacuous():
     decl = _declared_specifiers()
     assert len([n for n in decl if n in small]) >= 20, f"小清单只对上 {len([n for n in decl if n in small])} 个声明包"
     bumped = dict(small, transformers="5.17.0", tokenizers="0.23.1")
-    assert _violations(bumped, decl), "把小清单里的 transformers 抬到 5.17.0 必须报错（Dependabot #88 的形状）"
+    assert _violations(bumped, decl), "把小清单里的 transformers 降回 5.17.0 必须报错（Dependabot 漂移的形状）"
 
 
 # ---------------------------------------------------------------------------
 # D2 引擎钉住的那条血脉
 # ---------------------------------------------------------------------------
 
-_ENGINE_FACT = """2026-10-28 起血统 = transformers==5.20.2 + tokenizers==0.23.3 +
-huggingface-hub==1.33.0：Breeze TTS 2、IndexTTS 2.0/2.5、VoxCPM2 在同一 venv 下真机冒烟通过
-（voxcpm2 合成 200 / 切换 indextts2 加载 34.5s / IndexTTS 2.5 真合成 200，440 KB WAV）。
-旧血统 4.57.3 的两处断裂由兼容层回填：engines/indextts_tf_compat.py（4.53+/5.x 的 cache 类与
-生成配置断裂）+ engines/transformers_452_backfill.py（vendored 4.52 副本缺的 18+ 符号、
-BeamHypotheses、PretrainedConfig/GenerationConfig 生成 API）。要挪动这里，必须四件事连着
-改并重测：①两处兼容层回填在新版下仍成立；②breeze_tts2/vendor 全链导入冒烟；
-③IndexTTS/VoxCPM2 真机推理回归；④docs/SECURITY_DEPENDABOT_TRIAGE.md 公告豁免清单同步复核。"""
+_ENGINE_FACT = """2026-12-26 起血统 = transformers==5.25.1 + tokenizers==0.23.3 +
+huggingface-hub==2.8.0：为修复 CVE-2026-145808（修复版本 5.25.0）从 5.20.2 升级，
+transformers 5.25 要求 Python>=3.11 与 hub>=2.4，项目下限随之上调到 3.11；
+tokenizers 0.23.3 仍在其允许区间 >=0.23.1,<0.24 内。升级后本地 overlay 导入冒烟
+check_engine_compat.py 9/9 通过（VoxCPM2/IndexTTS2/IndexTTS20 引擎模块均可导入）。
+兼容层继续由 engines/indextts_tf_compat.py（4.53+/5.x 的 cache 类与生成配置断裂）+
+engines/transformers_452_backfill.py（vendored 4.52 副本缺的 18+ 符号、BeamHypotheses、
+PretrainedConfig/GenerationConfig 生成 API）承担。要挪动这里，必须连着改并重测：
+①两处兼容层回填在新版下仍成立；②breeze_tts2/vendor 全链导入冒烟；③IndexTTS/VoxCPM2
+真机推理回归（发布前人工冒烟）；④docs/SECURITY_DEPENDABOT_TRIAGE.md 公告豁免清单同步复核。"""
 
 
 def test_engine_pinned_transformers_lineage():
-    """锁必须停在 5.20.2 / tokenizers 0.23.3 / hub 1.33.0，且声明必须带 <5.21 上界。"""
+    """锁必须停在 5.25.1 / tokenizers 0.23.3 / hub 2.8.0，且声明必须带 <5.26 上界。"""
     pins = _pins(_LOCK)
-    assert pins.get("transformers") == "5.20.2", (
+    assert pins.get("transformers") == "5.25.1", (
         f"锁里 transformers 被挪动了：{pins.get('transformers')!r}。{_ENGINE_FACT}"
     )
     assert pins.get("tokenizers") == "0.23.3", f"锁里 tokenizers 被挪动了：{pins.get('tokenizers')!r}。{_ENGINE_FACT}"
-    assert pins.get("huggingface-hub") == "1.33.0", (
+    assert pins.get("huggingface-hub") == "2.8.0", (
         f"锁里 huggingface-hub 被挪动了：{pins.get('huggingface-hub')!r}。{_ENGINE_FACT}"
     )
     specs = " ".join(_declared_specifiers().get("transformers", []))
-    assert "<5.21" in specs and ">=5.20.2" in specs, (
-        f"requirements.txt / pyproject 的 transformers 声明缺 `>=5.20.2,<5.21` 口径，"
-        f"低于 5.20.2 会退回旧血统，越过上界则超出实测血统。{_ENGINE_FACT}"
+    assert "<5.26" in specs and ">=5.25.0" in specs, (
+        f"requirements.txt / pyproject 的 transformers 声明缺 `>=5.25.0,<5.26` 口径，"
+        f"低于 5.25.0 会退回带 CVE 的旧血统，越过上界则超出实测血统。{_ENGINE_FACT}"
     )
 
 
 def test_d2_guard_is_not_vacuous():
     # 声明侧：上下界存在是本守卫的判据，越界后 _violations 应能抓到锁与声明的矛盾
-    assert "<5.21" in " ".join(_declared_specifiers().get("transformers", []))
-    assert _violations({"transformers": "4.57.3"}, {"transformers": [">=5.20.2,<5.21"]}), (
-        "锁被降回 4.57 时必须报错（旧血统，需重跑四件事）"
+    assert "<5.26" in " ".join(_declared_specifiers().get("transformers", []))
+    assert _violations({"transformers": "5.20.2"}, {"transformers": [">=5.25.0,<5.26"]}), (
+        "锁被降回带 CVE 的旧血统时必须报错（需重跑兼容层与导入冒烟）"
     )
-    assert _violations({"transformers": "5.22.0"}, {"transformers": [">=5.20.2,<5.21"]}), "锁漂到 5.22 时必须报错"
+    assert _violations({"transformers": "5.26.0"}, {"transformers": [">=5.25.0,<5.26"]}), "锁漂到 5.26+ 时必须报错"
     assert _violations({"tokenizers": "0.23.2"}, {"tokenizers": [">=0.21.0,<0.24"]}) == [], (
         "0.23 在 tokenizers 声明区间内，不该报错"
     )
@@ -222,6 +225,12 @@ def _pip_audit_ignores() -> list[str]:
     return sorted(set(re.findall(r"--ignore-vuln (PYSEC-[0-9]{4}-[0-9]{3,7})", text)))
 
 
+def _pip_audit_cve_ignores() -> list[str]:
+    """pip-audit 对无 PYSEC 号/无修复版本的公告可直接按 CVE 号豁免（A22）。"""
+    text = _SECURITY_WF.read_text(encoding="utf-8")
+    return sorted(set(re.findall(r"--ignore-vuln (CVE-[0-9]{4}-[0-9]{4,7})", text)))
+
+
 def test_accepted_risk_registers_stay_in_sync():
     """每条豁免都必须有到期时间，且它的 id 必须出现在分诊文档里。"""
     triage = _TRIAGE.read_text(encoding="utf-8")
@@ -234,6 +243,9 @@ def test_accepted_risk_registers_stay_in_sync():
     assert len(ignores) >= 2, f"只解析到 {len(ignores)} 条 pip-audit 豁免，解析已失效"
     # pip-audit 用的是 PYSEC 号，与 Trivy 的 CVE 号不同源；两者都必须在分诊文档里有账
     orphan_pysec = [p for p in ignores if p not in triage]
+    cve_ignores = _pip_audit_cve_ignores()
+    assert len(cve_ignores) >= 1, "只解析到 0 条 CVE 形式的 pip-audit 豁免，解析已失效"
+    orphan_cve = [c for c in cve_ignores if c not in triage]
 
     problems = []
     if missing_expiry:
@@ -242,6 +254,8 @@ def test_accepted_risk_registers_stay_in_sync():
         problems.append(f"这些 CVE 在分诊文档里没有对应条目：{unlogged}")
     if orphan_pysec:
         problems.append(f"这些 PYSEC 在分诊文档里没有对应条目：{orphan_pysec}")
+    if orphan_cve:
+        problems.append(f"这些 pip-audit CVE 豁免在分诊文档里没有对应条目：{orphan_cve}")
     assert not problems, "豁免与分诊记录脱节：\n  " + "\n  ".join(problems)
 
 
@@ -343,6 +357,11 @@ def test_d3_d4_guards_are_not_vacuous():
     truncated = {pid[:-1] for pid in exempted}
     assert truncated != registered, "把每个豁免号各截掉一位后仍相等，说明这条断言在空转"
     assert truncated.isdisjoint(registered), "截断后的号必须一个都对不上分诊表，否则前缀假号抓不住"
+
+    # CVE 形式豁免（无 PYSEC 号时按 CVE 号写）也必须被 D3 解析到并出现在分诊文档
+    cve_ignores = _pip_audit_cve_ignores()
+    assert "CVE-2026-137940" in cve_ignores
+    assert all(c in _TRIAGE.read_text(encoding="utf-8") for c in cve_ignores)
 
     # 输入名写错必须被抓到
     for wf in _IMAGE_WFS:

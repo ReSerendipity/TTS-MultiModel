@@ -4,12 +4,12 @@
   "project": "TTS-MultiModel",
   "display_name": "Breeze TTS 2",
   "python": {
-    "version": ">=3.10,<3.12",
+    "version": ">=3.11,<3.12",
     "packages": [
       "torch>=2.5.1",
       "torchvision>=0.20.1",
       "torchaudio>=2.5.1",
-      "transformers>=5.20.2,<5.21",
+      "transformers>=5.25.0,<5.26",
       "soundfile>=0.12.1",
       "numpy>=1.24.0"
     ]
