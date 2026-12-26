@@ -22,7 +22,7 @@ def compute_asset_version() -> str:
     if _CACHE is not None:
         return _CACHE
 
-    digest = hashlib.sha1()
+    digest = hashlib.sha1(usedforsecurity=False)  # 静态资源指纹，不用于安全校验
     for sub in ("css", "js", "fonts", "icons"):
         folder = _STATIC_DIR / sub
         if not folder.exists():
