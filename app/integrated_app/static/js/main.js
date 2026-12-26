@@ -137,14 +137,8 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     } catch(e) { console.error('[TTSApp] 网络状态监听初始化失败:', e); }
 
-    // 首次使用引导
-    if (!localStorage.getItem('app_onboarded')) {
-        var hint = document.createElement('div');
-        hint.id = 'onboard-hint';
-        hint.className = 'onboard-hint';
-        hint.innerHTML = '<div class="onboard-title">' + ((window.I18N && window.I18N['welcome']) || '欢迎使用！') + '</div><div class="onboard-steps">' + ((window.I18N && window.I18N['onboard_steps']) || '1. 输入文本 → 2. 选择音色 → 3. 点击生成') + '</div><button class="onboard-dismiss-btn" onclick="localStorage.setItem(\'app_onboarded\',\'1\');this.parentElement.remove();">' + ((window.I18N && window.I18N['got_it']) || '知道了') + '</button>';
-        document.body.appendChild(hint);
-    }
+    // P1-3：首次使用引导统一由 onboarding.js 的 5 步引导承担（localStorage key
+    // 'tts_onboarded_v2'），这里不再额外插入静态提示条，避免两套引导同时出现。
 
     // Detect scrollable tables and add hint class
     var tableContainers = document.querySelectorAll('.table-container, .history-table-wrapper');

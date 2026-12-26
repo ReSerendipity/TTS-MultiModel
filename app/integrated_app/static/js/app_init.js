@@ -5,7 +5,12 @@ document.addEventListener('DOMContentLoaded', function() {
     // 下载管理是独立整页（content 渲染在 #tab-content 内），不能再用首页标签页
     // 的 htmx 恢复逻辑覆盖它，否则用户点进 /downloads 几秒后会被“弹回”首页。
     var currentPath = window.location.pathname.replace(/\/+$/, '');
-    if (currentPath === '/downloads') return;
+    if (currentPath === '/downloads') {
+        // 整页不跑 tab 恢复，但侧栏高亮要跟上（否则用户看不出自己在哪一页）
+        var current = document.querySelector('.sidebar-item[aria-current="page"]');
+        if (current) current.classList.add('active');
+        return;
+    }
     var tabContent = document.getElementById('tab-content');
     if (tabContent && window.CURRENT_LANG) {
         // URL query 参数优先级最高，其次是 localStorage，最后是默认值

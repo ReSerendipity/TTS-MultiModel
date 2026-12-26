@@ -302,6 +302,13 @@ window.showShortcutHelp = function() {
     }
 
     overlay.classList.add('visible');
+    // P1-4：模态语义 + 焦点陷阱 + Esc 关闭（此前只有初始聚焦和关闭后归位，Tab 会跑出面板）
+    if (window.TTSModalA11y) {
+        window.TTSModalA11y.open(overlay, {
+            label: (window.I18N && window.I18N['shortcut_help']) || '快捷键',
+            onEscape: function () { window.hideShortcutHelp(); }
+        });
+    }
     // Focus first focusable element in the panel
     var firstFocusable = overlay.querySelector('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
     if (firstFocusable) firstFocusable.focus();
@@ -310,7 +317,10 @@ window.showShortcutHelp = function() {
 window.hideShortcutHelp = function(e) {
     if (e && e.target !== e.currentTarget) return;
     var overlay = document.getElementById('shortcut-help-overlay');
-    if (overlay) overlay.classList.remove('visible');
+    if (overlay) {
+        overlay.classList.remove('visible');
+        if (window.TTSModalA11y) window.TTSModalA11y.close(overlay);
+    }
     // Return focus to trigger element
     if (shortcutTriggerElement) {
         shortcutTriggerElement.focus();

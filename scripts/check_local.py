@@ -162,6 +162,10 @@ def main() -> None:
         run(fmt, "ruff format --check")
     compile_all()
     utf8_scan()
+    run(
+        [sys.executable, "scripts/check_frontend_budget.py"],
+        "前端体积/质量预算检查（CSS/JS 体积、!important、重复选择器、内联 onclick、JS 硬编码中文）",
+    )
 
     if args.mypy:
         mypy_dirs = [d for d in ("app/integrated_app",) if check_dir(d)]

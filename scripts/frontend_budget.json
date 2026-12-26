@@ -1,0 +1,11 @@
+{
+  "breakpoints": 17,
+  "css_bytes": 576037,
+  "css_important": 1004,
+  "css_max_rules": 1021,
+  "dup_selectors": 399,
+  "font_css_bytes": 1631745,
+  "inline_onclick": 259,
+  "js_bytes": 443568,
+  "js_cjk_strings": 186
+}
