@@ -107,9 +107,11 @@ jobs:
           # "repository name (ReSerendipity/<repo>) must be lowercase"），且那个源
           # tag 本就不存在。这里直接用 bash 小写展开得到与本地已 load 镜像一致的不可变 ref。
           repo_lc="${GITHUB_REPOSITORY,,}"
-          ref="${REGISTRY}/${repo_lc}:sha-${GITHUB_SHA}"
+          image="${REGISTRY}/${repo_lc}"
+          ref="${image}:sha-${GITHUB_SHA}"
           echo "resolved scan ref: $ref"
           docker image inspect "$ref" >/dev/null
+          echo "image=$image" >> "$GITHUB_OUTPUT"
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
 
       # Trivy 会先把镜像整体导出到 $TMPDIR 再逐层解包分析。本项目镜像约 10.8GB（压缩层）
@@ -182,7 +184,7 @@ jobs:
       - name: Attest SBOM for the pushed image
         uses: actions/attest-sbom@bd218ad0dbcb3e146bd073d1d9c6d78e08aa8a0b # v2
         with:
-          subject-name: ghcr.io/${{ github.repository_lower }}
+          subject-name: ${{ steps.scanref.outputs.image }}
           subject-digest: ${{ steps.push.outputs.digest }}
           sbom-path: sbom-cyclonedx.json
           push-to-registry: true
@@ -190,6 +192,6 @@ jobs:
       - name: Attest build provenance (SLSA) for the pushed image
         uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
         with:
-          subject-name: ghcr.io/${{ github.repository_lower }}
+          subject-name: ${{ steps.scanref.outputs.image }}
           subject-digest: ${{ steps.push.outputs.digest }}
           push-to-registry: true
