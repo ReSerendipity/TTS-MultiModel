@@ -314,7 +314,7 @@ def cmd_diagnose(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Family 镜像/离线更新 CLI（FAM-12）")
+    parser = argparse.ArgumentParser(description="Tauri 镜像/离线更新 CLI（FAM-12）")
     parser.add_argument("--json", action="store_true", help="单行 JSON 输出")
     parser.add_argument("--base-url", default=None, help="主更新源（默认 FAMILY_UPDATE_BASE_URL）")
     parser.add_argument("--mirror", action="append", default=[], help="镜像源，可重复")

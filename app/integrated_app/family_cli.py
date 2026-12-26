@@ -1,4 +1,4 @@
-"""Family CLI 公共契约（FAM-11）：`help --json` / `doctor` / 稳定退出码。
+"""Tauri CLI 公共契约（FAM-11）：`help --json` / `doctor` / 稳定退出码。
 
 设计目标：九个仓库的 argparse CLI 不再各写一套帮助与自检逻辑，只需在 `main()`
 最前面调用一次 :func:`handle_meta_command`，即可获得：

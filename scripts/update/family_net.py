@@ -114,7 +114,7 @@ def build_opener(proxy: str | None = None) -> urllib.request.OpenerDirector:
 
 
 def _open(url: str, *, proxy: str | None, timeout: float):
-    request = urllib.request.Request(url, headers={"User-Agent": "Family-Updater/1"})
+    request = urllib.request.Request(url, headers={"User-Agent": "Tauri-Updater/1"})
     try:
         return build_opener(proxy).open(request, timeout=timeout)
     except urllib.error.HTTPError as exc:
