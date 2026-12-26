@@ -39,6 +39,8 @@ vendor/voxcpm/
 | `core.py` | ① `VoxCPM.from_pretrained()` 增加 `revision: Optional[str]` 参数，并传给 `snapshot_download(repo_id=..., revision=...)`，用于固定 HF 版本；② `_generate()` 增加 `streaming_prefix_len: int = 4` 形参并转发给 `tts_model._generate_with_prompt_cache(...)`——该形参上游模型层早已存在，只是门面层从未透出，导致流式首包/断裂权衡无从调节 | 均有（①默认 None 时与上游等价；②默认 4 与上游模型层默认一致） | 2026-09-22 |
 | `model/voxcpm.py` | `LlamaTokenizerFast.from_pretrained(path)` 行尾加 `# nosec B615` 注释 | 无 | 2026-09-22 核对 |
 | `model/voxcpm2.py` | 同上，`# nosec B615` | 无 | 2026-09-22 核对 |
+| `modules/audiovae/audio_vae.py` | `@torch.jit.script` 改本地 `_script_if_available` 兼容装饰器（有 `torch.jit.script` 时保持 TorchScript，无则回退 eager） | 新 torch 缺失 `jit.script` 时由导入失败改为 eager 运行 | 2026-12-26 |
+| `modules/audiovae/audio_vae_v2.py` | 同上 | 同上 | 2026-12-26 |
 | `training/data.py` | `load_dataset("json", ...)` 行尾加 `# nosec B615` | 无 | 2026-09-22 核对 |
 
 > 更正记录：本文件此前只登记了 `core.py` 一项，且把它的改动描述成"added local filesystem path

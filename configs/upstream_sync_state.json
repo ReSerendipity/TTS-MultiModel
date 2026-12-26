@@ -959,11 +959,11 @@
           "upstream": "1ec3c893eb31a7f584fb839cd2b25410bc678697"
         },
         "src/voxcpm/modules/audiovae/audio_vae.py": {
-          "local": "38899180cfa8b2ffbcfc3aadc439310790efb03b",
+          "local": "116ea818d1e30c6f49a77eb401a7d738ab94c4a0",
           "upstream": "38899180cfa8b2ffbcfc3aadc439310790efb03b"
         },
         "src/voxcpm/modules/audiovae/audio_vae_v2.py": {
-          "local": "c2ad590d3feec6555666216b5795f9e8495555ce",
+          "local": "15657c7ce5e0f9ee80d52bdf443c02027387cc66",
           "upstream": "c2ad590d3feec6555666216b5795f9e8495555ce"
         },
         "src/voxcpm/modules/layers/__init__.py": {
@@ -1080,6 +1080,8 @@
         "src/voxcpm/core.py": "from_pretrained 增加 revision 参数固定 HF 版本；_generate 增加 streaming_prefix_len 形参并转发给 tts_model._generate_with_prompt_cache（上游 core 层本就没透出这个旋钮，model 层已支持，默认 4 与上游一致）。UPSTREAM_SYNC A3 落地所加。",
         "src/voxcpm/model/voxcpm.py": "LlamaTokenizerFast.from_pretrained 行尾加 # nosec B615（非行为性）",
         "src/voxcpm/model/voxcpm2.py": "同上，# nosec B615（非行为性）",
+        "src/voxcpm/modules/audiovae/audio_vae.py": "@torch.jit.script 改为 _script_if_available 兼容装饰器：torch.jit.script 存在时维持 TorchScript，缺失（新版本 torch）时回退 eager（CI Python 3.11+ 兼容）",
+        "src/voxcpm/modules/audiovae/audio_vae_v2.py": "同上，@torch.jit.script 改 _script_if_available（CI Python 3.11+ 兼容）",
         "src/voxcpm/training/data.py": "load_dataset 行尾加 # nosec B615（非行为性）"
       },
       "repo": "OpenBMB/VoxCPM",
