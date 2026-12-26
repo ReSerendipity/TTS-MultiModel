@@ -17,6 +17,8 @@ var ConfirmDialog = (function() {
         return fallback || key;
     }
 
+    var _seq = 0;
+
     function show(message, onConfirm, options) {
         options = options || {};
 
@@ -27,8 +29,15 @@ var ConfirmDialog = (function() {
         dialog.style.cssText = 'background:var(--bg-secondary);border-radius:12px;padding:24px;max-width:400px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,0.3);';
 
         var msgEl = document.createElement('p');
+        msgEl.id = 'confirm-dialog-msg-' + (++_seq);
         msgEl.style.cssText = 'color:var(--text-primary);margin-bottom:20px;font-size:14px;';
         msgEl.textContent = message;
+
+        // P1-4：弹层语义 + 焦点陷阱（Tab 不跑出弹层、Esc 等同取消、关闭后焦点回触发元素）
+        dialog.setAttribute('role', 'dialog');
+        dialog.setAttribute('aria-modal', 'true');
+        dialog.setAttribute('aria-describedby', msgEl.id);
+        dialog.setAttribute('aria-label', _t('confirm_dialog_title', '请确认'));
 
         var btnContainer = document.createElement('div');
         btnContainer.style.cssText = 'display:flex;gap:12px;justify-content:center;';
@@ -52,10 +61,24 @@ var ConfirmDialog = (function() {
         overlay.appendChild(dialog);
         document.body.appendChild(overlay);
 
-        function close() { if (overlay.parentNode) document.body.removeChild(overlay); }
-        cancelBtn.onclick = function() { close(); if (options.onCancel) options.onCancel(); };
+        function close() {
+            if (window.TTSModalA11y) window.TTSModalA11y.close(dialog);
+            if (overlay.parentNode) document.body.removeChild(overlay);
+        }
+        function cancel() { close(); if (options.onCancel) options.onCancel(); }
+        cancelBtn.onclick = cancel;
         okBtn.onclick = function() { close(); if (onConfirm) onConfirm(); };
-        overlay.onclick = function(e) { if (e.target === overlay) { close(); if (options.onCancel) options.onCancel(); } };
+        overlay.onclick = function(e) { if (e.target === overlay) cancel(); };
+
+        if (window.TTSModalA11y) {
+            window.TTSModalA11y.open(dialog, {
+                label: _t('confirm_dialog_title', '请确认'),
+                initialFocus: cancelBtn,      // 默认落在「取消」，破坏性操作更安全
+                onEscape: cancel
+            });
+        } else if (cancelBtn.focus) {
+            cancelBtn.focus();
+        }
     }
 
     // Promise 风格：确定 → true；取消 / 点遮罩 → false。用于替换原生 confirm()。

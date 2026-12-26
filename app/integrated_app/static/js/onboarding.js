@@ -1,12 +1,32 @@
 /* ==========================================================================
    P2-8 X-05: New User Onboarding — 5-Step Spotlight Tour
-   Zero external deps. Uses localStorage key 'tts_onboarded_v1' to gate.
+   Zero external deps. Uses localStorage key 'tts_onboarded_v2' to gate (P1-3: 与 main.js 的
+   app_onboarded 合并为单一标记，并迁移旧 key)。
    Steps: ① Sidebar voice design item  →  ② Text textarea  →  ③ Engine status dot
           →  ④ Generate CTA button       →  ⑤ Bottom audio player
    ========================================================================== */
 (function UXOnboarding() {
     'use strict';
-    const LS_KEY = 'tts_onboarded_v1';
+    const LS_KEY = 'tts_onboarded_v2';
+
+    /* P1-3：历史上两套引导标记（onboarding.js 的 tts_onboarded_v1 与 main.js 的 app_onboarded）
+       各写各的，导致看过 5 步引导的老用户又被顶上一个静态提示条。统一到 LS_KEY，并迁移旧标记。 */
+    (function migrateLegacyKeys() {
+        try {
+            if (!localStorage.getItem(LS_KEY) &&
+                (localStorage.getItem('tts_onboarded_v1') || localStorage.getItem('app_onboarded'))) {
+                localStorage.setItem(LS_KEY, '1');
+            }
+            localStorage.removeItem('tts_onboarded_v1');
+            localStorage.removeItem('app_onboarded');
+        } catch (e) { /* localStorage 不可用时静默降级 */ }
+    })();
+
+    /* 文案统一走 I18N，缺 key 时回落中文（避免英文/日文界面出现中文硬编码） */
+    function T(key, fallback) {
+        try { return (window.I18N && window.I18N[key]) || fallback; } catch (e) { return fallback; }
+    }
+
     /* P2-8 X-05 FIX: 无论是否已引导，都挂载 TTS_replayOnboarding；
        localStorage 闸门仅用于控制"是否自动启动引导展示" */
     const hasOnboarded = !!localStorage.getItem(LS_KEY);
@@ -26,7 +46,7 @@
             btn.id = 'btn-replay-onboarding';
             btn.className = 'tts-btn tts-btn-secondary';
             btn.style.cssText = 'width:100%;margin-top:12px;justify-content:center;';
-            btn.textContent = '🔁 重新播放新手引导';
+            btn.textContent = T('onboarding_replay', '🔁 重新播放新手引导');
             btn.onclick = (e) => { e.stopPropagation(); window.TTS_replayOnboarding(); };
             hp.appendChild(btn);
         };
@@ -61,11 +81,11 @@
                        document.querySelector('.format-selector');
 
         const steps = [
-            { el: target1, title: '① 选择工作台', desc: '侧边栏切换不同的语音合成模式：<b>语音设计</b>是最常用的"文本描述→音色"模式。' },
-            { el: target2, title: '② 输入合成文本', desc: '在这里输入你想转语音的文字。支持多语言混合，点击右上角 <b>试试示例文本</b> 可一键填充示例。' },
-            { el: target3, title: '③ 查看引擎状态', desc: '这里实时显示当前引擎加载情况。第一次加载需要约 30 秒，请耐心等待绿灯亮起。' },
-            { el: target4, title: '④ 点击生成试听', desc: '调好参数后，按这个按钮即可开始生成语音。快捷键 <kbd>Ctrl</kbd>+<kbd>Enter</kbd> 更顺手。' },
-            { el: target5, title: '⑤ 播放与导出', desc: '底部播放栏会自动加载生成结果。支持 <b>WAV</b> / <b>MP3</b> 双格式下载，历史记录永久保存。' },
+            { el: target1, title: T('onboarding_step1_title', '① 选择工作台'), desc: T('onboarding_step1_desc', '侧边栏切换不同的语音合成模式：<b>语音设计</b>是最常用的"文本描述→音色"模式。') },
+            { el: target2, title: T('onboarding_step2_title', '② 输入合成文本'), desc: T('onboarding_step2_desc', '在这里输入你想转语音的文字。支持多语言混合，点击右上角 <b>试试示例文本</b> 可一键填充示例。') },
+            { el: target3, title: T('onboarding_step3_title', '③ 查看引擎状态'), desc: T('onboarding_step3_desc', '这里实时显示当前引擎加载情况。第一次加载需要约 30 秒，请耐心等待绿灯亮起。') },
+            { el: target4, title: T('onboarding_step4_title', '④ 点击生成试听'), desc: T('onboarding_step4_desc', '调好参数后，按这个按钮即可开始生成语音。快捷键 <kbd>Ctrl</kbd>+<kbd>Enter</kbd> 更顺手。') },
+            { el: target5, title: T('onboarding_step5_title', '⑤ 播放与导出'), desc: T('onboarding_step5_desc', '底部播放栏会自动加载生成结果。支持 <b>WAV</b> / <b>MP3</b> 双格式下载，历史记录永久保存。') },
         ].filter(s => s.el);
 
         if (steps.length < 3) return;
@@ -111,7 +131,7 @@
             const btn = document.createElement('button');
             btn.className = 'tts-btn tts-btn-secondary';
             btn.style.cssText = 'width:100%;margin-top:12px;justify-content:center;';
-            btn.textContent = '🔁 重新播放新手引导';
+            btn.textContent = T('onboarding_replay', '🔁 重新播放新手引导');
             btn.onclick = (e) => { e.stopPropagation(); window.TTS_replayOnboarding(); };
             hp.appendChild(btn);
         }, 1500);
@@ -126,16 +146,16 @@
         spotlight.style.height = r.height + 'px';
         card.innerHTML = `
             <div style="font-size:var(--font-size-xs,12px);color:var(--accent-primary);font-weight:600;letter-spacing:.08em;
-                text-transform:uppercase;margin-bottom:6px;">第 ${idx + 1} / ${steps.length} 步</div>
+                text-transform:uppercase;margin-bottom:6px;">${T('onboarding_step_counter', '第 {n} / {total} 步').replace('{n}', idx + 1).replace('{total}', steps.length)}</div>
             <h3 style="margin:0 0 8px;font-size:var(--font-size-lg,18px);font-weight:700;">${step.title}</h3>
             <div style="color:var(--text-secondary);font-size:var(--font-size-sm,13px);margin-bottom:18px;">${step.desc}</div>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
-                <button id="ob-skip" class="tts-btn tts-btn-secondary" style="padding:0 var(--space-3,12px);height:32px;">跳过</button>
+                <button id="ob-skip" class="tts-btn tts-btn-secondary" style="padding:0 var(--space-3,12px);height:32px;">${T('onboarding_skip', '跳过')}</button>
                 <div style="display:flex;align-items:center;gap:8px;">
                     <button id="ob-prev" class="tts-btn tts-btn-secondary" style="padding:0 var(--space-3,12px);height:32px;"
-                        ${idx === 0 ? 'disabled' : ''}>上一步</button>
+                        ${idx === 0 ? 'disabled' : ''}>${T('onboarding_prev', '上一步')}</button>
                     <button id="ob-next" class="tts-btn tts-btn-primary" style="height:32px;">
-                        ${idx === steps.length - 1 ? '🎉 完成' : '下一步 →'}
+                        ${idx === steps.length - 1 ? T('onboarding_done', '🎉 完成') : T('onboarding_next', '下一步 →')}
                     </button>
                 </div>
             </div>

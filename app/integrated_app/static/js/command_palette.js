@@ -43,6 +43,10 @@
       this.activeIndex = -1;
       this._renderResults('');
       var self = this;
+      // P1-4：模态语义 + 焦点陷阱；初始焦点落在搜索框
+      if (window.TTSModalA11y) {
+        window.TTSModalA11y.open(this.overlay, { label: (window.I18N && window.I18N['command_palette']) || '命令面板' });
+      }
       setTimeout(function() { self.input.focus(); }, 50);
       document.body.style.overflow = 'hidden';
     },
@@ -51,6 +55,7 @@
       if (!this.overlay) return;
       this.isOpen = false;
       this.overlay.classList.remove('active');
+      if (window.TTSModalA11y) window.TTSModalA11y.close(this.overlay);
       document.body.style.overflow = '';
     },
 

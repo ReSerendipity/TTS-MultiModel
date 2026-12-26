@@ -151,6 +151,15 @@ window.TTSForm = (function() {
                     var domTargetId = (evt.detail.target.getAttribute && evt.detail.target.getAttribute('id')) || '';
                     if (targetId === config.resultId || domTargetId === config.resultId) {
                         setBtnState(null);
+                        if (window.__genCancelRequested) {
+                            // 用户主动取消：请求被 htmx:abort 中断，
+                            // 不能按“生成失败”处理（否则会弹错误提示 + 按钮残留 error 态）
+                            window.__genCancelRequested = false;
+                            setBtnState(null);
+                            applyBusyTip(false);
+                            submitBtn.disabled = false;
+                            return;
+                        }
                         var isSuccessful = evt.detail.successful !== false && !(evt.detail.xhr && evt.detail.xhr.status >= 400);
                         if (isSuccessful) {
                             setBtnState('btn-success');
