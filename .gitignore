@@ -26,7 +26,6 @@ get-pip.py
 
 # IDE
 .vscode/
-.idea/
 *.swp
 *.swo
 *.bak
@@ -36,7 +35,6 @@ get-pip.py
 *.lnk
 *.tmproj
 *.iml
-.idea/workspace.xml
 .mypy_cache/
 .ruff_cache/
 .pyright/
