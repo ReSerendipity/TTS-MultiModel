@@ -1080,10 +1080,33 @@
         if (!s.available || !s.needs_acceptance) return;
         document.getElementById('licenseText').textContent =
           ` 许可版本 ${s.product.license_version} / EULA ${s.product.eula_version} 需要重新确认。`;
-        document.getElementById('licenseBanner').style.display = 'block';
+        const banner = document.getElementById('licenseBanner');
+        // 横幅在 .app-shell 之前占一行：app-shell 是 height:100vh，不收缩会把侧边栏
+        // 页脚（主题/语言/字体/帮助）顶出视口且 body overflow:clip 无法滚动
+        // （2026-12-28 E2E help_drawer 超时根因）。显示时按横幅实际高度收缩，隐藏时还原。
+        const fitShell = () => {
+          const shell = document.querySelector('.app-shell');
+          const sidebar = document.querySelector('.sidebar');
+          if (!shell) return;
+          if (banner.style.display === 'none') {
+            shell.style.removeProperty('height');
+            shell.style.removeProperty('max-height');
+            shell.style.removeProperty('min-height');
+            if (sidebar) sidebar.style.removeProperty('height');
+            return;
+          }
+          const h = `calc(100vh - ${banner.offsetHeight}px)`;
+          shell.style.setProperty('height', h, 'important');
+          shell.style.setProperty('max-height', h, 'important');
+          shell.style.setProperty('min-height', h, 'important');
+          if (sidebar) sidebar.style.setProperty('height', '100%', 'important');
+        };
+        banner.style.display = 'block';
+        fitShell();
+        window.addEventListener('resize', fitShell);
         document.getElementById('licenseAccept').onclick = async () => {
           const a = await fetch('/api/license/accept', {method:'POST', headers:{'Content-Type':'application/json','X-CSRF-Token':(window.getCsrfToken ? window.getCsrfToken() : '')}, body:'{}'});
-          if (a.ok) document.getElementById('licenseBanner').style.display = 'none';
+          if (a.ok) { banner.style.display = 'none'; fitShell(); }
         };
       } catch (e) { /* 许可接口不可用时不阻断主流程 */ }
     })();
