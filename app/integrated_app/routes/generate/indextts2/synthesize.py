@@ -207,9 +207,9 @@ async def generate_indextts2(
     target_duration: float = Form(0.0),
     duration_scale: float = Form(1.0),
     text_normalization: str = Form("true"),
-    tempo_factor: float = Form(1.0),
+    tempo_factor: float = Form(1.0, ge=0.5, le=2.0),
     voice_enhancement: str = Form("false"),
-    target_lufs: float = Form(-16.0),
+    target_lufs: float = Form(-16.0, ge=-30.0, le=0.0),
     has_consent: bool = Form(False),
     expected_engine: str = Form(""),
 ) -> HTMLResponse:

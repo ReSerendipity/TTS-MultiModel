@@ -34,9 +34,9 @@ async def generate_breeze_clone(
     ref_audio: UploadFile | None = File(None),
     seed: int = Form(-1),
     random_seed: str = Form("true"),
-    tempo_factor: float = Form(1.0),
+    tempo_factor: float = Form(1.0, ge=0.5, le=2.0),
     voice_enhancement: str = Form("false"),
-    target_lufs: float = Form(-16.0),
+    target_lufs: float = Form(-16.0, ge=-30.0, le=0.0),
 ) -> HTMLResponse:
     """Voice Clone 生成端点（HTMX 片段返回）。"""
     # 服务端引擎门禁（与模板 JS 守卫同口径：页面引擎与激活引擎分家时阻断）

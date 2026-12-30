@@ -708,7 +708,11 @@ async def load_reference_audio(
 
     try:
         content: bytes = await file.read()
-        filename: str = f"{prefix}_{file.filename}"
+        # P1-2：客户端 multipart filename 不可信，必须用 basename + 随机前缀收敛，
+        # 与 save_uploaded_audio / path_guard 的路径安全口径一致。
+        safe_basename: str = os.path.basename(file.filename or "")
+        safe_basename = "".join(c for c in safe_basename if c not in ("/", "\\", "\x00"))
+        filename: str = f"{prefix}_{uuid.uuid4().hex[:12]}_{safe_basename}"
         filepath: str = os.path.join(output_dir, filename)
 
         os.makedirs(output_dir, exist_ok=True)

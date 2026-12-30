@@ -489,19 +489,21 @@ async def lora_load_endpoint(request: Request) -> Response:
         lora_path = body.get("lora_path", "")
         if not lora_path:
             return JSONResponse({"status": "error", "message": "lora_path is required"})
-        # L3 整改：LoRA 路径白名单 —— 仅允许项目内 lora/ 目录，拒绝任意绝对路径
-        _lora_root = os.path.abspath(
+        # L3 整改 + P1-3：LoRA 路径白名单 —— realpath 解析符号链接，仅允许项目内 lora/ 目录
+        _lora_root = os.path.realpath(
             os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "lora")
         )
-        _abs_path = os.path.abspath(lora_path)
-        if _abs_path != _lora_root and not _abs_path.startswith(_lora_root + os.sep):
+        _real_path = os.path.realpath(lora_path)
+        if _real_path != _lora_root and not _real_path.startswith(_lora_root + os.sep):
             return JSONResponse({"status": "error", "message": "lora_path 必须在允许的目录内 (lora/)"})
-        success = fn_voxcpm_load_lora(lora_path)
+        # 响应仅回显相对名称，避免暴露服务端绝对路径
+        _display_name = os.path.basename(_real_path.rstrip(os.sep)) or "lora"
+        success = fn_voxcpm_load_lora(_real_path)
         if success:
             from ..security.audit import log_audit
 
-            log_audit("lora_load", detail=lora_path, outcome="success")
-            return JSONResponse({"status": "ok", "message": f"LoRA loaded: {lora_path}"})
+            log_audit("lora_load", detail=_display_name, outcome="success")
+            return JSONResponse({"status": "ok", "message": f"LoRA loaded: {_display_name}"})
         return JSONResponse({"status": "error", "message": "LoRA load returned False"})
     except HTTPException:
         raise

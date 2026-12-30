@@ -110,9 +110,9 @@ async def generate_voxcpm_script(
     steps: int = Form(10, ge=1, le=200),
     seed: int = Form(-1),
     persona_names: str = Form(""),
-    tempo_factor: float = Form(1.0),
+    tempo_factor: float = Form(1.0, ge=0.5, le=2.0),
     voice_enhancement: str = Form("false"),
-    target_lufs: float = Form(-16.0),
+    target_lufs: float = Form(-16.0, ge=-30.0, le=0.0),
 ) -> HTMLResponse:
     """VoxCPM2 剧本工坊多角色批量生成路由。
 

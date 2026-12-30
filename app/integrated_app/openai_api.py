@@ -424,6 +424,9 @@ class BatchStatus(str, Enum):
 #: 批量任务的终态集合：进入这些状态后不可再取消，只能清理记录。
 #: 必须与 ``BatchStatus`` 保持一致 —— 曾遗漏 PARTIAL（该值在 540 行确实会被赋值），
 #: 导致部分完成的批次仍可"取消"，并对一个已经结束的任务返回 status=cancelled。
+#: 终态批量任务记录保留时长（秒）
+_BATCH_RECORD_TTL_S: int = 3600
+
 _TERMINAL_BATCH_STATUS: frozenset[str] = frozenset(
     {
         BatchStatus.COMPLETED.value,
@@ -483,8 +486,20 @@ class BatchGenerationManager:
         """
         batch_id = str(uuid.uuid4())
 
-        # 初始化批量任务状态
+        # P1-5：清理超过 TTL 的终态任务记录，避免长期运行下 _batches 无限增长
+        now = time.time()
         with self._lock:
+            stale_ids = [
+                bid
+                for bid, rec in self._batches.items()
+                if rec.get("finished_at")
+                and now - float(rec["finished_at"]) > _BATCH_RECORD_TTL_S
+                and (rec["status"].value if isinstance(rec["status"], BatchStatus) else rec["status"])
+                in _TERMINAL_BATCH_STATUS
+            ]
+            for bid in stale_ids:
+                self._batches.pop(bid, None)
+
             self._batches[batch_id] = {
                 "status": BatchStatus.PENDING,
                 "total": len(texts),
@@ -526,11 +541,27 @@ class BatchGenerationManager:
             batch["status"] = BatchStatus.IN_PROGRESS
             batch["started_at"] = time.time()
 
+        # P1-5：批量与 WebUI 生成共用 per-engine 信号量，守住单 Worker 显存串行约束
+        from .routes.generate.utils_core import _gen_semaphore_timeout, _get_generation_semaphore
+
+        engine_name = _MODEL_ENGINE_MAP.get(params.get("model", "tts-1"), "voxcpm2")
+        engine_sem = await _get_generation_semaphore(engine_name)
+
         async def _process_item(index: int, text: str) -> None:
             """处理单个生成项。"""
             async with self._semaphore:
                 # 检查取消状态
                 if self._cancel_manager.is_cancelled(batch_id):
+                    return
+
+                try:
+                    await asyncio.wait_for(engine_sem.acquire(), timeout=_gen_semaphore_timeout())
+                except asyncio.TimeoutError:
+                    logger.warning("[BatchGenerationManager] 项 %d 等待生成槽位超时", index)
+                    with self._lock:
+                        batch = self._batches.get(batch_id)
+                        if batch is not None:
+                            batch["failed"] += 1
                     return
 
                 task_id = self._cancel_manager.register()
@@ -554,6 +585,7 @@ class BatchGenerationManager:
                             batch["failed"] += 1
                 finally:
                     self._cancel_manager.unregister(task_id)
+                    engine_sem.release()
 
         # 并发执行所有项
         tasks = [_process_item(i, text) for i, text in enumerate(texts)]

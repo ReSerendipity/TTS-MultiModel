@@ -134,8 +134,9 @@ impl PythonProcess {
         let port = find_free_port()?;
         self.port = port;
 
-        // 确定 Python 可执行文件路径
-        let python_exe = self.runtime_dir.join("python.exe");
+        // 确定 Python 可执行文件路径（P1-10：跨平台可执行名，避免非 Windows 硬编码 python.exe）
+        let python_name = if cfg!(windows) { "python.exe" } else { "python" };
+        let python_exe = self.runtime_dir.join(python_name);
         if !python_exe.exists() {
             return Err(anyhow!("Python 可执行文件不存在: {}", python_exe.display()));
         }
@@ -154,9 +155,9 @@ impl PythonProcess {
         ));
         let log_writer = std::fs::File::create(&log_file)?;
 
-        // 启动子进程
-        let child = Command::new(&python_exe)
-            .arg(&start_script)
+        // 启动子进程（CREATE_NO_WINDOW 仅 Windows 有意义，非 Windows 必须 cfg 隔离）
+        let mut cmd = Command::new(&python_exe);
+        cmd.arg(&start_script)
             .arg("--port")
             .arg(port.to_string())
             .arg("--host")
@@ -165,9 +166,10 @@ impl PythonProcess {
             .stdout(Stdio::from(log_writer.try_clone()?))
             .stderr(Stdio::from(log_writer))
             .env("PYTHONNOUSERSITE", "1")
-            .env("PYTHONUNBUFFERED", "1")
-            .creation_flags(0x08000000) // CREATE_NO_WINDOW
-            .spawn()?;
+            .env("PYTHONUNBUFFERED", "1");
+        #[cfg(windows)]
+        cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
+        let child = cmd.spawn()?;
 
         self.child = Some(child);
         self.status = PythonStatus::Starting;

@@ -287,7 +287,7 @@ async def write_history_and_save_audio(
         engine: 引擎标识，如 "voxcpm2" / "indextts2"。
 
     Returns:
-        音频访问 URL 字符串，形如 "/api/audio/generated/{task_id}_{ts}.wav"
+        音频访问 URL 字符串，形如 "/api/audio/{task_id}_{ts}.wav"
 
     Raises:
         PermissionError: 目标目录不可写时抛出，交由全局 error_handler 返回 500。
@@ -334,7 +334,7 @@ async def write_history_and_save_audio(
         },
     )
 
-    return f"/api/audio/generated/{filename}"
+    return f"/api/audio/{filename}"
 
 
 def build_generation_error_response(

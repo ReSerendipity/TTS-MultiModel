@@ -29,6 +29,10 @@ from typing import Any
 SCHEMA = "tts-persona-bundle/1"
 _NAME_RE = re.compile(r"^[\w\u4e00-\u9fff-]{1,50}$")
 _ALLOWED_SUFFIXES = {".wav", ".txt", ".metadata.json", ".pt", ".json"}
+#: P1-1：ZIP 解压炸弹防护（单成员 / 累计解压上限 / 压缩比上限）
+_MAX_MEMBER_UNCOMPRESSED_BYTES = 100 * 1024 * 1024
+_MAX_TOTAL_UNCOMPRESSED_BYTES = 500 * 1024 * 1024
+_MAX_COMPRESSION_RATIO = 100
 
 
 class BundleError(ValueError):
@@ -77,6 +81,7 @@ def import_bundle(zip_path: str | Path, persona_dir: str | Path, *, overwrite: b
         if not isinstance(entries, list):
             raise BundleError("manifest.personas 必须是数组")
 
+        total_uncompressed = 0
         for entry in entries:
             name = _safe_name(str(entry.get("name", "")))
             files = entry.get("files") or []
@@ -91,13 +96,33 @@ def import_bundle(zip_path: str | Path, persona_dir: str | Path, *, overwrite: b
                     safe = os.path.basename(str(filename))
                     if safe != str(filename) or Path(safe).suffix.lower() not in _ALLOWED_SUFFIXES:
                         raise BundleError(f"{name}: 非法文件名 {filename!r}")
-                    if not safe.startswith(name):
+                    # P1-1：严格匹配 <name>.<allowed>，禁止 startswith(name) 放过
+                    # name="a" 时 "ab.wav" 覆盖其他音色文件的跨音色越权写。
+                    allowed_names = {f"{name}{suffix}" for suffix in (".wav", ".txt", ".metadata.json", ".pt")}
+                    if safe not in allowed_names:
                         raise BundleError(f"{name}: 文件不属于该音色 {safe!r}")
                     member = f"personas/{safe}"
                     try:
-                        data = zf.read(member)
+                        info = zf.getinfo(member)
                     except KeyError as exc:
                         raise BundleError(f"{name}: 包内缺少 {member}") from exc
+                    if info.file_size > _MAX_MEMBER_UNCOMPRESSED_BYTES:
+                        raise BundleError(
+                            f"{name}: 文件解压后超过单文件上限 {_MAX_MEMBER_UNCOMPRESSED_BYTES // (1024 * 1024)}MB"
+                        )
+                    if info.compress_size > 0 and info.file_size / info.compress_size > _MAX_COMPRESSION_RATIO:
+                        raise BundleError(f"{name}: 压缩比异常，疑似 ZIP 炸弹: {safe!r}")
+                    try:
+                        data = zf.read(info)
+                    except (KeyError, zipfile.BadZipFile, RuntimeError, OSError) as exc:
+                        raise BundleError(f"{name}: 读取包内文件失败 {member}: {exc}") from exc
+                    if len(data) > _MAX_MEMBER_UNCOMPRESSED_BYTES:
+                        raise BundleError(f"{name}: 文件解压后超过单文件上限")
+                    total_uncompressed += len(data)
+                    if total_uncompressed > _MAX_TOTAL_UNCOMPRESSED_BYTES:
+                        raise BundleError(
+                            f"{name}: 解压总量超过 {_MAX_TOTAL_UNCOMPRESSED_BYTES // (1024 * 1024)}MB 上限"
+                        )
                     (Path(tmp) / safe).write_bytes(data)
                 for item in Path(tmp).iterdir():
                     os.replace(item, root / item.name)
