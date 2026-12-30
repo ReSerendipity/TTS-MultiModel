@@ -245,10 +245,18 @@ def run_isolated_breeze(args: Any, mode: str) -> dict[str, Any] | None:
     cmd.append("--no-remote")
     cmd.append("--json")
 
+    # P0-2 补偿控制：隔离 venv 钉 transformers 4.57.3（5.x 产物为噪音，见顶部实测），
+    # 该版本存在若干与「远距离下载自定义生成代码 / 模型 pin 绕过」相关的公告。
+    # Breeze 权重全部来自本地模型目录，故强制离线 + 禁止隐式 token，切断远端代码下载面。
+    isolated_env = dict(os.environ)
+    isolated_env["HF_HUB_OFFLINE"] = "1"
+    isolated_env["TRANSFORMERS_OFFLINE"] = "1"
+    isolated_env["HF_HUB_DISABLE_IMPLICIT_TOKEN"] = "1"
     try:
         completed = subprocess.run(
             cmd,
             cwd=str(_PROJECT_ROOT),
+            env=isolated_env,
             capture_output=True,
             text=True,
             timeout=1800,  # 模型冷加载 + 长文本生成

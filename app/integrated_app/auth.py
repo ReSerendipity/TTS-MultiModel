@@ -210,6 +210,8 @@ class APIAuthMiddleware(BaseHTTPMiddleware):
         # M6 整改：SSE 端点允许 Bearer header 或 ?token= query（EventSource 无法自定义 Header）
         if path.startswith("/api/sse"):
             if self._authorize_request(request):
+                # Bearer 已通过恒定时间校验：给内层 CSRF 中间件打标，放行程序化请求
+                request.state.api_auth_bearer = True
                 return await call_next(request)
             self._audit_auth_failure(request)
             return self._unauthorized_response()
@@ -218,6 +220,10 @@ class APIAuthMiddleware(BaseHTTPMiddleware):
         if path.startswith(("/api/", "/v1/")):
             auth_header = request.headers.get("Authorization", "")
             if self._verify_bearer(auth_header):
+                # P0-1：Bearer 与 CSRF 双轨解耦——已通过 Bearer 认证的程序化调用
+                # 不再被内层 Double-Submit Cookie 校验拦截；浏览器无 Bearer 时仍走 CSRF。
+                # scope["state"] 在 BaseHTTPMiddleware 各层间共享，下游 CSRF 可读到此标记。
+                request.state.api_auth_bearer = True
                 return await call_next(request)
             self._audit_auth_failure(request)
             return self._unauthorized_response()

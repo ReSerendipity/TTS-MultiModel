@@ -1,0 +1,11 @@
+# Breeze TTS 2 隔离 venv 的精确依赖（单一事实源）
+#
+# 为什么与主环境 transformers 5.25.x 不同：
+#   Breeze 上游锁 transformers 4.57.3；主环境 5.x + tf5_compat 产出的中英文音频
+#   经人工试听确认全部是噪音（数值证据见 app/integrated_app/breeze_runtime.py 顶部）。
+#   因此采用隔离 venv 子进程 + 离线本地权重，详见 docs/SECURITY_DEPENDABOT_TRIAGE.md §1e。
+#
+# 安全约束：此环境仅加载本地权重（HF_HUB_OFFLINE=1 / TRANSFORMERS_OFFLINE=1），
+# 不启用 trust_remote_code；任何版本调整必须先做真机试听与安全分诊。
+transformers==4.57.3
+qwen-tts==0.1.1

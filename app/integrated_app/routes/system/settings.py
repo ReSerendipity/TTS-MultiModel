@@ -69,6 +69,7 @@ BLACKLIST_PATHS: frozenset = frozenset(
         ("api_auth", "token"),  # 同上
         ("environment",),  # 环境变量设置在启动早期
         ("i18n",),  # i18n 配置改动需要重启重载 locale
+        ("security",),  # P0-5：内容安全/水印/完整性自检等运行期安全开关一律禁止热改
     }
 )
 
@@ -91,6 +92,8 @@ FIELD_RANGES: dict[tuple, tuple] = {
     ("audio_player", "waveform_steps"): (20, 5000),
     ("audio_player", "progress_update_ms"): (10, 5000),
 }
+
+# _UPDATE_MODELS / ALLOWED_UPDATE_PATHS 定义在下方 Pydantic 模型之后
 
 
 # ---------------------------------------------------------------------------
@@ -203,7 +206,7 @@ class AudioPlayerSettingsUpdate(BaseModel):
 class SettingsUpdateRequest(BaseModel):
     """运行时设置部分更新请求（所有字段 Optional，未传则保持原值）。"""
 
-    model_config = {"extra": "allow"}
+    model_config = {"extra": "forbid"}
 
     server: ServerSettingsUpdate | None = None
     generation: GenerationDefaultsUpdate | None = None
@@ -211,6 +214,22 @@ class SettingsUpdateRequest(BaseModel):
     ui: UISettingsUpdate | None = None
     sse: SSESettingsUpdate | None = None
     audio_player: AudioPlayerSettingsUpdate | None = None
+
+
+#: 允许热更新的顶层段 → Pydantic 部分更新模型（单一事实源）
+_UPDATE_MODELS: dict[str, type[BaseModel]] = {
+    "server": ServerSettingsUpdate,
+    "generation": GenerationDefaultsUpdate,
+    "memory": MemorySettingsUpdate,
+    "ui": UISettingsUpdate,
+    "sse": SSESettingsUpdate,
+    "audio_player": AudioPlayerSettingsUpdate,
+}
+
+#: P0-5：可热更新字段白名单——未列入的任意键（含 security.* / api_auth.*）一律拒绝
+ALLOWED_UPDATE_PATHS: frozenset[tuple[str, ...]] = frozenset(
+    (section, field) for section, model in _UPDATE_MODELS.items() for field in model.model_fields
+)
 
 
 class SettingsResponse(BaseModel):
@@ -362,6 +381,24 @@ def _check_blacklist(patch: dict[str, Any], prefix: tuple = ()) -> str | None:
     return None
 
 
+def _check_allowlist(patch: dict[str, Any], prefix: tuple = ()) -> str | None:
+    """P0-5：白名单校验，返回第一个不允许写入的路径描述，全部合法返回 None。
+
+    顶层允许 ``_UPDATE_MODELS`` 中的段名；段内仅允许 ``ALLOWED_UPDATE_PATHS``
+    列出的字段，且字段值不得是嵌套 dict（防止向 config.yaml 注入任意子结构）。
+    """
+    for k, v in patch.items():
+        path = prefix + (k,)
+        if not prefix and k in _UPDATE_MODELS and isinstance(v, dict):
+            for fk, fv in v.items():
+                field_path = path + (fk,)
+                if field_path not in ALLOWED_UPDATE_PATHS or isinstance(fv, dict):
+                    return ".".join(field_path)
+            continue
+        return ".".join(path)
+    return None
+
+
 def _validate_ranges(patch: dict[str, Any], prefix: tuple = ()) -> str | None:
     """对传入的 patch 做数值范围校验；第一个非法字段返回描述，没发现返回 None。"""
     for k, v in patch.items():
@@ -378,29 +415,27 @@ def _validate_ranges(patch: dict[str, Any], prefix: tuple = ()) -> str | None:
 
 
 def _apply_patch_to_runtime(patch: dict[str, Any]) -> None:
-    """把 patch 的值同步到内存单例 AppConfig（浅同步：仅支持已存在字段）。"""
+    """把 patch 的值同步到内存单例 AppConfig（经 Pydantic 校验，禁止裸 setattr）。"""
     try:
+        from pydantic import ValidationError as PydanticValidationError
+
         from ...config import get_config
 
         cfg = get_config()
+        pyd_cfg = getattr(cfg, "pydantic_config", None)
+        if pyd_cfg is None:
+            return
         for section_name, section_value in patch.items():
-            if not isinstance(section_value, dict):
+            if not isinstance(section_value, dict) or section_name not in _UPDATE_MODELS:
                 continue
-            if not hasattr(cfg, section_name):
+            target = getattr(pyd_cfg, section_name, None)
+            if not isinstance(target, BaseModel):
                 continue
-            target = getattr(cfg, section_name)
-            # 对子模型逐个 setattr（Pydantic BaseModel 或 AppConfig 普通 dataclass）
-            for fk, fv in section_value.items():
-                try:
-                    if hasattr(target, fk):
-                        object.__setattr__(target, fk, fv)
-                    elif hasattr(cfg, section_name):
-                        # fallback：直接改 dict-like
-                        with contextlib.suppress(TypeError, KeyError):
-                            target[fk] = fv
-                except (AttributeError, TypeError, ValueError):
-                    pass
-    except (ImportError, AttributeError, TypeError) as exc:
+            # 用完整 model_dump 作基线做 Pydantic 校验，再整体替换子模型；
+            # 绕过校验的 object.__setattr__ 会把任意类型/范围写入运行期配置。
+            validated = target.__class__.model_validate({**target.model_dump(), **section_value})
+            setattr(pyd_cfg, section_name, validated)
+    except (ImportError, AttributeError, TypeError, PydanticValidationError) as exc:
         logger.warning(f"运行时内存配置同步失败（非致命，下次启动生效）: {exc}")
 
 
@@ -611,7 +646,15 @@ async def update_settings(request: Request) -> dict[str, Any]:
             detail="请求体必须是 JSON 对象",
         )
 
-    # 1) 黑名单校验
+    # 0) P0-5 白名单校验：仅允许已声明的可热更新字段，安全开关一律不可热改
+    disallowed = _check_allowlist(payload)
+    if disallowed:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"字段 '{disallowed}' 不在可热更新白名单内，请重启应用前手动修改 config.yaml",
+        )
+
+    # 1) 黑名单校验（双保险，保留既有语义）
     hit_path = _check_blacklist(payload)
     if hit_path:
         raise HTTPException(

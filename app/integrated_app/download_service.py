@@ -775,7 +775,27 @@ def _unused(*args: Any) -> None:  # 占位：保留扩展点
 # 产物经人工试听确认是噪音）。安装页提供一键建隔离 venv，不改动主环境依赖。
 # 本段只用标准库 + subprocess，引导解释器（无 torch）亦可运行。
 
-_BREEZE_VENV_REQUIRED = {"transformers": "4.57.3", "qwen-tts": "0.1.1"}
+#: Breeze 隔离 venv 精确依赖的单一事实源（与 scripts/setup_breeze_venv.py 共用）
+_BREEZE_VENV_REQUIREMENTS_PATH = os.path.join(PROJECT_ROOT, "configs", "breeze-venv-requirements.txt")
+
+
+def _breeze_venv_required() -> dict[str, str]:
+    """从 configs/breeze-venv-requirements.txt 解析精确版本；缺失时回退内置常量。"""
+    required: dict[str, str] = {}
+    try:
+        with open(_BREEZE_VENV_REQUIREMENTS_PATH, encoding="utf-8") as handle:
+            for line in handle:
+                line = line.strip()
+                if not line or line.startswith("#") or "==" not in line:
+                    continue
+                name, version = line.split("==", 1)
+                required[name.strip().lower()] = version.strip()
+    except OSError:
+        pass
+    return required or {"transformers": "4.57.3", "qwen-tts": "0.1.1"}
+
+
+_BREEZE_VENV_REQUIRED = _breeze_venv_required()
 
 
 def _breeze_venv_dir() -> str:
@@ -880,16 +900,9 @@ def install_breeze_venv(
     if python is None:
         raise RuntimeError(f"venv 解释器不存在: {venv_dir}")
 
-    report("deps", 0.25, "安装 transformers==4.57.3 + qwen-tts==0.1.1 ...")
+    report("deps", 0.25, "安装 Breeze 隔离依赖（configs/breeze-venv-requirements.txt）...")
     result = subprocess.run(
-        [
-            python,
-            "-m",
-            "pip",
-            "install",
-            "transformers==4.57.3",
-            "qwen-tts==0.1.1",
-        ],
+        [python, "-m", "pip", "install", "-r", _BREEZE_VENV_REQUIREMENTS_PATH],
         capture_output=True,
         text=True,
         check=False,
