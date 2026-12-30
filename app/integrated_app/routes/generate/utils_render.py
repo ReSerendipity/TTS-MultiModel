@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 from .utils_common import *  # noqa: F401,F403
 from .utils_common import (  # noqa: F401
     _CLIENT_MESSAGE_MAX_LENGTH,
@@ -420,7 +422,9 @@ async def save_uploaded_audio(
     # P0 安全整改：参考音频时长 + 语音活动门槛（拒绝过短/超长/近静音文件）。
     # 与独立 /api/upload/audio 共用同一配置读取和质量校验函数。
     min_sec, max_sec = _get_reference_audio_duration_limits()
-    quality_err = validate_reference_audio_quality(
+    # P2-2：解码校验在线程池执行，避免阻塞 FastAPI 事件循环
+    quality_err = await asyncio.to_thread(
+        validate_reference_audio_quality,
         upload_path,
         min_seconds=min_sec,
         max_seconds=max_sec,

@@ -401,7 +401,7 @@ class TaskCancelManager:
         try:
             await asyncio.wait_for(event.wait(), timeout=timeout)
             return True
-        except asyncio.TimeoutError:
+        except TimeoutError:
             return False
 
 
@@ -410,7 +410,7 @@ class TaskCancelManager:
 # ---------------------------------------------------------------------------
 
 
-class BatchStatus(str, Enum):
+class BatchStatus(str, Enum):  # noqa: UP042 - 保持 str/Enum 运行时语义，避免 StrEnum 改变序列化行为
     """批量生成任务状态。"""
 
     PENDING = "pending"
@@ -556,7 +556,7 @@ class BatchGenerationManager:
 
                 try:
                     await asyncio.wait_for(engine_sem.acquire(), timeout=_gen_semaphore_timeout())
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     logger.warning("[BatchGenerationManager] 项 %d 等待生成槽位超时", index)
                     with self._lock:
                         batch = self._batches.get(batch_id)
@@ -1024,8 +1024,8 @@ class OpenAICompatibleRouter:
                         detail="音频生成失败",
                     )
 
-                # 格式转换
-                final_path = _convert_audio_format(result_path, body.response_format)
+                # 格式转换（P2-2：pydub/ffmpeg 导出卸载到线程，避免阻塞事件循环）
+                final_path = await loop.run_in_executor(None, _convert_audio_format, result_path, body.response_format)
 
                 # 确定内容类型
                 content_types = {

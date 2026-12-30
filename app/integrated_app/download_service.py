@@ -399,7 +399,8 @@ def _install_runtime_online(
         command += ["--index-url", index_url]
     if extra_index:
         command += ["--extra-index-url", extra_index]
-    env = dict(os.environ, PIP_CONFIG_FILE="NUL")  # 屏蔽用户镜像，防止被顶成 +cpu
+    # 屏蔽用户镜像，防止被顶成 +cpu；非 Windows 平台用 os.devnull 而非字面 "NUL"
+    env = dict(os.environ, PIP_CONFIG_FILE="NUL" if os.name == "nt" else os.devnull)
     proc = subprocess.Popen(
         command,
         cwd=PROJECT_ROOT,

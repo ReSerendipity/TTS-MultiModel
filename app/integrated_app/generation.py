@@ -28,6 +28,7 @@ import io
 import logging
 import os
 import tempfile
+import uuid
 from datetime import datetime
 from typing import Any
 
@@ -55,7 +56,7 @@ def save_audio(wav: np.ndarray, sr: int, prefix: str = "audio", format: str = "w
     Args:
         wav: 音频 PCM 数据，支持 float32 [-1,1] 或 int16 数组，单声道或多声道。
         sr: 采样率（Hz），例如 16000、22050、44100、48000。
-        prefix: 文件名前缀，默认 ``"audio"``；最终文件名形如 ``prefix_YYYYMMDD_HHMMSS.ext``。
+        prefix: 文件名前缀，默认 ``"audio"``；最终文件名形如 ``prefix_YYYYMMDD_HHMMSS_xxxxxx.ext``（含随机短后缀防并发覆盖）。
         format: 输出格式，支持 ``"wav"``（默认）与 ``"mp3"``。
                 选择 mp3 时需要可选依赖 ``pydub`` + 系统 ``ffmpeg``，
                 若不可用则自动回退为 wav 并记录日志。
@@ -72,7 +73,26 @@ def save_audio(wav: np.ndarray, sr: int, prefix: str = "audio", format: str = "w
     """
     from pathlib import Path
 
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    # P2-1：文件名加随机短后缀，避免同一秒内并发/重入生成互相覆盖
+    timestamp = f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
+
+    # P2-1：WAV / MP3 两条输出路径统一先嵌溯源水印，避免 MP3 产出无水印
+    try:
+        from .watermark import watermark_audio, watermark_enabled
+
+        wav, wm_meta = watermark_audio(
+            wav.astype(np.float32) if wav.dtype != np.float32 else wav,
+            sr,
+            enable=watermark_enabled(),
+            source_id=WATERMARK_SOURCE_ID,
+        )
+        # 低采样率输入会被上采样后再嵌水印，写盘必须跟随新采样率
+        sr = int(wm_meta.get("sample_rate_out") or sr)
+        if not wm_meta.get("watermarked"):
+            logger.debug("水印嵌入失败")
+    except Exception as wm_exc:
+        logger.debug("水印嵌入异常（已忽略）: %s", wm_exc)
+
     if format == "mp3":
         try:
             from pydub import AudioSegment
@@ -113,25 +133,7 @@ def save_audio(wav: np.ndarray, sr: int, prefix: str = "audio", format: str = "w
         # 确保父目录存在
         Path(file_path).parent.mkdir(parents=True, exist_ok=True)
 
-        # P0 安全修复：写盘前嵌入水印，用于生成内容来源追溯。
-        # NEXT 评估 P2-2：开关显式化为 security.audio_watermark_enabled（默认 True，
-        # 行为不变）；source_id 仍为代码常量，不可通过配置篡改。
-        try:
-            from .watermark import watermark_audio, watermark_enabled
-
-            wav, wm_meta = watermark_audio(
-                wav.astype(np.float32) if wav.dtype != np.float32 else wav,
-                sr,
-                enable=watermark_enabled(),
-                source_id=WATERMARK_SOURCE_ID,
-            )
-            # 低采样率输入会被上采样后再嵌水印，写盘必须跟随新采样率
-            sr = int(wm_meta.get("sample_rate_out") or sr)
-            if not wm_meta.get("watermarked"):
-                logger.debug("水印嵌入失败: %s", file_path)
-        except Exception as wm_exc:
-            logger.debug("水印嵌入异常（已忽略）: %s", wm_exc)
-
+        # 水印已在两条输出路径分支前统一嵌入（P2-1）
         # 原子写入 WAV：先写临时文件，再 os.replace
         # 注意：临时文件以 .tmp 结尾，soundfile 无法从扩展名推断格式，
         # 必须显式指定 format，否则抛 "No format specified" TypeError

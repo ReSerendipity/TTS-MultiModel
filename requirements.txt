@@ -1,7 +1,7 @@
 # requirements.txt — 由 pyproject.toml 同步生成
-torch>=2.5.1
-torchvision>=0.20.1
-torchaudio>=2.5.1
+torch>=2.5.1,<2.14
+torchvision>=0.20.1,<0.29
+torchaudio>=2.5.1,<2.12
 transformers>=5.25.0,<5.26
 tokenizers>=0.23.3,<0.24
 funasr>=1.0.0

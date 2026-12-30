@@ -109,9 +109,11 @@ class TestAutoRelaunchContract:
     """自更新七步的第 7 步：Rust 传 /RELAUNCH ↔ NSIS 检测 /RELAUNCH 成对存在。"""
 
     def test_rust_passes_relaunch_flag(self):
+        # /S 与 /RELAUNCH 由 family_update.rs 的 UPDATE_HELPER 传给 NSIS 安装器
+        helper = _read("desktop/src-tauri/src/family_update.rs")
+        assert "'/RELAUNCH'" in helper, "更新助手未向安装器传 /RELAUNCH 标志"
+        assert "'/S'" in helper, "更新助手未传 /S 静默标志"
         src = _read("desktop/src-tauri/src/updater.rs")
-        assert '"/RELAUNCH"' in src, "更新器未向安装器传 /RELAUNCH 标志"
-        assert '"/S"' in src, "更新器未传 /S 静默标志"
         assert "std::process::exit(0)" in src, "更新器未有序退出（仍在依赖 KillRunning 强杀）"
 
     def test_nsis_detects_relaunch_and_execs_app(self):
