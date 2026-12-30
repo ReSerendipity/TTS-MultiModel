@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit 评审配置（公开仓库免费档；规范见 governance/REPOSITORY_GUIDELINES）
+language: zh-CN
+tone_instructions: "用简洁直接的中文评审；只指出高置信度、影响正确性/安全/可维护性的问题，不纠结纯风格偏好；不要建议引入新的第三方依赖。"
+early_access: false
+enable_free_tier: true
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  review_status: true
+  collapse_walkthrough: true
+  changed_files_summary: true
+  sequence_diagrams: false
+  estimate_code_review_effort: false
+  related_issues: false
+  related_prs: false
+  suggested_labels: false
+  poem: false
+  in_progress_fortune: false
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    drafts: false
+    ignore_title_keywords:
+      - "WIP"
+      - "DO NOT MERGE"
+      - "chore(release)"
+      - "chore(main): release"
+  path_filters:
+    - "!**/*.lock"
+    - "!**/package-lock.json"
+    - "!**/pnpm-lock.yaml"
+    - "!**/yarn.lock"
+    - "!**/bun.lockb"
+    - "!**/dist/**"
+    - "!**/build/**"
+    - "!**/node_modules/**"
+    - "!**/_archive/**"
+    - "!**/CHANGELOG*.md"
+    - "!**/*.min.js"
+  path_instructions:
+    - path: "**/*"
+      instructions: "仓库遵循 ReSerendipity/.github/governance 治理规范（README 有链接）。评审优先关注：正确性、边界条件、安全（密钥/命令注入/依赖风险）、资源泄漏、跨平台（Windows/Linux/macOS）兼容；不要求补充注释，不建议引入新的第三方依赖。"
+chat:
+  auto_reply: true
