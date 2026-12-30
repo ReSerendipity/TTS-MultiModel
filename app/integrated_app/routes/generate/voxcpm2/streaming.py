@@ -1059,9 +1059,9 @@ async def streaming_audio_generation(
 async def post_process_audio(
     request: Request,
     audio_path: str = Form(""),
-    tempo_factor: float = Form(1.0),
+    tempo_factor: float = Form(1.0, ge=0.5, le=2.0),
     voice_enhancement: str = Form("false"),
-    target_lufs: float = Form(-16.0),
+    target_lufs: float = Form(-16.0, ge=-30.0, le=0.0),
 ) -> HTMLResponse:
     """对已生成的音频文件进行后处理。
 

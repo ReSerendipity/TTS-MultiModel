@@ -30,8 +30,12 @@ _RATE_LIMITED_PREFIXES = (
     "/api/model/unload",
     "/v1/audio/speech",
     "/v1/",
-    "/api/audio/upload",
+    "/api/upload/audio",  # P1-8：修正前缀（实际路由为 /api/upload/audio，旧写法 /api/audio/upload 永不命中）
     "/api/persona/save",
+    "/api/persona/bundle/import",
+    "/api/model/switch",
+    "/api/model/preload",
+    "/api/model/lora/load",
     "/api/training/",  # P2-2：训练接口纳入限流（防 GPU 滥用与数据投毒）
 )
 

@@ -360,7 +360,7 @@ async def start_training(request: Request) -> JSONResponse:
         TTSValidationError: 参数校验失败。
         TrainingError: 训练脚本不存在或子进程启动失败。
     """
-    global _training_process, _training_reader_task, _training_log
+    global _training_process, _training_reader_task, _training_log, _training_heartbeat_task
 
     if _is_training_running():
         return JSONResponse(
@@ -428,6 +428,13 @@ async def start_training(request: Request) -> JSONResponse:
         train_manifest = _validate_path(project_root, train_manifest)
     except ValueError as path_err:
         return JSONResponse({"status": "error", "message": str(path_err)}, status_code=400)
+
+    # P1-4：val_manifest 与 train_manifest 同属外部路径输入，必须同样做越界校验
+    if val_manifest:
+        try:
+            val_manifest = _validate_path(project_root, val_manifest)
+        except ValueError as path_err:
+            return JSONResponse({"status": "error", "message": str(path_err)}, status_code=400)
 
     try:
         save_path = _validate_path(project_root, save_path)

@@ -410,6 +410,10 @@ def persona_bundle_export(
     return FileResponse(tmp, media_type="application/zip", filename="tts-personas.zip")
 
 
+#: P1-1：音色 bundle 上传体积上限（100MB），防磁盘耗尽
+_MAX_BUNDLE_UPLOAD_BYTES = 100 * 1024 * 1024
+
+
 @router.post("/bundle/import")
 async def persona_bundle_import(file: UploadFile = File(...), overwrite: bool = Form(False)):
     from ..config import PERSONA_DIR
@@ -418,8 +422,18 @@ async def persona_bundle_import(file: UploadFile = File(...), overwrite: bool = 
     fd, tmp = tempfile.mkstemp(suffix=".zip")
     os.close(fd)
     try:
+        written = 0
         with open(tmp, "wb") as out:
             while chunk := await file.read(1024 * 1024):
+                written += len(chunk)
+                if written > _MAX_BUNDLE_UPLOAD_BYTES:
+                    return JSONResponse(
+                        {
+                            "status": "error",
+                            "message": f"音色包超过 {_MAX_BUNDLE_UPLOAD_BYTES // (1024 * 1024)}MB 上限",
+                        },
+                        status_code=413,
+                    )
                 out.write(chunk)
         result = import_bundle(tmp, PERSONA_DIR, overwrite=overwrite)
     except BundleError as exc:

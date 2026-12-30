@@ -96,9 +96,9 @@ async def generate_voxcpm_design(
     denoise: str = Form("true"),
     norm: str = Form("true"),
     seed: int = Form(-1),
-    tempo_factor: float = Form(1.0),
+    tempo_factor: float = Form(1.0, ge=0.5, le=2.0),
     voice_enhancement: str = Form("false"),
-    target_lufs: float = Form(-16.0),
+    target_lufs: float = Form(-16.0, ge=-30.0, le=0.0),
 ) -> HTMLResponse:
     """VoxCPM2 语音设计生成路由。
 

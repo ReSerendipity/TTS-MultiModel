@@ -180,9 +180,9 @@ async def generate_voxcpm_clone(
     steps: int = Form(10, ge=1, le=200),
     ref_audio_upload: UploadFile | None = File(None),
     lang: str = Form("Auto"),
-    tempo_factor: float = Form(1.0),
+    tempo_factor: float = Form(1.0, ge=0.5, le=2.0),
     voice_enhancement: str = Form("false"),
-    target_lufs: float = Form(-16.0),
+    target_lufs: float = Form(-16.0, ge=-30.0, le=0.0),
     has_consent: bool = Form(False),
 ) -> HTMLResponse:
     """VoxCPM2 可控语音克隆路由。
@@ -327,9 +327,9 @@ async def generate_voxcpm_ultimate(
     ref_audio_upload: UploadFile | None = File(None),
     ref_text: str = Form(""),
     lang: str = Form("Auto"),
-    tempo_factor: float = Form(1.0),
+    tempo_factor: float = Form(1.0, ge=0.5, le=2.0),
     voice_enhancement: str = Form("false"),
-    target_lufs: float = Form(-16.0),
+    target_lufs: float = Form(-16.0, ge=-30.0, le=0.0),
     has_consent: bool = Form(False),
 ) -> HTMLResponse:
     """VoxCPM2 极致克隆路由。
@@ -462,7 +462,7 @@ async def generate_voxcpm_prompt_continue(
     text: str = Form(""),
     prompt_wav: UploadFile | None = File(None),
     prompt_text: str = Form(""),
-    tempo_factor: float = Form(1.0),
+    tempo_factor: float = Form(1.0, ge=0.5, le=2.0),
     voice_enhancement: bool = Form(False),
     target_lufs: float | None = Form(None),
 ) -> HTMLResponse:

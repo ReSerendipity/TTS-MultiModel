@@ -104,19 +104,18 @@
     <div class="spinner" id="spinner"></div>
     <div class="status" id="status">正在启动 Python 运行时...</div>
     <div class="error hidden" id="error"></div>
-    <button class="btn hidden" id="retryBtn" onclick="window.__TAURI__ && window.__TAURI__.invoke('retry_start')">重试</button>
+    <button class="btn hidden" id="retryBtn" onclick="window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke('retry_start')">重试</button>
   </div>
 
   <script>
     // 窗口控制（桌面壳无边框窗口；浏览器环境自动跳过）
+    // P1-9：统一走 __TAURI_INTERNALS__，不再依赖 withGlobalTauri 暴露的 window.__TAURI__
     (function () {
       var I = window.__TAURI_INTERNALS__;
-      var T = window.__TAURI__;
       var ctl = document.getElementById('winControls');
-      if ((!I && !T) || !ctl) return;
+      if (!I || !ctl) return;
       function invoke(cmd) {
         try {
-          if (T && T.core && T.core.invoke) return T.core.invoke(cmd);
           if (I && I.invoke) return I.invoke(cmd);
         } catch (e) {}
       }
@@ -151,20 +150,26 @@
       }
       syncMax();
     })();
-    // 监听来自 Rust 壳的启动状态
-    if (window.__TAURI__) {
-      window.__TAURI__.event.listen('startup-status', function (event) {
-        var data = event.payload;
-        var statusEl = document.getElementById('status');
-        if (statusEl) statusEl.textContent = data.message || '';
-        if (data.error) {
-          document.getElementById('spinner').classList.add('hidden');
-          document.getElementById('error').textContent = data.error;
-          document.getElementById('error').classList.remove('hidden');
-          document.getElementById('retryBtn').classList.remove('hidden');
-        }
-      });
-    }
+    // 监听来自 Rust 壳的启动状态（与 desktop-bridge.js 同口径）
+    (function () {
+      var I = window.__TAURI_INTERNALS__;
+      if (!I || typeof I.invoke !== 'function' || typeof I.transformCallback !== 'function') return;
+      I.invoke('plugin:event|listen', {
+        event: 'startup-status',
+        target: { kind: 'Any' },
+        handler: I.transformCallback(function (event) {
+          var data = event.payload;
+          var statusEl = document.getElementById('status');
+          if (statusEl) statusEl.textContent = data.message || '';
+          if (data.error) {
+            document.getElementById('spinner').classList.add('hidden');
+            document.getElementById('error').textContent = data.error;
+            document.getElementById('error').classList.remove('hidden');
+            document.getElementById('retryBtn').classList.remove('hidden');
+          }
+        }),
+      }).catch(function () {});
+    })();
   </script>
 </body>
 </html>
