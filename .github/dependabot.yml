@@ -45,6 +45,16 @@ updates:
         applies-to: version-updates
         update-types: [minor, patch]
         patterns: ["*"]
+  # Breeze TTS 2 隔离 venv 的精确依赖：上游钉 transformers 4.57.3 + qwen-tts 0.1.1，
+  # 主环境 5.x 实测产出的音频为噪音（见 breeze_runtime.py 与 SECURITY_DEPENDABOT_TRIAGE.md §1e），
+  # 因此禁止 Dependabot 自动升级这两个包，否则会静默破坏 Breeze 推理；升级须人工真机试听 + 安全分诊。
+  - package-ecosystem: pip
+    directory: "/configs"
+    schedule: { interval: monthly }
+    labels: [dependencies]
+    ignore:
+      - dependency-name: "transformers"
+      - dependency-name: "qwen-tts"
   - package-ecosystem: npm
     directory: "/tests"
     schedule: { interval: monthly }
