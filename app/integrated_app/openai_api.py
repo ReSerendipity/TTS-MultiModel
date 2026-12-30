@@ -410,7 +410,7 @@ class TaskCancelManager:
 # ---------------------------------------------------------------------------
 
 
-class BatchStatus(str, Enum):  # noqa: UP042 - 保持 str/Enum 运行时语义，避免 StrEnum 改变序列化行为
+class BatchStatus(str, Enum):
     """批量生成任务状态。"""
 
     PENDING = "pending"
