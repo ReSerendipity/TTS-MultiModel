@@ -30,6 +30,7 @@
     ``X-CSRF-Token`` 头，本路由层不二次校验。
 """
 
+import asyncio
 import contextlib
 import glob
 import io
@@ -513,7 +514,9 @@ async def upload_audio(file: UploadFile = File(...)) -> Response:
             )
 
         min_seconds, max_seconds = _get_reference_audio_duration_limits()
-        quality_err = validate_reference_audio_quality(
+        # P2-2：完整音频解码属 CPU 密集操作，卸载到线程避免阻塞事件循环
+        quality_err = await asyncio.to_thread(
+            validate_reference_audio_quality,
             file_path,
             min_seconds=min_seconds,
             max_seconds=max_seconds,

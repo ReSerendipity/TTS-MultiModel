@@ -183,7 +183,7 @@ class VoiceboxEngine:
             # 加载权重
             ckpt_path = model_dir / "checkpoint.pth"
             if ckpt_path.exists():
-                checkpoint = torch.load(str(ckpt_path), map_location=self.device)
+                checkpoint = torch.load(str(ckpt_path), map_location=self.device, weights_only=True)
                 self._converter.model.load_state_dict(checkpoint["model"], strict=False)
                 logger.info("[VoiceboxEngine] 权重加载完成: %s", ckpt_path)
             else:
@@ -216,7 +216,7 @@ class VoiceboxEngine:
         """
         if self.base_se_path and Path(self.base_se_path).exists():
             try:
-                se = torch.load(self.base_se_path, map_location=self.device)
+                se = torch.load(self.base_se_path, map_location=self.device, weights_only=True)
                 if isinstance(se, dict):
                     se = se.get("se", se.get("speaker_embedding", list(se.values())[0]))
                 se = torch.tensor(se, device=self.device).float()

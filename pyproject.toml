@@ -50,10 +50,10 @@ classifiers = [
     "Natural Language :: Korean",
 ]
 dependencies = [
-    # === 深度学习框架（版本必须匹配：torch 2.5.x -> torchvision 0.20.x -> torchaudio 2.5.x）===
-    "torch>=2.5.1",
-    "torchvision>=0.20.1",
-    "torchaudio>=2.5.1",
+    # === 深度学习框架（版本必须匹配；上界与 requirements-lock.txt 2.13.0 / 0.28.0 / 2.11.0 对齐，防无界漂移）===
+    "torch>=2.5.1,<2.14",
+    "torchvision>=0.20.1,<0.29",
+    "torchaudio>=2.5.1,<2.12",
     # 版本策略：上界是实测钉出来的，不是保守猜测。
     # - 2026-09-21 曾把上界钉在 <4.53：当时 4.57.6 下 `indextts.infer_v2_5`/`infer_v2`
     #   顶层 ImportError（QuantizedCacheConfig 等 4 个符号在 4.53+ 被移除）。
@@ -212,7 +212,7 @@ include = ["integrated_app*", "integrated_app.vendor*"]
 ]
 
 [tool.ruff]
-target-version = "py310"
+target-version = "py311"
 line-length = 120
 src = ["app/integrated_app", "tests", "scripts"]
 # WHY 必须 true：ruff 默认只把 exclude 应用于「目录递归发现」的文件，

@@ -835,18 +835,6 @@
             trim_silence_vad: trimSilence ? trimSilence.checked : true,
         };
 
-        // General settings payload
-        var autoSaveEl = document.getElementById('settings-auto-save');
-        var autoPlayEl = document.getElementById('settings-auto-play');
-        var notifEl = document.getElementById('settings-notifications');
-        var formatEl = document.getElementById('settings-output-format');
-        var genSettingsPayload = {
-            auto_save: autoSaveEl ? autoSaveEl.checked : true,
-            auto_play: autoPlayEl ? autoPlayEl.checked : false,
-            notifications: notifEl ? notifEl.checked : true,
-            output_format: formatEl ? formatEl.value : 'wav',
-        };
-
         var jsonHeaders = { 'Content-Type': 'application/json' };
         var csrfVal = window.getCsrfToken ? window.getCsrfToken() : '';
         if (csrfVal) jsonHeaders['X-CSRF-Token'] = csrfVal;
@@ -861,10 +849,8 @@
             .then(function(d) { if (d.status !== 'ok') failed++; checkDone(); })
             .catch(function() { failed++; checkDone(); });
 
-        fetch('/api/system/settings', { method: 'POST', headers: jsonHeaders, body: JSON.stringify(genSettingsPayload) })
-            .then(function(r) { return r.json(); })
-            .then(function(d) { if (d.status !== 'ok') failed++; checkDone(); })
-            .catch(function() { failed++; checkDone(); });
+        // 注：general_settings 已由上面的 /api/system/general_settings 保存；
+        // 不再向仅支持 PUT（且要求分段白名单字段）的 /api/system/settings 发平铺 POST（历史 405）。
     };
 
     // Expose cache invalidation globally so other tabs can trigger it

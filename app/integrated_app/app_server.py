@@ -26,13 +26,13 @@ import pkgutil
 import threading
 import time
 from collections.abc import AsyncGenerator
+from datetime import UTC
 from logging.handlers import RotatingFileHandler
 from typing import Any
 
 import uvicorn
 from fastapi import FastAPI, Response
 from fastapi.concurrency import run_in_threadpool
-from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -40,14 +40,9 @@ from fastapi.templating import Jinja2Templates
 from starlette.middleware.gzip import GZipMiddleware
 
 from .auth import APIAuthMiddleware
-from .exceptions import TTSError, ValidationError
 from .family_health import install_healthz
 from .middleware.csrf import CSRFMiddleware
-from .middleware.error_handler import (
-    generic_error_handler,
-    tts_error_handler,
-    validation_error_handler,
-)
+from .middleware.error_handler import register_error_handlers
 from .middleware.rate_limit import RateLimitMiddleware
 from .middleware.request_id import RequestIDLogFilter, RequestIDMiddleware
 from .middleware.security_headers import SecurityHeadersMiddleware
@@ -156,10 +151,10 @@ class _JsonLogFormatter(logging.Formatter):
 
     def format(self, record: logging.LogRecord) -> str:
         import json
-        from datetime import datetime, timezone
+        from datetime import datetime
 
         log_record = {
-            "time": datetime.now(timezone.utc).isoformat(),
+            "time": datetime.now(UTC).isoformat(),
             "level": record.levelname,
             "logger": record.name,
             "request_id": getattr(record, "request_id", "-"),
@@ -463,7 +458,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
                     logger.debug("[alert-eval] 规则评估异常（忽略）: %s", exc)
                 try:
                     await asyncio.wait_for(_alert_stop.wait(), timeout=60)
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     continue
                 except asyncio.CancelledError:
                     break
@@ -654,7 +649,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     _temp_cleanup_stop.set()
     try:
         await asyncio.wait_for(_cleanup_task, timeout=5)
-    except (asyncio.TimeoutError, Exception):
+    except (TimeoutError, Exception):
         _cleanup_task.cancel()
 
     # SRE：停止容量采样与告警评估后台任务
@@ -662,13 +657,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     if _capacity_task is not None:
         try:
             await asyncio.wait_for(_capacity_task, timeout=5)
-        except (asyncio.TimeoutError, Exception):
+        except (TimeoutError, Exception):
             _capacity_task.cancel()
     _alert_stop.set()
     if _alert_task is not None:
         try:
             await asyncio.wait_for(_alert_task, timeout=5)
-        except (asyncio.TimeoutError, Exception):
+        except (TimeoutError, Exception):
             _alert_task.cancel()
 
     try:
@@ -871,17 +866,8 @@ def create_app() -> FastAPI:
             "用户需在「下载管理」页安装运行环境"
         )
 
-    # --- 异常处理器：注册顺序不敏感，按 Exception 子类匹配 ---
-    app.add_exception_handler(TTSError, tts_error_handler)
-    app.add_exception_handler(ValidationError, validation_error_handler)
-    # 表单/查询参数类型错（如 cfg="abc"）抛的是 RequestValidationError，它是
-    # pydantic ValidationError 的**兄弟类**而非子类，上面那行不会命中 —— 缺这条
-    # 注册时会退回 FastAPI 默认处理器，把 {"detail":[{"type":"float_parsing"…
-    # 原样吐给 htmx 表单，被 innerHTML 直接换进结果区给用户看。
-    # 注册时会报 arg-type（Starlette stub 对 exc 形参不变，上面两行同样如此）；
-    # 这里显式 ignore 以免 mypy 棘轮基线被这条新增注册顶高。
-    app.add_exception_handler(RequestValidationError, validation_error_handler)  # type: ignore[arg-type]
-    app.add_exception_handler(Exception, generic_error_handler)
+    # --- 异常处理器：统一注册（P2-6，补齐 HTTPException/sqlite/timeout 专用处理器）---
+    register_error_handlers(app)
 
     # --- 中间件注册顺序 ---
     # Starlette 的 add_middleware 是 insert(0)，**后注册的在最外层**（不是先注册的最外）。
