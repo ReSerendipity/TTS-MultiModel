@@ -72,6 +72,7 @@ from ..utils import (
     _GENERATION_HARD_TIMEOUT_S,
     _SEMAPHORE_ACQUIRE_TIMEOUT_S,
     _apply_post_processing_to_file,
+    _ensure_content_safe,
     _error_html,
     _get_generation_semaphore,
     _log_generation,
@@ -574,6 +575,15 @@ async def streaming_sse_generation(
             status_code=error.status_code,
         )
 
+    # P0-4：流式生成与标准生成共用同一内容安全网关，禁止绕过
+    blocked = _ensure_content_safe(request, text)
+    if blocked is not None:
+        return StreamingResponse(
+            iter([bytes(blocked.body).decode("utf-8", errors="replace")]),
+            media_type="text/html",
+            status_code=blocked.status_code,
+        )
+
     if len(text) > _STREAMING_MAX_TOTAL_CHARS:
         err_html: HTMLResponse = _error_html(
             request,
@@ -793,6 +803,11 @@ async def streaming_generation(
     if error is not None:
         return error
 
+    # P0-4：与标准生成共用内容安全网关
+    blocked = _ensure_content_safe(request, text)
+    if blocked is not None:
+        return blocked
+
     stream_denoise: bool = _parse_bool_form(denoise)
 
     # S-R2: 统一 persona 加载（allow_missing=False，缺失返回错误）
@@ -941,6 +956,11 @@ async def streaming_audio_generation(
     error: HTMLResponse | None = pre_validate(request, "voxcpm2", text, MAX_TEXT_LENGTH)
     if error is not None:
         return error
+
+    # P0-4：与标准生成共用内容安全网关
+    blocked = _ensure_content_safe(request, text)
+    if blocked is not None:
+        return blocked
 
     stream_denoise: bool = _parse_bool_form(denoise)
 

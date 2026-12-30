@@ -54,10 +54,12 @@ def main() -> int:
         print(f"[Breeze][ERROR] 解释器未找到: {python}", file=sys.stderr)
         return 1
 
-    # 只覆盖 transformers / qwen-tts，其余依赖从主环境继承
-    print("[Breeze] 安装 transformers==4.57.3 + qwen-tts==0.1.1 ...")
+    # 只覆盖 transformers / qwen-tts，其余依赖从主环境继承；
+    # 精确版本以 configs/breeze-venv-requirements.txt 为单一事实源
+    requirements = PROJECT_ROOT / "configs" / "breeze-venv-requirements.txt"
+    print(f"[Breeze] 安装隔离依赖（{requirements.name}）...")
     subprocess.run(
-        [str(python), "-m", "pip", "install", "transformers==4.57.3", "qwen-tts==0.1.1"],
+        [str(python), "-m", "pip", "install", "-r", str(requirements)],
         check=True,
     )
 

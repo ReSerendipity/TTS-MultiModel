@@ -246,6 +246,12 @@ class CSRFMiddleware(BaseHTTPMiddleware):
         # 安全失败原则（fail-closed）：外层 try/except 兜底，任何异常均返回 403，
         # 绝不将 Python 异常堆栈暴露至前端或中断 ASGI 调用链。
         try:
+            # P0-1：Bearer 已通过 APIAuthMiddleware 的恒定时间校验（外层），
+            # 该请求属于脚本/SDK 程序化调用，不再要求浏览器 Double-Submit Cookie。
+            # 未启用 api_auth 或未携带合法 Bearer 时此标记不存在，浏览器仍受 CSRF 保护。
+            if getattr(request.state, "api_auth_bearer", False):
+                return await _call_downstream(request, call_next)
+
             if request.method in _SAFE_METHODS:
                 response = await _call_downstream(request, call_next)
                 if self._cookie_name not in request.cookies:

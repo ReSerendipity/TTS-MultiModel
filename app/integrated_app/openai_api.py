@@ -25,6 +25,7 @@ from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 
 from .config import SAVE_DIR
+from .error_surface import safe_error_message
 
 logger = logging.getLogger("tts_multimodel")
 
@@ -753,6 +754,48 @@ class BatchGenerationManager:
 # ---------------------------------------------------------------------------
 
 
+def _ensure_batch_content_safe(texts: list[str]) -> None:
+    """P0-4：批量合成逐条执行内容安全检测，异常时 fail-closed 阻断整批。
+
+    与 /audio/speech 单条端点使用同一 ``get_safety_detector()`` 与审计通道，
+    避免批量接口成为内容安全网关的绕过口。
+    """
+    try:
+        from .config import get_config
+
+        if not get_config().pydantic_config.security.content_safety_enabled:
+            return
+        from .security.audit import log_audit
+        from .security.content_safety import get_safety_detector
+
+        detector = get_safety_detector()
+        for idx, text in enumerate(texts):
+            result = detector.detect(text)
+            if not result.is_safe:
+                log_audit(
+                    "content_blocked",
+                    actor="openai_client",
+                    detail=f"batch[{idx}] category={result.category.value}",
+                    outcome="blocked",
+                )
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"内容安全检测未通过（第 {idx + 1} 条）：{result.message}",
+                )
+    except HTTPException:
+        raise
+    except Exception as e:  # noqa: BLE001
+        logger.warning(
+            "[content_safety] OpenAI 批量端点内容安全检测异常，fail-closed 阻断请求: %s: %s",
+            type(e).__name__,
+            e,
+        )
+        raise HTTPException(
+            status_code=500,
+            detail="内容安全检测服务暂时不可用，请求已被安全策略阻断（fail-closed）。",
+        ) from e
+
+
 class OpenAICompatibleRouter:
     """OpenAI 兼容 API 路由器。
 
@@ -990,7 +1033,7 @@ class OpenAICompatibleRouter:
                 logger.error(f"[OpenAI API] 生成失败: {e}", exc_info=True)
                 raise HTTPException(
                     status_code=500,
-                    detail=f"生成失败: {str(e)}",
+                    detail=f"生成失败: {safe_error_message(e)}",
                 ) from e
             finally:
                 self._cancel_manager.unregister(task_id)
@@ -1037,6 +1080,9 @@ class OpenAICompatibleRouter:
                             f"音色 '{body.voice}' 缺少声音使用授权声明（{_voice_state}）。请先在 Web UI 完成授权声明。"
                         ),
                     )
+            # P0-4：批量端点与单条 /audio/speech 共用内容安全网关，逐条检测、fail-closed
+            _ensure_batch_content_safe(body.texts)
+
             batch_id = await self._batch_manager.submit_batch(
                 texts=body.texts,
                 params={
