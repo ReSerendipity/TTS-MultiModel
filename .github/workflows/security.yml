@@ -45,9 +45,10 @@ jobs:
           #   2. 号必须绑定证据：取自 §1c/§1d 的 OSV 实测。上一代豁免曾发生过 4 个把长号截断
           #      出来的假号（pip-audit 按全号精确匹配），所以现在由 D4 守卫做"工作流集合 ==
           #      分诊文档在册集合"的双向相等断言，残缺号会被当场抓住。
-          #   3. pip-audit 没有 expiration 机制，到期复审靠人：protobuf 豁免复审截止 2026-12-31
-          #      （载体是 issue #158，A19/A20 口径），audiotools 放开 protobuf 上界即整批注销；
-          #      pillow 豁免复审截止 2027-03-31（A22 口径），Pillow 发布修复版本即注销。
+          #   3. pip-audit 没有 expiration 机制，到期复审靠人：protobuf 豁免已于 2026-12-31 复审核实
+          #      （descript-audiotools 0.7.2 仍硬钉 protobuf<3.20，见分诊文档 §1f），展期至 2027-03-31；
+          #      pillow 豁免复审截止 2027-03-31（A22 口径），Pillow 发布修复版本即注销；
+          #      Breeze 隔离 venv 的 transformers 4.57.3 分诊见 §1e（同为 2027-03-31）。
           pip-audit -r requirements.txt --desc \
             --ignore-vuln PYSEC-2026-1805 \
             --ignore-vuln PYSEC-2026-1806 \
