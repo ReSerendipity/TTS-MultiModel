@@ -5,9 +5,9 @@
 document.addEventListener('alpine:init', function() {
     'use strict';
 
-    var savedTheme = (window.getThemePref ? window.getThemePref() : (localStorage.getItem('app_theme') || 'system'));
-    var savedLang = localStorage.getItem('app_lang') || 'zh-CN';
-    var savedCollapsed = localStorage.getItem('app_sidebar_collapsed') === 'true';
+    var savedTheme = (window.getThemePref ? window.getThemePref() : (window.safeStorage.get('app_theme') || 'system'));
+    var savedLang = window.safeStorage.get('app_lang') || 'zh-CN';
+    var savedCollapsed = window.safeStorage.get('app_sidebar_collapsed') === 'true';
 
     // 主题偏好 light | dark | system，统一委托给 theme_lang.js（P0-6）
     Alpine.store('theme', {
@@ -20,7 +20,7 @@ document.addEventListener('alpine:init', function() {
                 return;
             }
             this.value = this.value === 'dark' ? 'light' : 'dark';
-            localStorage.setItem('app_theme', this.value);
+            window.safeStorage.set('app_theme', this.value);
             document.documentElement.classList.remove('dark', 'light');
             document.documentElement.classList.add(this.value);
             document.documentElement.style.colorScheme = this.value;
@@ -33,7 +33,7 @@ document.addEventListener('alpine:init', function() {
                 return;
             }
             this.value = theme;
-            localStorage.setItem('app_theme', theme);
+            window.safeStorage.set('app_theme', theme);
             document.documentElement.classList.remove('dark', 'light');
             document.documentElement.classList.add(theme === 'system' ? 'light' : theme);
             document.documentElement.style.colorScheme = theme === 'system' ? 'light' : theme;
@@ -44,7 +44,7 @@ document.addEventListener('alpine:init', function() {
         value: savedLang,
         set: function(lang) {
             this.value = lang;
-            localStorage.setItem('app_lang', lang);
+            window.safeStorage.set('app_lang', lang);
             document.documentElement.setAttribute('lang', lang);
         }
     });
@@ -53,11 +53,11 @@ document.addEventListener('alpine:init', function() {
         collapsed: savedCollapsed,
         toggle: function() {
             this.collapsed = !this.collapsed;
-            localStorage.setItem('app_sidebar_collapsed', this.collapsed ? 'true' : 'false');
+            window.safeStorage.set('app_sidebar_collapsed', this.collapsed ? 'true' : 'false');
         },
         setCollapsed: function(collapsed) {
             this.collapsed = !!collapsed;
-            localStorage.setItem('app_sidebar_collapsed', this.collapsed ? 'true' : 'false');
+            window.safeStorage.set('app_sidebar_collapsed', this.collapsed ? 'true' : 'false');
         }
     });
 });

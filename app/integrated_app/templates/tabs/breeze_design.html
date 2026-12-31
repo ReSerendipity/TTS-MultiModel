@@ -114,7 +114,7 @@
 <script>
 // 引擎版本守卫（同 indextts2_clone 口径：高亮与内容分家时阻断而非静默错跑）
 (function() {
-    window.__CURRENT_ENGINE__ = window.__CURRENT_ENGINE__ || '{{ current_engine }}';
+    window.__CURRENT_ENGINE__ = window.__CURRENT_ENGINE__ || {{ current_engine | tojson }};
     var form = document.getElementById('brzd-form');
     if (!form) return;
     form.addEventListener('htmx:beforeRequest', function(evt) {

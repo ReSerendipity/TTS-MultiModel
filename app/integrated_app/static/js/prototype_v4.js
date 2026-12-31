@@ -226,7 +226,8 @@
         if (!rows.length) return;
         rows.forEach(row => {
             const input = row.querySelector('input, select, textarea');
-            if (!input) return;
+            if (!input || input.__pv4DirtyBound) return;
+            input.__pv4DirtyBound = true;
             const initial = input.type === 'checkbox' ? input.checked : input.value;
             row.dataset.initialValue = JSON.stringify(initial);
             input.addEventListener('input', () => checkModified(row, input));
@@ -324,13 +325,31 @@
         });
     }
 
+    // P1-3：事件驱动 + 有限次重试，替代永久 1s 轮询（boot 自身已幂等）
+    let retryLeft = 10;
+    let retryTimer = null;
+    function scheduleBoot(event) {
+        if (event && event.target && event.target.id !== 'tab-content') return;
+        boot();
+        if (document.querySelector('#settings-save-all')) {
+            if (retryTimer) { clearInterval(retryTimer); retryTimer = null; }
+        }
+    }
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', boot);
     } else {
         boot();
     }
-    setInterval(() => {
-        if (document.querySelector('#settings-save-all')) return;
-        boot();
-    }, 1000);
+    document.body.addEventListener('htmx:afterSwap', scheduleBoot);
+    document.body.addEventListener('htmx:afterSettle', scheduleBoot);
+    document.addEventListener('tts:tab-restored', scheduleBoot);
+    if (!document.querySelector('#settings-save-all')) {
+        retryTimer = setInterval(() => {
+            boot();
+            if (document.querySelector('#settings-save-all') || --retryLeft <= 0) {
+                clearInterval(retryTimer);
+                retryTimer = null;
+            }
+        }, 1000);
+    }
 })();

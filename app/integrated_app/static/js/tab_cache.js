@@ -29,7 +29,7 @@
         if (window.__ACTIVE_TAB_ID__) { return window.__ACTIVE_TAB_ID__; }
         var active = document.querySelector('.sidebar-item.active[data-tab]');
         if (active) { return active.getAttribute('data-tab'); }
-        try { return localStorage.getItem('app_current_tab') || null; } catch (_) { return null; }
+        return (window.safeStorage && window.safeStorage.get('app_current_tab')) || null;
     }
 
     function stash(tabId) {

@@ -13,7 +13,7 @@ var _mq = (window.matchMedia) ? window.matchMedia('(prefers-color-scheme: dark)'
 
 function _readThemePref() {
     try {
-        var v = localStorage.getItem(THEME_KEY);
+        var v = window.safeStorage.get(THEME_KEY);
         if (v === 'light' || v === 'dark' || v === 'system') { return v; }
     } catch (e) {}
     return 'system';
@@ -42,7 +42,7 @@ var _themePref = _readThemePref();
 _applyThemePref(_themePref, false);
 
 // Restore language from localStorage and apply to html element
-var savedLang = localStorage.getItem('app_lang');
+var savedLang = window.safeStorage.get('app_lang');
 if (savedLang) {
     document.documentElement.setAttribute('lang', savedLang);
 }
@@ -64,7 +64,7 @@ window.switchTheme = function() {
 // 显式设置主题偏好：'light' | 'dark' | 'system'
 window.setThemePref = function(pref, animate) {
     if (THEME_PREFS.indexOf(pref) < 0) { return; }
-    try { localStorage.setItem(THEME_KEY, pref); } catch (e) {}
+    try { window.safeStorage.set(THEME_KEY, pref); } catch (e) {}
     _themePref = pref;
     var resolved = _applyThemePref(pref, animate !== false);
     try {
@@ -143,7 +143,7 @@ window._langLabels = { 'zh-CN': '中', 'zh-TW': '繁', 'en': 'EN', 'ja': '日', 
 window.toggleLang = function() {
     // Get current language from URL param, localStorage, cookie, or html lang attribute
     var urlParams = new URLSearchParams(window.location.search);
-    var currentLang = urlParams.get('lang') || localStorage.getItem('app_lang') || document.cookie.match(/lang=([^;]+)/)?.[1] || document.documentElement.getAttribute('lang') || 'zh-CN';
+    var currentLang = urlParams.get('lang') || window.safeStorage.get('app_lang') || document.cookie.match(/lang=([^;]+)/)?.[1] || document.documentElement.getAttribute('lang') || 'zh-CN';
 
     // Normalize language code - preserve zh-TW
     if (currentLang === 'zh-TW' || currentLang === 'zh-Hant' || currentLang === 'zh-tw') {
@@ -158,7 +158,7 @@ window.toggleLang = function() {
     var newLang = window._supportedLangs[(currentIndex + 1) % window._supportedLangs.length];
 
     // Save to localStorage (separate from theme)
-    localStorage.setItem('app_lang', newLang);
+    window.safeStorage.set('app_lang', newLang);
 
     // Update UI
     document.documentElement.setAttribute('lang', newLang);
@@ -189,7 +189,7 @@ window.openLangMenu = function (ev, anchorEl) {
     ev.stopPropagation();
     if (window._langMenuEl) { window._langMenuClose(); return; }
     var urlParams = new URLSearchParams(window.location.search);
-    var cur = urlParams.get('lang') || localStorage.getItem('app_lang') || 'zh-CN';
+    var cur = urlParams.get('lang') || window.safeStorage.get('app_lang') || 'zh-CN';
     if (cur === 'zh-Hant' || cur === 'zh-tw') cur = 'zh-TW';
     else if (cur.startsWith('zh')) cur = 'zh-CN';
     var menu = document.createElement('div');
@@ -245,7 +245,7 @@ window.setLang = function(lang) {
     if (!window._supportedLangs.includes(lang)) return;
 
     // Save to localStorage (separate from theme)
-    localStorage.setItem('app_lang', lang);
+    window.safeStorage.set('app_lang', lang);
 
     // Update UI
     document.documentElement.setAttribute('lang', lang);
@@ -267,7 +267,7 @@ window.setLang = function(lang) {
 
 // Language initialization from localStorage
 function initLanguage() {
-    var savedLang = localStorage.getItem('app_lang');
+    var savedLang = window.safeStorage.get('app_lang');
     if (savedLang && window._supportedLangs.includes(savedLang)) {
         document.documentElement.setAttribute('lang', savedLang);
         var label = document.getElementById('lang-current-label');

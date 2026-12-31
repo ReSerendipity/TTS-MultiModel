@@ -196,7 +196,7 @@
           var html = document.documentElement;
           var isDark = html.classList.contains('dark');
           html.classList.toggle('dark');
-          localStorage.setItem('tts-theme', isDark ? 'light' : 'dark');
+          window.safeStorage.set('tts-theme', isDark ? 'light' : 'dark');
         }
       });
 
@@ -227,17 +227,17 @@
           var csrfToken = window.getCsrfToken ? window.getCsrfToken() : '';
           var headers = { 'Content-Type': 'application/x-www-form-urlencoded' };
           if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
-          fetch('/api/model/load', {
+          window.apiFetchJson('/api/model/load', {
             method: 'POST',
             headers: headers,
             body: 'engine=voxcpm2'
-          }).then(function(r) { return r.json(); }).then(function(d) {
+          }).then(function(d) {
             if (window.TTSApp && window.TTSApp.toast) {
-              window.TTSApp.toast.show(d.message || 'VoxCPM2 加载中...', 'info');
+              window.TTSApp.toast.show((d && d.message) || 'VoxCPM2 加载中...', 'info');
             }
-          }).catch(function() {
+          }).catch(function(err) {
             if (window.TTSApp && window.TTSApp.toast) {
-              window.TTSApp.toast.show('模型加载请求发送失败', 'error');
+              window.TTSApp.toast.show('模型加载请求失败：' + (err && err.message ? err.message : '网络错误'), 'error');
             }
           });
         }
@@ -253,17 +253,17 @@
           var csrfToken = window.getCsrfToken ? window.getCsrfToken() : '';
           var headers = { 'Content-Type': 'application/x-www-form-urlencoded' };
           if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
-          fetch('/api/model/load', {
+          window.apiFetchJson('/api/model/load', {
             method: 'POST',
             headers: headers,
             body: 'engine=indextts2'
-          }).then(function(r) { return r.json(); }).then(function(d) {
+          }).then(function(d) {
             if (window.TTSApp && window.TTSApp.toast) {
-              window.TTSApp.toast.show(d.message || 'IndexTTS 加载中...', 'info');
+              window.TTSApp.toast.show((d && d.message) || 'IndexTTS 加载中...', 'info');
             }
-          }).catch(function() {
+          }).catch(function(err) {
             if (window.TTSApp && window.TTSApp.toast) {
-              window.TTSApp.toast.show('模型加载请求发送失败', 'error');
+              window.TTSApp.toast.show('模型加载请求失败：' + (err && err.message ? err.message : '网络错误'), 'error');
             }
           });
         }
@@ -279,14 +279,14 @@
           var csrfToken = window.getCsrfToken ? window.getCsrfToken() : '';
           var headers = {};
           if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
-          fetch('/api/model/unload', { method: 'POST', headers: headers })
-            .then(function(r) { return r.json(); }).then(function(d) {
+          window.apiFetchJson('/api/model/unload', { method: 'POST', headers: headers })
+            .then(function(d) {
               if (window.TTSApp && window.TTSApp.toast) {
-                window.TTSApp.toast.show(d.message || '模型已卸载', 'info');
+                window.TTSApp.toast.show((d && d.message) || '模型已卸载', 'info');
               }
-            }).catch(function() {
+            }).catch(function(err) {
               if (window.TTSApp && window.TTSApp.toast) {
-                window.TTSApp.toast.show('模型卸载请求失败', 'error');
+                window.TTSApp.toast.show('模型卸载请求失败：' + (err && err.message ? err.message : '网络错误'), 'error');
               }
             });
         }

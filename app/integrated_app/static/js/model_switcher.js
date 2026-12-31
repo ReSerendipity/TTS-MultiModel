@@ -207,7 +207,7 @@ window.switchModel = function(modelName) {
 
         window.updateEngineStatus('loading', modelName, (window.I18N && window.I18N['switching_engine']) || 'Switching engine...');
 
-        fetch('/api/model/status').then(function(res) { return res.json(); }).then(function(statusData) {
+        window.apiFetchJson('/api/model/status').then(function(statusData) {
             var isLoaded = statusData && statusData.loaded;
             var currentEngine = statusData ? statusData.engine : null;
             // 报告 B13：维护全局当前引擎缓存，供各 Tab 的版本守卫同步读取
@@ -217,11 +217,11 @@ window.switchModel = function(modelName) {
             var csrfToken2 = window.getCsrfToken ? window.getCsrfToken() : '';
             var switchHeaders = { 'Content-Type': 'application/x-www-form-urlencoded' };
             if (csrfToken2) switchHeaders['X-CSRF-Token'] = csrfToken2;
-            return fetch(apiPath, {
+            return window.apiFetchJson(apiPath, {
                 method: 'POST',
                 headers: switchHeaders,
                 body: 'engine=' + encodeURIComponent(modelName)
-            }).then(function(res) { return res.json(); });
+            });
         }).then(function(data) {
             window._modelSwitching = false;
             if (data.status === 'ok') {
@@ -357,7 +357,8 @@ window.updateEngineStatus = function(status, modelName, extra) {
 };
 
 // Sync generate buttons enabled/disabled state with model status
-function _syncGenerateButtonsState(status) {
+// 暴露到 window：本文件后续 IIFE（ModelLoadingOverlayController）也需调用
+window._syncGenerateButtonsState = function _syncGenerateButtonsState(status) {
     var buttons = document.querySelectorAll('.btn-generate, .generate-btn');
     // status='none' 表示 DOM 推断不到明确状态（#engine-status 无 loaded/loading/error class），
     // 此时不做任何变更——避免首屏渲染瞬态把按钮永久 disabled。
@@ -406,7 +407,7 @@ function _syncGenerateButtonsState(status) {
             }
         }
     }
-}
+};
 
 // Show a floating hint near the disabled button
 function _showButtonHint(btn) {
@@ -611,35 +612,43 @@ window.ModelSwitcher = {
         }
     }, true);
 
-    setInterval(function() {
-        _setModelTabsRunningStyle(_isGenerating());
-    }, 1000);
-
-    if (window.EventSource || window.htmx) {
-        (function attachSSECleanup() {
-            function tryClean() {
-                try {
-                    var engineDisplay = document.getElementById('engine-status-text');
-                    if (engineDisplay) {
-                        var txt = engineDisplay.textContent || '';
-                        if (txt.indexOf('Ready') !== -1 || txt.indexOf('就绪') !== -1 || txt.indexOf('Error') !== -1 || txt.indexOf('错误') !== -1) {
-                            _removeEngineSwitchProgress();
-                        }
-                    }
-                } catch (e) {}
-            }
-            if (typeof EventSource !== 'undefined') {
-                var origAdd = EventSource.prototype.addEventListener;
-                if (origAdd) {
-                    document.addEventListener('engine_switch_cleanup', tryClean);
-                }
-            }
-            tryClean();
-            setTimeout(tryClean, 2000);
-            setTimeout(tryClean, 5000);
-            setTimeout(tryClean, 10000);
-        })();
+    // P1-3：事件驱动同步引擎标签运行态，仅生成中自调度 1s 兜底，空闲时零定时器
+    var _runningTimer = null;
+    function syncRunningStyle() {
+        var running = _isGenerating();
+        _setModelTabsRunningStyle(running);
+        if (running && !_runningTimer) {
+            _runningTimer = setTimeout(function() {
+                _runningTimer = null;
+                syncRunningStyle();
+            }, 1000);
+        } else if (!running && _runningTimer) {
+            clearTimeout(_runningTimer);
+            _runningTimer = null;
+        }
     }
+    ['tts-sse', 'htmx:beforeRequest', 'htmx:afterRequest', 'htmx:afterSettle', 'engine_switch_cleanup']
+        .forEach(function(ev) { document.addEventListener(ev, syncRunningStyle); });
+    syncRunningStyle();
+
+    (function attachSSECleanup() {
+        function tryClean() {
+            try {
+                var engineDisplay = document.getElementById('engine-status-text');
+                if (engineDisplay) {
+                    var txt = engineDisplay.textContent || '';
+                    if (txt.indexOf('Ready') !== -1 || txt.indexOf('就绪') !== -1 || txt.indexOf('Error') !== -1 || txt.indexOf('错误') !== -1) {
+                        _removeEngineSwitchProgress();
+                    }
+                }
+            } catch (e) {}
+        }
+        document.addEventListener('engine_switch_cleanup', tryClean);
+        tryClean();
+        setTimeout(tryClean, 2000);
+        setTimeout(tryClean, 5000);
+        setTimeout(tryClean, 10000);
+    })();
 })();
 
 /* ===== U2: 模型加载 / 引擎切换全屏遮罩控制器 =====
@@ -742,7 +751,7 @@ window.ModelSwitcher = {
             .then(function(r) { return r.json(); })
             .then(function(data) {
                 var status = data.loaded ? 'loaded' : (data.model_status || 'idle');
-                _syncGenerateButtonsState(status);
+                window._syncGenerateButtonsState(status);
             })
             .catch(function() { /* API 不可达时保留 DOM 推断结果 */ });
     }

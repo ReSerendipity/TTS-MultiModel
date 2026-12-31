@@ -156,8 +156,7 @@ function fetchHealthData() {
             })
             .catch(function(err) { console.warn('[Health] Fetch failed:', err); });
     } else {
-        fetch('/api/system/health')
-            .then(function(r) { return r.json(); })
+        window.apiFetchJson('/api/system/health')
             .then(function(data) {
                 updateHealthPanel(data);
                 // 同时更新 Mini Monitor
@@ -317,8 +316,7 @@ function _modelDisplayName(raw) {
 }
 
 function fetchMiniMonitorData() {
-    fetch('/api/system/health')
-        .then(function(r) { return r.json(); })
+    window.apiFetchJson('/api/system/health')
         .then(function(data) { updateMiniMonitor(data); })
         .catch(function(err) { console.warn('[MiniMonitor] Fetch failed:', err); });
 }

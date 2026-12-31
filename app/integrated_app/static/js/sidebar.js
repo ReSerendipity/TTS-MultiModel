@@ -38,8 +38,8 @@ function activateSidebarTab(btn) {
     var tabId = btn.getAttribute('data-tab');
     if (tabId) {
         // Save current tab to localStorage for page refresh restoration
-        localStorage.setItem('app_current_tab', tabId);
-        localStorage.setItem('app_current_model', btn.getAttribute('data-model') || 'all');
+        window.safeStorage.set('app_current_tab', tabId);
+        window.safeStorage.set('app_current_model', btn.getAttribute('data-model') || 'all');
 
         // Update top page title
         var pageTitle = document.getElementById('top-page-title');
@@ -273,7 +273,7 @@ function toggleSidebarCollapse() {
     }
 
     // Save collapse state to localStorage
-    localStorage.setItem('sidebar_collapsed', isCollapsed ? 'true' : 'false');
+    window.safeStorage.set('sidebar_collapsed', isCollapsed ? 'true' : 'false');
 
     // Update audio player position via CSS class on body
     if (isCollapsed) {
@@ -309,8 +309,8 @@ function toggleSidebarCollapse() {
     // If focus was on a sidebar item when collapsing, move focus to the toggle button
     // so the focus order remains logical and the item is not trapped in an inaccessible element
     if (isCollapsed && activeItemWasSidebarItem) {
-        var toggleBtn = document.getElementById('sidebar-toggle-btn');
-        if (toggleBtn) toggleBtn.focus();
+        var collapseToggleBtn = document.getElementById('sidebar-toggle-btn');
+        if (collapseToggleBtn) collapseToggleBtn.focus();
     }
 
     // Dispatch resize event so layouts can adapt
@@ -397,7 +397,7 @@ document.body.addEventListener('htmx:afterSwap', function(event) {
     if (!sidebar) return;
 
     var isOverlayMode = window.matchMedia('(max-width: 1200px)').matches;
-    var savedCollapsed = localStorage.getItem('sidebar_collapsed');
+    var savedCollapsed = window.safeStorage.get('sidebar_collapsed');
     var isCollapsed = savedCollapsed === 'true';
 
     // Set initial sidebar state based on viewport and saved preference
@@ -514,7 +514,7 @@ document.body.addEventListener('htmx:afterSwap', function(event) {
             if (!label) return;
 
             var sectionKey = 'nav_section_' + (index + 1) + '_collapsed';
-            var savedState = localStorage.getItem(sectionKey);
+            var savedState = window.safeStorage.get(sectionKey);
             // 新用户默认折叠"高级工具"分组（DOM 顺序索引 1）；用户主动折叠/展开后尊重其选择
             var defaultCollapsed = (index === 1);
             var isSectionCollapsed = savedState === null ? defaultCollapsed : savedState === 'true';
@@ -532,7 +532,7 @@ document.body.addEventListener('htmx:afterSwap', function(event) {
                 isSectionCollapsed = !isSectionCollapsed;
                 section.classList.toggle('section-collapsed', isSectionCollapsed);
                 label.setAttribute('aria-expanded', !isSectionCollapsed);
-                localStorage.setItem(sectionKey, isSectionCollapsed ? 'true' : 'false');
+                window.safeStorage.set(sectionKey, isSectionCollapsed ? 'true' : 'false');
             };
 
             label.addEventListener('click', function(e) {
@@ -615,7 +615,7 @@ document.body.addEventListener('htmx:afterSwap', function(event) {
                         overlayEl.style.pointerEvents = 'none';
                     }
                     // Restore collapsed state from localStorage
-                    var saved = localStorage.getItem('sidebar_collapsed');
+                    var saved = window.safeStorage.get('sidebar_collapsed');
                     if (saved === 'true') {
                         sidebarEl.classList.add('collapsed');
                         document.body.classList.add('sidebar-is-collapsed');
