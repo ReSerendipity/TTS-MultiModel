@@ -93,21 +93,52 @@
   function notifyShell(title, body) {
     invoke("show_notification", { title: title, body: body || "" }).catch(function () {});
   }
-  // 通知去重：同一标题 30s 内只发一次（显式钩子与 DOM 观察器双保险时避免重复弹）
+  // 通知去重：同一标题+正文 5s 内只发一次（显式钩子与 DOM 观察器双保险时避免重复弹；
+  // 5s 窗口不会吞掉 30s 内连续两次合成的真实完成通知）
   var _lastNotify = { k: "", t: 0 };
   function notifyTaskDone(title, body) {
     var now = Date.now();
-    if (_lastNotify.k === title && now - _lastNotify.t < 30000) return;
-    _lastNotify = { k: title, t: now };
+    var key = title + "|" + (body || "");
+    if (_lastNotify.k === key && now - _lastNotify.t < 5000) return;
+    _lastNotify = { k: key, t: now };
     notifyShell(title, body);
   }
 
   // ---------- 任务 2：窗口标题动态更新（显式钩子，供 app.js 调用）----------
   var taskActive = false;
+  var idleTimer = null;
+  var idleTicks = 0;
+  var sseObserver = null;
+  function disarmTaskWatchers() {
+    if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+    if (sseObserver) { sseObserver.disconnect(); sseObserver = null; }
+    idleTicks = 0;
+  }
+  // 空闲轮询按需自调度：仅任务忙时每秒检查，空闲时零定时器
+  function scheduleIdleWatch() {
+    if (idleTimer || !taskActive) return;
+    idleTimer = setTimeout(function () {
+      idleTimer = null;
+      if (!taskActive) return;
+      if (detectTaskActivity()) {
+        idleTicks = 0;
+      } else if (++idleTicks >= 6) {
+        setBusy(false);
+        return;
+      }
+      scheduleIdleWatch();
+    }, 1000);
+  }
   function setBusy(busy) {
     busy = !!busy;
     if (busy === taskActive) return;
     taskActive = busy;
+    if (busy) {
+      hookSseCompletion();
+      scheduleIdleWatch();
+    } else {
+      disarmTaskWatchers();
+    }
     invoke("set_window_busy", { busy: busy }).catch(function () {});
   }
   function onTaskStart() {
@@ -152,35 +183,23 @@
         );
       }
     });
-    // 兜底：轮询忙闲状态（非 htmx 页面/旧任务流）
-    var idleTicks = 0;
-    setInterval(function () {
-      if (taskActive) {
-        if (detectTaskActivity()) {
-          idleTicks = 0;
-        } else {
-          idleTicks++;
-          if (idleTicks >= 6) {
-            setBusy(false);
-            idleTicks = 0;
-          }
-        }
-      }
-    }, 1000);
+    // 兜底：忙闲轮询由 setBusy(true) 按需启动（scheduleIdleWatch），空闲时无常驻定时器
   }
 
-  // 通过全局 SSE 事件精确感知完成（若页面暴露了钩子则优先用，否则兜底轮询）
+  // 通过完成徽标 DOM 兜底感知完成（主通道由页面 sse_manager.js 消费）；
+  // 观察器仅在任务忙时挂载，setBusy(false) 时断开，避免长期全局 MutationObserver。
   function hookSseCompletion() {
-    if (!window.EventSource) return;
-    var mo = new MutationObserver(function () {
+    if (sseObserver || typeof MutationObserver === "undefined") return;
+    sseObserver = new MutationObserver(function () {
+      if (!taskActive) return;
       var done = document.querySelector(".sv-badge-completed");
       var processing = document.querySelector(".sv-badge-processing,[class*='processing']");
-      if (taskActive && !processing && done) {
+      if (!processing && done) {
         setBusy(false);
         notifyTaskDone("TTSMultiModel 合成完成", "任务已完成，点击查看详情");
       }
     });
-    if (document.body) mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
+    if (document.body) sseObserver.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
   }
 
   // ---------- 任务 4：文件拖拽 ----------
@@ -209,21 +228,47 @@
     }
     injectSingleFile(files[0], input);
   }
+  // 前端解码上限：Rust 侧允许 200MB，但 base64 全量解码会阻塞 WebView 主线程，
+  // 这里限制 50MB 并分块让出事件循环，避免拖入大音频时界面冻结（P1-2）。
+  var MAX_DRAG_DECODE_BYTES = 50 * 1024 * 1024;
+  function decodeBase64Chunked(b64, onDone, onError) {
+    var bin;
+    try { bin = atob(b64); } catch (e) { onError(e); return; }
+    var len = bin.length;
+    var bytes = new Uint8Array(len);
+    var CHUNK = 262144; // 256KB / tick
+    var offset = 0;
+    function step() {
+      try {
+        var end = Math.min(offset + CHUNK, len);
+        for (var i = offset; i < end; i++) bytes[i] = bin.charCodeAt(i);
+        offset = end;
+        if (offset < len) setTimeout(step, 0);
+        else onDone(bytes);
+      } catch (e) { onError(e); }
+    }
+    step();
+  }
   function injectSingleFile(path, input) {
     invoke("read_dragged_file", { path: path }).then(function (b64) {
-      var bin = atob(b64);
-      var len = bin.length;
-      var bytes = new Uint8Array(len);
-      for (var i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
-      var name = path.split(/[\\/]/).pop() || "dropped";
-      var type = guessMime(name);
-      var file = new File([bytes], name, { type: type });
-      var dt = new DataTransfer();
-      dt.items.add(file);
-      input.files = dt.files;
-      // 触发 TTS 页面的 onchange（更新文件名展示与校验状态）
-      input.dispatchEvent(new Event("change", { bubbles: true }));
-      toast("已载入参考音频：" + name + "，完善文本后点击开始合成", "success");
+      var estimatedBytes = Math.floor((b64 || "").length * 3 / 4);
+      if (estimatedBytes > MAX_DRAG_DECODE_BYTES) {
+        toast("参考音频超过 50MB，浏览器解码会卡顿，请压缩后重试或用文件选择器上传", "warning");
+        return;
+      }
+      decodeBase64Chunked(b64, function (bytes) {
+        var name = path.split(/[\\/]/).pop() || "dropped";
+        var type = guessMime(name);
+        var file = new File([bytes], name, { type: type });
+        var dt = new DataTransfer();
+        dt.items.add(file);
+        input.files = dt.files;
+        // 触发 TTS 页面的 onchange（更新文件名展示与校验状态）
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+        toast("已载入参考音频：" + name + "，完善文本后点击开始合成", "success");
+      }, function (e) {
+        toast("读取拖入文件失败：" + (e && e.message ? e.message : e), "error");
+      });
     }).catch(function (e) {
       toast("读取拖入文件失败：" + (e && e.message ? e.message : e), "error");
     });
@@ -369,85 +414,20 @@
   // ---------- 更新窗口（update.html）专用：加载即拉取状态 ----------
   function initUpdateWindow() {
     if (window.location.pathname.indexOf("update") < 0) return;
-    // 更新窗口独立存在：桥接加载后主动拉取缓存结果
-    document.addEventListener("DOMContentLoaded", function () {
+    // 更新窗口独立存在：桥接加载后主动拉取缓存结果（DOMContentLoaded 与直接调用只生效一次）
+    var fired = false;
+    function once() {
+      if (fired) return;
+      fired = true;
       showUpdateDialogFromState();
-    });
-    if (document.readyState !== "loading") showUpdateDialogFromState();
+    }
+    document.addEventListener("DOMContentLoaded", once);
+    if (document.readyState !== "loading") once();
   }
 
   // ---------- 主入口 ----------
-  // ---------- 任务 9：自绘标题栏（无边框主界面的 拖拽/最小化/最大化/关闭） ----------
-  // 壳侧 decorations(false)（window.rs）：splash 页自带 .winbar；导航到后端页面后
-  // 由这里注入统一控制条。拖拽走 window_start_dragging 命令
-  // （data-tauri-drag-region 的属性脚本不覆盖远程源页面，不可靠）。
-  function installTitleBar() {
-    if (!document.body) return;
-    if (document.querySelector(".winbar") || document.getElementById("tts-desktop-winbar")) return;
-    var bar = document.createElement("div");
-    bar.id = "tts-desktop-winbar";
-    bar.style.cssText =
-      "position:relative;display:flex;align-items:center;height:34px;flex:0 0 auto;" +
-      "padding:0 6px 0 14px;user-select:none;-webkit-user-select:none;" +
-      "font-family:'Segoe UI','Microsoft YaHei',Arial,sans-serif;font-size:11px;letter-spacing:1.5px;" +
-      "background:rgba(127,127,127,.06);color:inherit;border-bottom:1px solid rgba(127,127,127,.14);";
-    var brand = document.createElement("span");
-    brand.textContent = "TTS MULTIMODEL";
-    brand.style.cssText = "opacity:.5;font-weight:600;pointer-events:none;";
-    var ctr = document.createElement("div");
-    ctr.style.cssText = "margin-left:auto;display:flex;gap:2px;";
-    function mkBtn(glyph, label, onClick, isClose) {
-      var b = document.createElement("button");
-      b.type = "button";
-      b.textContent = glyph;
-      b.title = label;
-      b.setAttribute("aria-label", label);
-      b.style.cssText =
-        "width:40px;height:28px;display:inline-flex;align-items:center;justify-content:center;" +
-        "border:none;background:transparent;color:inherit;border-radius:5px;cursor:pointer;font-size:13px;line-height:1;";
-      b.addEventListener("mouseenter", function () {
-        b.style.background = isClose ? "#e81123" : "rgba(127,127,127,.28)";
-        if (isClose) b.style.color = "#fff";
-      });
-      b.addEventListener("mouseleave", function () {
-        b.style.background = "transparent";
-        b.style.color = "";
-      });
-      b.addEventListener("click", onClick);
-      return b;
-    }
-    var maxBtn;
-    function syncMax() {
-      invoke("window_is_maximized").then(function (m) {
-        if (!maxBtn) return;
-        maxBtn.textContent = m ? "\u29C9" : "\u25A1";
-        maxBtn.title = m ? "向下还原" : "最大化";
-      }).catch(function () {});
-    }
-    function toggleMax() {
-      invoke("window_maximize_toggle").catch(function () {});
-      setTimeout(syncMax, 160);
-    }
-    ctr.appendChild(mkBtn("\u2212", "最小化", function () { invoke("window_minimize").catch(function () {}); }));
-    maxBtn = mkBtn("\u25A1", "最大化", toggleMax);
-    ctr.appendChild(maxBtn);
-    ctr.appendChild(mkBtn("\u2715", "关闭", function () {
-      // 与系统 X 同语义：CloseRequested 由 Rust 按 close_to_tray 配置决定隐藏/退出
-      invoke("window_request_close").catch(function () { invoke("window_close").catch(function () {}); });
-    }, true));
-    bar.appendChild(brand);
-    bar.appendChild(ctr);
-    bar.addEventListener("dblclick", function (e) {
-      if (e.target === bar || e.target === brand) toggleMax();
-    });
-    bar.addEventListener("pointerdown", function (e) {
-      if (e.button !== 0) return;
-      if (e.target !== bar && e.target !== brand) return;
-      invoke("window_start_dragging").catch(function () {});
-    });
-    document.body.insertBefore(bar, document.body.firstChild);
-    syncMax();
-  }
+  // 窗口控制由系统原生标题栏承担（window.rs: decorations(true)），
+  // 原自绘标题栏注入代码已移除（P2-1）。
 
   function boot() {
     // 防御：极端注入时序下 document 可能尚未就绪（正常 WebView2 恒存在）。
@@ -463,14 +443,10 @@
     wireEvents();
     wireDrag();
     initUpdateWindow();
-    // 自绘标题栏已停用（2026-10-31）：壳改回原生 decorations(true)，窗口控制由
-    // 系统标题栏承担。注入条会被页面自己的导航栏盖住（绘制层级随页面 CSS
-    // 漂移），正是三个窗口按钮「看不见」的根因。
-    // installTitleBar();
     // 主应用页面才挂任务生命周期观察器（TTS 页面标记：htmx 合成表单/音频上传区）
+    // 完成徽标 MutationObserver 由 setBusy(true) 按需挂载，空闲时不存在观察器
     if (document.getElementById("it2-form") || findUploadInput() || document.querySelector(".tts-file-upload, .file-upload-area")) {
       watchTaskLifecycle();
-      hookSseCompletion();
     }
   }
   boot();

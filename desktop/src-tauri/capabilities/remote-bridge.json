@@ -1,0 +1,31 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "remote-bridge",
+  "description": "本机后端页最小 IPC 能力模板：编译期 remote.urls 为空、不放行任何源；运行时由 main.rs::grant_backend_capability 按 Python 实际监听端口动态注入精确源 http://127.0.0.1:{port}，不含服务重启/配置写入/窗口关闭等壳管理命令",
+  "local": false,
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-read-dragged-file",
+    "allow-check-update",
+    "allow-get-pending-update",
+    "allow-get-update-state",
+    "allow-start-update",
+    "allow-dismiss-update",
+    "allow-open-update-dialog",
+    "allow-show-notification",
+    "allow-set-window-busy",
+    "allow-show-main-window",
+    "allow-save-window-state",
+    "allow-window-minimize",
+    "allow-window-maximize-toggle",
+    "allow-window-request-close",
+    "allow-window-start-dragging",
+    "allow-window-is-maximized"
+  ],
+  "remote": {
+    "urls": []
+  }
+}

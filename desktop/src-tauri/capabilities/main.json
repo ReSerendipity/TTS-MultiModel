@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "TTS MultiModel 桌面壳主能力：事件、通知、窗口控制，并放行本机后端页面的 IPC（桥接脚本）",
+  "description": "TTS MultiModel 桌面壳本地能力：仅适用于 frontendDist 壳页（启动页/更新窗），不放行远端源",
   "windows": ["main", "update"],
   "permissions": [
     "core:default",
@@ -31,10 +31,5 @@
     "allow-window-request-close",
     "allow-window-toggle-fullscreen",
     "allow-window-is-fullscreen"
-  ],
-  "remote": {
-    "urls": [
-      "http://127.0.0.1:*"
-    ]
-  }
+  ]
 }
