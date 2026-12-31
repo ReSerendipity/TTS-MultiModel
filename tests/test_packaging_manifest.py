@@ -13,7 +13,7 @@
 3. ``test_bundle_exclude_patterns_keep_the_font_payload`` —— 把便携包的排除规则按
    PowerShell ``-like`` 语义（同时比对整条相对路径与叶子名）套到字体路径上。
 
-另有 ``test_fonts_local_css_urls_resolve``：``fonts.local.css`` 里每个 ``url()`` 必须
+另有 ``test_fonts_local_css_urls_resolve``：``fonts-ui.css`` / ``fonts-deco.css`` 里每个 ``url()`` 必须
 对应一个真实存在的 woff2。这是"字体静默失效"在分发侧的形态——CSS 引用了不存在的
 文件时浏览器不报错，只是悄悄不用该字体（GOTCHAS #127）。
 """
@@ -30,7 +30,7 @@ _ROOT = Path(__file__).resolve().parents[1]
 _SCRIPTS = _ROOT / "scripts"
 _STATIC = _ROOT / "app" / "integrated_app" / "static"
 _FONTS = _STATIC / "fonts"
-_FONTS_CSS = _STATIC / "css" / "fonts.local.css"
+_FONTS_CSS = (_STATIC / "css" / "fonts-ui.css", _STATIC / "css" / "fonts-deco.css")
 
 # Apache-2.0 §4 要求 NOTICE 随作；随包字体是 OFL，许可文本须与使用者同交付。
 _LICENSE_DOCS = ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md")
@@ -232,7 +232,8 @@ _MUST_SHIP = (
     "NOTICE",
     "README.md",
     "docs/THIRD_PARTY_NOTICES.md",
-    "app/integrated_app/static/css/fonts.local.css",
+    "app/integrated_app/static/css/fonts-ui.css",
+    "app/integrated_app/static/css/fonts-deco.css",
     "app/integrated_app/static/fonts/NotoSansSC-0.woff2",
     "app/integrated_app/static/fonts/licenses/NotoSansSC.OFL.txt",
     "app/integrated_app/static/fonts/README.md",
@@ -280,7 +281,8 @@ def test_dockerignore_guard_is_not_vacuous():
 # ---------------------------------------------------------------------------
 
 _FONT_SAMPLES = (
-    "app/integrated_app/static/css/fonts.local.css",
+    "app/integrated_app/static/css/fonts-ui.css",
+    "app/integrated_app/static/css/fonts-deco.css",
     "app/integrated_app/static/fonts/NotoSansSC-0.woff2",
     "app/integrated_app/static/fonts/ZhiMangXing-0.ttf",
     "app/integrated_app/static/fonts/licenses/Cinzel.OFL.txt",
@@ -329,14 +331,13 @@ def _url_target(url: str) -> Path:
 def test_fonts_local_css_urls_resolve():
     """每个 CSS 里的 ``url()`` 都要有对应文件，且不允许留着没人引用的字体。
 
-    覆盖 ``static/css/*.css`` 而非只 fonts.local.css：正文用的 Inter 由 variables.css 自己
+    覆盖 ``static/css/*.css`` 而非只 fonts-ui.css / fonts-deco.css：正文用的 Inter 由 variables.css 自己
     ``@font-face``，同样会"引用不到就静默回退"。
     """
     css_files = sorted((_STATIC / "css").glob("*.css"))
     urls_by_file = {c.name: _css_urls(c) for c in css_files}
-    assert len(urls_by_file["fonts.local.css"]) >= 700, (
-        f"fonts.local.css 只解析到 {len(urls_by_file['fonts.local.css'])} 个 url()，解析规则可能已失效"
-    )
+    title_urls = len(urls_by_file["fonts-ui.css"]) + len(urls_by_file["fonts-deco.css"])
+    assert title_urls >= 700, f"标题字体 CSS 只解析到 {title_urls} 个 url()，解析规则可能已失效"
     all_urls = {u for urls in urls_by_file.values() for u in urls}
     dangling = sorted({u for u in all_urls if not _url_target(u).exists()})
     assert not dangling, f"CSS 引用了不存在的字体文件（浏览器静默回退，用户只会看到默认字体）：{dangling[:5]}"
@@ -350,7 +351,8 @@ def test_fonts_local_css_urls_resolve():
 
 def test_font_license_text_covers_every_bundled_family():
     """每个随包字体家族都要有对应许可文本，否则声明表与实物不符。"""
-    families = set(re.findall(r"font-family:\s*'([^']+)'", _FONTS_CSS.read_text(encoding="utf-8")))
+    text = "\n".join(p.read_text(encoding="utf-8") for p in _FONTS_CSS)
+    families = set(re.findall(r"font-family:\s*'([^']+)'", text))
     assert len(families) >= 12, f"只解析到 {len(families)} 个家族，解析可能失效"
     licenses = {p.name for p in (_FONTS / "licenses").glob("*.txt")}
     missing = sorted(f for f in families if not any(f.replace(" ", "").lower() in n.lower() for n in licenses))

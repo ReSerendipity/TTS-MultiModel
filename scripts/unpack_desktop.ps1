@@ -119,7 +119,8 @@ $problems = @()
 $required = @(
     'TTSMultiModel.exe', 'start_portable.py', 'config.yaml', 'version.json', 'app', 'runtime\python.exe',
     'LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md',
-    'app\integrated_app\static\css\fonts.local.css'
+    'app\integrated_app\static\css\fonts-ui.css'
+    'app\integrated_app\static\css\fonts-deco.css'
 )
 foreach ($need in $required) {
     if (-not (Test-Path -LiteralPath (Join-Path $appRoot $need))) {

@@ -355,7 +355,10 @@ def test_client_error_block_guard_is_not_vacuous():
 # ---------------------------------------------------------------------------
 
 _VARIABLES_CSS = _APP / "static" / "css" / "variables.css"
-_FONTS_CSS = _APP / "static" / "css" / "fonts.local.css"
+_FONTS_CSS_FILES = (
+    _APP / "static" / "css" / "fonts-ui.css",
+    _APP / "static" / "css" / "fonts-deco.css",
+)
 
 
 def _stack_collisions(stack_decl: str, bundled: set[str]) -> list[str]:
@@ -370,7 +373,8 @@ def _body_stack_decl() -> str:
 
 
 def _bundled_title_families() -> set[str]:
-    families = set(re.findall(r"font-family:\s*'([^']+)'", _FONTS_CSS.read_text(encoding="utf-8")))
+    text = "\n".join(p.read_text(encoding="utf-8") for p in _FONTS_CSS_FILES)
+    families = set(re.findall(r"font-family:\s*'([^']+)'", text))
     assert len(families) >= 12, f"只解析到 {len(families)} 个随包字体家族，扫描已失效"
     return families
 
@@ -378,7 +382,7 @@ def _bundled_title_families() -> set[str]:
 def test_body_font_stack_excludes_bundled_title_faces():
     """正文栈不得引用随包标题字体家族。
 
-    WHY：那 14 个家族现在由 ``fonts.local.css`` 以 @font-face 随包，**在所有平台都必然可用**。
+    WHY：那 14 个家族现在由 ``fonts-ui.css`` / ``fonts-deco.css`` 以 @font-face 随包，**在所有平台都必然可用**。
     正文栈里一旦写进它们（历史上 'Noto Sans SC' 就在那里，当时因为 Google Fonts 被 CSP 挡掉
     而一直是死的），自托管之后它立刻变成活的：Windows 上盖过 Microsoft YaHei、非 Windows 上
     偏离 CI 生成的 L6 视觉基线——等于在"修字体静默失效"同一批改动里顺手改了全站正文。

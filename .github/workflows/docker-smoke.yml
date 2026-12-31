@@ -8,7 +8,7 @@
 #   4) 验证鉴权安全网（无 token→401，Bearer→200）与 SIGTERM 优雅退出（非 137）
 #   5) docker compose config 语法/合并校验 + k8s 清单静态校验（守护 P0-1 挂载面回归）
 #   6) 验证镜像真的带着许可文本（LICENSE/NOTICE/docs/THIRD_PARTY_NOTICES.md）与自托管
-#      标题字体（fonts.local.css + ≥700 woff2 + ≥12 份 OFL）—— .dockerignore 用的是
+#      标题字体（fonts-ui.css + fonts-deco.css + ≥700 woff2 + ≥12 份 OFL）—— .dockerignore 用的是
 #      根级通配 + `!` 例外行，少一条就静默少发（GOTCHAS #134）
 name: Docker Smoke (boot + read-only + probes)
 
@@ -83,8 +83,9 @@ jobs:
             for f in LICENSE NOTICE README.md docs/THIRD_PARTY_NOTICES.md; do
               test -f "/app/$f" || { echo "镜像缺 /app/$f（.dockerignore 例外行被删了？）"; exit 1; }
             done
-            css=/app/app/integrated_app/static/css/fonts.local.css
-            test -f "$css" || { echo "缺 $css（标题字体 CSS 没进镜像）"; exit 1; }
+            for css in /app/app/integrated_app/static/css/fonts-ui.css /app/app/integrated_app/static/css/fonts-deco.css; do
+              test -f "$css" || { echo "缺 $css（标题字体 CSS 没进镜像）"; exit 1; }
+            done
             fdir=/app/app/integrated_app/static/fonts
             n=$(ls "$fdir"/*.woff2 2>/dev/null | wc -l)
             [ "$n" -ge 700 ] || { echo "woff2 只有 $n 个（期望 >=700）"; exit 1; }

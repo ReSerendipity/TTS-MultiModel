@@ -7,7 +7,7 @@
 #  ④ 篡改模拟：改任一模块 1 字节 → 哈希与清单不一致 → enforce 拒绝启动
 #  ⑤ 冒烟启动：便携 python 真实启动自检，Ed25519 验签 PASS（diag selfcheck/VERIFY）
 #  ⑥ 桌面链路负载：跑 assemble_release_staging，核对发给用户的那份目录里
-#     许可三件套 / fonts.local.css / woff2 与 OFL 计数都在，且无密钥与权重
+#     许可三件套 / fonts-ui.css + fonts-deco.css / woff2 与 OFL 计数都在，且无密钥与权重
 #
 # 用法：
 #   # fixture 模式（本地快验，默认）：
@@ -247,7 +247,8 @@ Assert-Step $staged 'desktop-staging-runs' ''
 $need = @(
     'TTSMultiModel.exe', 'start_portable.py', 'config.yaml', 'version.json', 'start.bat',
     'LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md', 'README.md',
-    'app\integrated_app\static\css\fonts.local.css',
+    'app\integrated_app\static\css\fonts-ui.css',
+    'app\integrated_app\static\css\fonts-deco.css',
     'app\integrated_app\templates\base.html',
     'app\integrated_app\security\manifest_signing_public_key.pem'
 )
