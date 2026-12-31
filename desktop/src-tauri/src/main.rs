@@ -38,12 +38,38 @@ pub struct AppPaths {
     pub updates_dir: PathBuf,
 }
 
+/// 按 Python 实际监听端口动态注册最小 IPC 能力（精确 origin，不放行通配端口）。
+///
+/// 模板 `capabilities/remote-bridge.json` 在编译期 `remote.urls` 为空且 `local=false`，
+/// 因此任何其它本机端口均无法调用桥接命令；主窗口导航前调用本函数注入
+/// `http://127.0.0.1:{port}`，仅该端口获得 desktop-bridge.js 所需的 19 项权限。
+fn grant_backend_capability(app: &AppHandle, port: u16) {
+    let mut cap: serde_json::Value = match serde_json::from_str(include_str!(
+        "../capabilities/remote-bridge.json"
+    )) {
+        Ok(v) => v,
+        Err(e) => {
+            log::error!("解析后端能力模板失败: {e}");
+            return;
+        }
+    };
+    let origin = format!("http://127.0.0.1:{port}");
+    cap["identifier"] = serde_json::json!("backend-runtime");
+    cap["local"] = serde_json::json!(false);
+    cap["remote"] = serde_json::json!({ "urls": [origin] });
+    match app.add_capability(cap.to_string()) {
+        Ok(()) => log::info!("已为后端源 {origin} 注册最小 IPC 能力"),
+        Err(e) => log::error!("注册后端能力失败 ({origin}): {e}"),
+    }
+}
+
 /// 主窗口导航到后端应用地址。
 ///
 /// 入口随运行时形态变化：瘦包首次启动跑在引导解释器上（`app/bootstrap/`，无 torch），
 /// 此时必须落到「下载管理」页而不是首页——首页的推理功能在缺 torch 时不可用，
 /// 把用户丢在那里等于给了个打不开的空壳。
 fn navigate_to_app(app: &AppHandle, port: u16) {
+    grant_backend_capability(app, port);
     if let Some(win) = app.get_webview_window(window::MAIN_LABEL) {
         let mode = detect_python_mode(&resolve_app_dir());
         let entry = startup_entry(mode);

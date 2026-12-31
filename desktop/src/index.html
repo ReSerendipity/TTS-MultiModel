@@ -17,30 +17,7 @@
       overflow: hidden;
       user-select: none;
     }
-    /* 顶栏：可拖拽标题栏 + 窗口控制（与主界面风格一致） */
-    .winbar {
-      height: 38px; flex: 0 0 38px;
-      display: flex; align-items: center;
-      padding: 0 6px 0 14px;
-      -webkit-app-region: drag;
-      app-region: drag;
-    }
-    .winbar-brand {
-      font-size: 12px; letter-spacing: 1.5px;
-      color: rgba(237,233,250,0.45);
-      font-weight: 600;
-    }
-    .win-controls { margin-left: auto; display: flex; gap: 2px; -webkit-app-region: no-drag; app-region: no-drag; }
-    .win-btn {
-      width: 36px; height: 30px;
-      display: inline-flex; align-items: center; justify-content: center;
-      border: none; background: transparent; color: rgba(237,233,250,0.72);
-      border-radius: 6px; cursor: pointer; font-size: 14px;
-      transition: background .15s ease, color .15s ease;
-    }
-    .win-btn:hover { background: #3a3350; color: #fff; }
-    .win-btn-close:hover { background: #b45cd6; color: #fff; }
-    /* 主内容区 */
+    /* 主内容区（窗口控制由系统原生标题栏承担） */
     .main {
       flex: 1; display: flex; flex-direction: column;
       align-items: center; justify-content: center;
@@ -108,48 +85,8 @@
   </div>
 
   <script>
-    // 窗口控制（桌面壳无边框窗口；浏览器环境自动跳过）
-    // P1-9：统一走 __TAURI_INTERNALS__，不再依赖 withGlobalTauri 暴露的 window.__TAURI__
-    (function () {
-      var I = window.__TAURI_INTERNALS__;
-      var ctl = document.getElementById('winControls');
-      if (!I || !ctl) return;
-      function invoke(cmd) {
-        try {
-          if (I && I.invoke) return I.invoke(cmd);
-        } catch (e) {}
-      }
-      document.getElementById('winMinimize').addEventListener('click', function () { invoke('window_minimize'); });
-      var maxBtn = document.getElementById('winMaximize');
-      function syncMax() {
-        var r = invoke('window_is_maximized');
-        if (r && r.then) r.then(function (m) {
-          if (!maxBtn) return;
-          maxBtn.innerHTML = m ? '&#x29C9;' : '&#x25A1;';
-          maxBtn.title = m ? '向下还原' : '最大化';
-        }).catch(function () {});
-      }
-      function toggleMax() { invoke('window_maximize_toggle'); setTimeout(syncMax, 160); }
-      if (maxBtn) maxBtn.addEventListener('click', toggleMax);
-      document.getElementById('winClose').addEventListener('click', function () {
-        // 与系统 X 同语义：由 Rust 按 close_to_tray 配置决定隐藏托盘或退出
-        var r = invoke('window_request_close');
-        if (!r || !r.catch) invoke('window_close');
-        else r.catch(function () { invoke('window_close'); });
-      });
-      var winbar = document.querySelector('.winbar');
-      if (winbar) {
-        winbar.addEventListener('dblclick', function (e) {
-          if (e.target === winbar || e.target.classList.contains('winbar-brand')) toggleMax();
-        });
-        winbar.addEventListener('pointerdown', function (e) {
-          if (e.button !== 0) return;
-          if (e.target !== winbar && !e.target.classList.contains('winbar-brand')) return;
-          invoke('window_start_dragging');
-        });
-      }
-      syncMax();
-    })();
+    // 窗口控制由系统原生标题栏承担（window.rs: decorations(true)），
+    // 原自绘 .winbar 代码块已移除（P2-1：DOM 中不存在对应元素，恒早退）。
     // 监听来自 Rust 壳的启动状态（与 desktop-bridge.js 同口径）
     (function () {
       var I = window.__TAURI_INTERNALS__;
