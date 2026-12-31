@@ -9,6 +9,9 @@ on:
       - 'tests/frontend/**'
       - 'tests/scripts/render_pages.py'
       - 'tests/package.json'
+      - 'tests/frontend/**'
+      - 'eslint.config.mjs'
+      - 'desktop/src/desktop-bridge.js'
       - '.github/workflows/frontend.yml'
   pull_request:
     branches: [main]
@@ -18,6 +21,8 @@ on:
       - 'tests/frontend/**'
       - 'tests/scripts/render_pages.py'
       - 'tests/package.json'
+      - 'eslint.config.mjs'
+      - 'desktop/src/desktop-bridge.js'
       - '.github/workflows/frontend.yml'
   workflow_dispatch:
 
@@ -64,9 +69,13 @@ jobs:
           # 现版本 jsdom 24.1.3 与 30.1.0 均 smoke 8/0 + wiring 10/0。
           node-version: "24"
 
-      - name: Install jsdom
+      - name: Install frontend dev deps (jsdom + ESLint)
         working-directory: tests
         run: npm install --no-audit --no-fund
+
+      # P3-1：前端 JS 静态检查（no-undef / no-redeclare / 不可达代码等）
+      - name: Lint frontend JS (ESLint)
+        run: npm run lint:frontend --prefix tests
 
       - name: Run frontend smoke tests (jsdom)
         run: node tests/frontend/smoke.js
@@ -83,6 +92,18 @@ jobs:
       # 确认后 htmx.ajax 重发原请求；生成请求的响应交换不受守卫影响。
       - name: Run tab-switch dirty-guard test (jsdom)
         run: node tests/frontend/tts_form_guard.js
+
+      # P1-1：提交状态监听作用域与幂等初始化回归
+      - name: Run submit-state scoping test (jsdom)
+        run: node tests/frontend/tts_form_submit_state.js
+
+      # P1-3：事件驱动观察器（消除常驻轮询与无脑 DOM 重写）回归
+      - name: Run performance watchers test (jsdom)
+        run: node tests/frontend/performance_watchers.js
+
+      # P1-4：localStorage 受限环境（隐私模式）降级回归
+      - name: Run safe storage test (jsdom)
+        run: node tests/frontend/safe_storage.js
 
       # 2026-10-01：历史表行渲染回归 —— renderRows 曾把记录 id 当文件名传
       # inferEngine，任何原地刷新后历史表全空（异常被 promise 静默吞掉）。
