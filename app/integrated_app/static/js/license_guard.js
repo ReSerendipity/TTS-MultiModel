@@ -1,6 +1,9 @@
 /* SPDX-FileCopyrightText: 2026 ReSerendipity
  * SPDX-License-Identifier: Apache-2.0
  * TTS-01：商用模式下隐藏非商用引擎入口，并在控制台留痕。
+ *
+ * P2-6 说明：本文件仅做 UI 层入口收敛，不是许可控制点；
+ * 服务端强制校验在 routes/generate/utils_engine.py:187 与 engine_discovery.py:188。
  */
 (function () {
   'use strict';

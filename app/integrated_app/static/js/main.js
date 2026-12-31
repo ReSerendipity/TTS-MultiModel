@@ -178,7 +178,7 @@ document.addEventListener('DOMContentLoaded', function() {
     'use strict';
     const skeleton = document.getElementById('page-initial-skeleton');
     if (!skeleton) return;
-    let layer0Timeout, layer1Interval, layer2Timeout;
+    let layer0Timeout, layer1Interval, layer2Timeout, hideTimeout;
     layer0Timeout = setTimeout(() => {
         skeleton.classList.remove('beauty-skeleton-layer-0');
         skeleton.classList.add('beauty-skeleton-layer-1');
@@ -191,12 +191,13 @@ document.addEventListener('DOMContentLoaded', function() {
     layer2Timeout = setTimeout(() => {
         skeleton.classList.add('beauty-skeleton-layer-2');
     }, 20000);
+    hideTimeout = setTimeout(() => skeleton.style.display = 'none', 35000);
     window.addEventListener('TTS_APP_READY', () => {
         clearTimeout(layer0Timeout);
         clearInterval(layer1Interval);
         clearTimeout(layer2Timeout);
+        clearTimeout(hideTimeout);
     }, { once: true });
-    setTimeout(() => skeleton.style.display = 'none', 35000);
 })();
 
 /* ============================================================================

@@ -127,9 +127,27 @@
     }
 
     // ---- 解码波形 ----
+    // P1-5：复用共享 AudioContext（避免每张结果卡新建一个），并在解码回调后才释放；
+    // 此前在 decodeAudioData 回调返回前立即 ac.close()，部分浏览器会中断解码。
+    var _sharedAudioCtx = null;
+    function getSharedAudioCtx() {
+      if (_sharedAudioCtx && _sharedAudioCtx.state !== 'closed') return _sharedAudioCtx;
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      _sharedAudioCtx = new Ctx();
+      return _sharedAudioCtx;
+    }
+    window.addEventListener('pagehide', function () {
+      if (_sharedAudioCtx) {
+        try { _sharedAudioCtx.close(); } catch (e) {}
+        _sharedAudioCtx = null;
+      }
+    });
+
     function decodeWaveform() {
       fetch(src).then(function (res) { return res.arrayBuffer(); }).then(function (buf) {
-        var ac = new (window.AudioContext || window.webkitAudioContext)();
+        var ac = getSharedAudioCtx();
+        if (!ac) return;
         ac.decodeAudioData(buf, function (decoded) {
           var ch = decoded.getChannelData(0);
           var steps = 160;
@@ -148,7 +166,6 @@
         }, function () {
           /* 解码失败（如非标准音频），仅保留进度条能力 */
         });
-        try { ac.close(); } catch (e) {}
       }).catch(function () {
         /* fetch 失败（网络/跨域），仅保留进度条能力 */
       });

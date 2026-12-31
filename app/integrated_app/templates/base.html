@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
     <!-- Immediate theme/language initialization - runs before render to prevent flash -->
+    <script src="/static/js/safe_storage.js?v={{ asset_version }}"></script>
     <script src="/static/js/theme_lang.js?v={{ asset_version }}"></script>
     <script>
     window.TTS_CONFIG = {
@@ -125,7 +126,7 @@
 <body><a href="#main-content" class="skip-link">{{ "skip_to_main_content"|t(lang) }}</a>
 <div id="licenseBanner" style="display:none;padding:10px 16px;background:#3a2a12;color:#ffd48a;font:13px/1.5 system-ui,sans-serif">
   <strong>许可已更新。</strong><span id="licenseText"></span>
-  <a href="/license" target="_blank" style="color:#ffe3b0">查看许可</a>
+  <a href="/license" target="_blank" rel="noopener noreferrer" style="color:#ffe3b0">查看许可</a>
   <button id="licenseAccept" type="button" style="margin-left:12px">接受</button>
 </div>
 <div class="app-shell">

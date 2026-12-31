@@ -14,11 +14,17 @@ document.addEventListener('DOMContentLoaded', function() {
     var tabContent = document.getElementById('tab-content');
     if (tabContent && window.CURRENT_LANG) {
         // URL query 参数优先级最高，其次是 localStorage，最后是默认值
+        // P2-3：与后端 TAB_ALLOWLIST 同口径做前端白名单校验，白名单从侧栏真实入口动态推导
+        var validTabs = {};
+        document.querySelectorAll('.sidebar-item[data-tab]').forEach(function(el) {
+            validTabs[el.getAttribute('data-tab')] = true;
+        });
+        function isValidTab(t) { return !!t && Object.prototype.hasOwnProperty.call(validTabs, t); }
         var urlParams = new URLSearchParams(window.location.search);
         var urlTab = urlParams.get('tab');
-        var savedTab = localStorage.getItem('app_current_tab');
-        var savedModel = localStorage.getItem('app_current_model');
-        var targetTab = urlTab || savedTab || 'voice_design';
+        var savedTab = window.safeStorage.get('app_current_tab');
+        var savedModel = window.safeStorage.get('app_current_model');
+        var targetTab = isValidTab(urlTab) ? urlTab : (isValidTab(savedTab) ? savedTab : 'voice_design');
 
         // Load saved or default tab
         htmx.ajax('GET', '/tab/' + targetTab + '?lang=' + window.CURRENT_LANG, {
@@ -39,9 +45,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 });
                 sidebarItem.classList.add('active');
             }
-            // 如果是 URL 传参，更新 localStorage
-            if (urlTab) {
-                localStorage.setItem('app_current_tab', urlTab);
+            // 如果是合法 URL 传参，更新 localStorage
+            if (isValidTab(urlTab)) {
+                window.safeStorage.set('app_current_tab', urlTab);
             }
         }
 
@@ -139,7 +145,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 savedAudioState = {
                     src: audioEl.src,
                     currentTime: audioEl.currentTime,
-                    title: document.getElementById('gap-title').textContent,
+                    title: (document.getElementById('gap-title') || {}).textContent || '',
                     wasPlaying: !audioEl.paused
                 };
                 console.log('[HTMX Audio] State saved before swap:', savedAudioState.src, 'playing:', savedAudioState.wasPlaying);
@@ -213,16 +219,19 @@ function restoreAudioState() {
 // ===== Tab Switch Transition Animation =====
 // Add tab-switching class on sidebar item click (fade out)
 document.addEventListener('DOMContentLoaded', function() {
-    document.querySelector('.sidebar-nav').addEventListener('click', function(e) {
-        var item = e.target.closest('.sidebar-item[data-tab]');
-        if (item) {
-            var tabContent = document.getElementById('tab-content');
-            if (tabContent) {
-                tabContent.classList.remove('tab-enter');
-                tabContent.classList.add('tab-switching');
+    var sidebarNav = document.querySelector('.sidebar-nav');
+    if (sidebarNav) {
+        sidebarNav.addEventListener('click', function(e) {
+            var item = e.target.closest('.sidebar-item[data-tab]');
+            if (item) {
+                var tabContent = document.getElementById('tab-content');
+                if (tabContent) {
+                    tabContent.classList.remove('tab-enter');
+                    tabContent.classList.add('tab-switching');
+                }
             }
-        }
-    });
+        });
+    }
 
     // After HTMX swaps new content, remove tab-switching and add tab-enter (fade in)
     document.body.addEventListener('htmx:afterSwap', function(evt) {
@@ -250,7 +259,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (isActive) matchedItem = item;
         });
         // Save to localStorage
-        localStorage.setItem('app_current_tab', tabId);
+        window.safeStorage.set('app_current_tab', tabId);
         // Update page title
         var pageTitle = document.getElementById('top-page-title');
         if (pageTitle && window.getPageTitles) {
@@ -369,14 +378,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function scrollToAnchor(anchor) {
         if (!anchor) return;
+        // getElementById 已覆盖 #tab-content 内节点；不再用未转义的 querySelector('#'+anchor)
+        // （非法 hash 如 #123 / #a:b 会抛 DOMException，P2-3）
         var element = document.getElementById(anchor);
-        if (!element) {
-            // Try finding in tab content
-            var tabContent = document.getElementById('tab-content');
-            if (tabContent) {
-                element = tabContent.querySelector('#' + anchor);
-            }
-        }
         if (!element) return;
 
         var tabContent = document.getElementById('tab-content');

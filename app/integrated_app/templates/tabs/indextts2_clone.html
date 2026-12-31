@@ -226,7 +226,7 @@
 <script>
 // 报告 B13：IndexTTS 版本守卫——后端按当前激活引擎路由权重，版本不匹配时阻断而非静默错跑
 (function() {
-    window.__CURRENT_ENGINE__ = window.__CURRENT_ENGINE__ || '{{ current_engine }}';
+    window.__CURRENT_ENGINE__ = window.__CURRENT_ENGINE__ || {{ current_engine | tojson }};
     var form = document.getElementById('it2c-form');
     if (!form) return;
     form.addEventListener('htmx:beforeRequest', function(evt) {

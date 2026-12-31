@@ -456,15 +456,15 @@ function drawWaveformLive() {
         }
 
         var liveBars = Math.min(bufferLength, waveformPeaks.length);
-        for (var i = 0; i < liveBars; i++) {
-            var liveAmp = dataArray[i] / 255;
-            var barH = Math.max(1, liveAmp * h * 0.95);
-            var gradient = ctx.createLinearGradient(0, (h - barH) / 2, 0, (h + barH) / 2);
+        for (var j = 0; j < liveBars; j++) {
+            var liveAmp = dataArray[j] / 255;
+            var liveBarH = Math.max(1, liveAmp * h * 0.95);
+            var gradient = ctx.createLinearGradient(0, (h - liveBarH) / 2, 0, (h + liveBarH) / 2);
             gradient.addColorStop(0, colors.gradientStart);
             gradient.addColorStop(0.5, colors.gradientMid);
             gradient.addColorStop(1, colors.gradientEnd);
             ctx.fillStyle = gradient;
-            ctx.fillRect(i * barWidth, (h - barH) / 2, barWidth - 0.5, barH);
+            ctx.fillRect(j * barWidth, (h - liveBarH) / 2, barWidth - 0.5, liveBarH);
         }
 
         if (audioEl.duration) {
@@ -661,8 +661,8 @@ function audioBufferToWav(buffer) {
     for (var ch = 0; ch < numCh; ch++) channels.push(buffer.getChannelData(ch));
     var offset = headerSize;
     for (var i = 0; i < len; i++) {
-        for (var ch = 0; ch < numCh; ch++) {
-            var sample = Math.max(-1, Math.min(1, channels[ch][i]));
+        for (var c = 0; c < numCh; c++) {
+            var sample = Math.max(-1, Math.min(1, channels[c][i]));
             sample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
             view.setInt16(offset, sample, true);
             offset += 2;

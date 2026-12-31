@@ -11,7 +11,9 @@
  *   3. 不匹配或未加载时，在生成表单上方渲染提示条 + 「切换并加载」一键按钮；
  *   4. 匹配时隐藏。
  *
- * 挂载点：DOM ready / htmx:afterSwap（tab 切换）/ 3s 轮询（引擎状态异步更新后同步）。
+ * 挂载点：DOM ready / htmx:afterSwap（tab 切换）/ tts:tab-restored / tts-sse（SSE 事件）。
+ * P1-3：移除每 3s 的常驻轮询与无脑 innerHTML 重写，改为事件驱动 + 签名比对；
+ * 按钮走 data-switch-model 委托（base.html），不再拼内联 onclick 字面量。
  */
 (function () {
     'use strict';
@@ -51,17 +53,24 @@
                     + ' ' + ESC(current) + ' · '
                     + ESC(window.I18N && window.I18N['engine_needed'] || '本页需要')
                     + ' ' + ESC(needed));
+            var sig = 'need:' + needed + '|cur:' + (current || '') + '|' + msg;
+            if (strip.dataset.sig === sig) return; // 状态未变，不重建 DOM
+            strip.dataset.sig = sig;
             strip.innerHTML = '<span class="engine-strip-msg">' + msg + '</span>'
-                + '<button type="button" class="engine-strip-btn" onclick="window.switchModel(\'' + needed + '\')">'
+                + '<button type="button" class="engine-strip-btn" data-switch-model="' + ESC(needed) + '">'
                 + ESC(window.I18N && window.I18N['engine_load_switch'] || '切换并加载')
                 + '</button>';
             strip.style.display = 'flex';
         } else {
-            strip.style.display = 'none';
+            if (strip.style.display !== 'none') strip.style.display = 'none';
+            strip.dataset.sig = '';
         }
     }
 
-    document.addEventListener('DOMContentLoaded', function () { setTimeout(ensureStrip, 400); });
-    document.body.addEventListener('htmx:afterSwap', function () { setTimeout(ensureStrip, 500); });
-    setInterval(ensureStrip, 3000);
+    function schedule() { setTimeout(ensureStrip, 300); }
+    document.addEventListener('DOMContentLoaded', schedule);
+    document.body.addEventListener('htmx:afterSwap', schedule);
+    document.addEventListener('tts:tab-restored', schedule);
+    document.addEventListener('tts-sse', schedule);
+    document.addEventListener('engine_switch_cleanup', schedule);
 })();

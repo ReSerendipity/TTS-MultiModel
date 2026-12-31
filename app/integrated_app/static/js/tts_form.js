@@ -18,17 +18,38 @@ window.TTSForm = (function() {
      * 用户看到的错误永远只剩一行字，没有下一步可做（GOTCHAS #133 第二面）。
      * 回退路径的文案统一转义：errorMsg 可能含用户上传的文件名等外部输入。
      */
+    // P2-7：用 DOMParser 解析为 inert 文档（不会触发 <img onerror> 等资源加载），
+    // 并剥离脚本/内联事件属性后再导入，避免错误 HTML 片段成为 XSS 放大面。
+    function _sanitizeFragment(root) {
+        var dangerous = root.querySelectorAll('script, iframe, object, embed, link, style, meta, base');
+        for (var i = dangerous.length - 1; i >= 0; i--) {
+            if (dangerous[i].parentNode) dangerous[i].parentNode.removeChild(dangerous[i]);
+        }
+        var nodes = root.querySelectorAll('*');
+        for (var j = 0; j < nodes.length; j++) {
+            var attrs = nodes[j].attributes;
+            for (var k = attrs.length - 1; k >= 0; k--) {
+                var name = attrs[k].name.toLowerCase();
+                if (name.indexOf('on') === 0 || name === 'srcdoc' || name === 'formaction') {
+                    nodes[j].removeAttribute(attrs[k].name);
+                }
+            }
+        }
+        return root;
+    }
+
     function _renderErrorBlock(statusEl, responseText, fallbackMsg) {
         var frag = null;
         try {
-            var tmp = document.createElement('div');
-            tmp.innerHTML = responseText || '';
-            frag = tmp.querySelector('.tts-error-block');
+            var doc = new DOMParser().parseFromString(responseText || '', 'text/html');
+            frag = doc.body ? doc.body.querySelector('.tts-error-block') : null;
         } catch (e) {
             frag = null;
         }
         if (frag && frag.querySelector('button')) {
-            statusEl.innerHTML = frag.outerHTML;
+            _sanitizeFragment(frag);
+            statusEl.innerHTML = '';
+            statusEl.appendChild(document.importNode(frag, true));
             return true;
         }
         statusEl.innerHTML = '<div class="tts-error-block" role="alert"><div class="error-title">'
@@ -49,7 +70,8 @@ window.TTSForm = (function() {
      */
     function initValidation(config) {
         var form = document.getElementById(config.formId);
-        if (!form) return;
+        if (!form || form.__ttsFormValidationBound) return;
+        form.__ttsFormValidationBound = true;
 
         var emptyMsg = config.emptyTextMsg || (window.I18N && window.I18N['enter_text']) || '请输入文本';
         var textInputName = config.textInputName || 'text';
@@ -88,7 +110,19 @@ window.TTSForm = (function() {
      */
     function initSubmitState(config) {
         var form = document.getElementById(config.formId);
-        if (!form) return;
+        // Tab 缓存会保留离屏 DOM，HTMX 换页后同一表单可能被重复 init；
+        // 幂等标记避免 document 级监听逐次累积（P1-1）。
+        if (!form || form.__ttsFormSubmitStateBound) return;
+        form.__ttsFormSubmitStateBound = true;
+
+        // 全局 htmx 事件必须按发起元素过滤：否则任一表单/按钮的请求失败
+        // 都会触发所有已注册表单的错误块、Toast 与定时解锁。
+        function belongsToForm(evt) {
+            var detail = evt && evt.detail;
+            var elt = detail && (detail.elt || (detail.requestConfig && detail.requestConfig.elt));
+            if (!elt) return false;
+            return elt === form || (typeof elt.closest === 'function' && elt.closest('form') === form);
+        }
 
         var submitBtn = config.submitBtnId || config.submitId
             ? document.getElementById(config.submitBtnId || config.submitId)
@@ -142,6 +176,7 @@ window.TTSForm = (function() {
             });
 
             document.addEventListener('htmx:afterRequest', function(evt) {
+                if (!belongsToForm(evt)) return;
                 if (evt.detail && evt.detail.target) {
                     var targetId = (typeof evt.detail.target === 'string') ? evt.detail.target : (evt.detail.target.id || '');
                     // Normalize selector like '#vd-result' to 'vd-result'
@@ -185,8 +220,7 @@ window.TTSForm = (function() {
                                         } catch(e) {
                                             // Try to extract error message from HTML error fragment
                                             try {
-                                                var tmp = document.createElement('div');
-                                                tmp.innerHTML = xhr.responseText;
+                                                var tmp = new DOMParser().parseFromString(xhr.responseText || '', 'text/html');
                                                 var htmlErr = tmp.querySelector('.error-message, .status-message.error');
                                                 if (htmlErr && htmlErr.textContent.trim()) {
                                                     errorMsg = htmlErr.textContent.trim();
@@ -215,6 +249,7 @@ window.TTSForm = (function() {
             });
 
             document.addEventListener('htmx:responseError', function(evt) {
+                if (!belongsToForm(evt)) return;
                 setBtnState(null);
                 setBtnState('btn-error');
                 var statusEl = document.getElementById(config.statusId);
@@ -228,8 +263,7 @@ window.TTSForm = (function() {
                             errorMsg = resp.message || resp.detail || errorMsg;
                         } catch(e) {
                             try {
-                                var tmp = document.createElement('div');
-                                tmp.innerHTML = evt.detail.xhr.responseText;
+                                var tmp = new DOMParser().parseFromString(evt.detail.xhr.responseText || '', 'text/html');
                                 var htmlErr = tmp.querySelector('.error-message, .status-message.error');
                                 if (htmlErr && htmlErr.textContent.trim()) {
                                     errorMsg = htmlErr.textContent.trim();
@@ -249,7 +283,8 @@ window.TTSForm = (function() {
                 }, 2000);
             });
 
-            document.addEventListener('htmx:sendError', function() {
+            document.addEventListener('htmx:sendError', function(evt) {
+                if (!belongsToForm(evt)) return;
                 setBtnState(null);
                 setBtnState('btn-error');
                 var statusEl = document.getElementById(config.statusId);
@@ -279,7 +314,8 @@ window.TTSForm = (function() {
      */
     function initReadinessGate(config) {
         var form = document.getElementById(config.formId);
-        if (!form) return;
+        if (!form || form.__ttsFormReadinessBound) return;
+        form.__ttsFormReadinessBound = true;
         var buttons;
         if (config.submitBtnId || config.submitId) {
             var one = document.getElementById(config.submitBtnId || config.submitId);
@@ -369,11 +405,12 @@ window.TTSForm = (function() {
         form.addEventListener('input', refresh);
         form.addEventListener('change', refresh);
         form.addEventListener('click', refresh);  // Alpine子标签切换等点击操作需重算可见性
-        document.addEventListener('htmx:afterRequest', refresh);
-        document.addEventListener('htmx:afterSettle', refresh);
+        // HTMX 事件冒泡经过 form，挂在 form 上避免逐次 init 累积全局监听
+        form.addEventListener('htmx:afterRequest', refresh);
+        form.addEventListener('htmx:afterSettle', refresh);
         // Alpine / 内联 tab 切换后下拉框可见性会变，延迟重算
-        setTimeout(refresh, 300);
-        setTimeout(refresh, 800);
+        setTimeout(function() { if (form.isConnected) refresh(); }, 300);
+        setTimeout(function() { if (form.isConnected) refresh(); }, 800);
         refresh();
     }
 
@@ -389,7 +426,8 @@ window.TTSForm = (function() {
      */
     function initAutoPlay(config) {
         var form = document.getElementById(config.formId);
-        if (!form) return;
+        if (!form || form.__ttsFormAutoPlayBound) return;
+        form.__ttsFormAutoPlayBound = true;
 
         form.addEventListener('htmx:afterSettle', function(e) {
             if (e.detail && e.detail.successful) {
@@ -777,11 +815,7 @@ window.TTSFileUpload = (function() {
 
     document.addEventListener('input', onInput, true);
     document.addEventListener('change', onInput, true);
-    if (window.htmx) {
-        document.addEventListener('htmx:beforeSwap', onHtmxSwap);
-    } else {
-        document.addEventListener('htmx:beforeSwap', onHtmxSwap);
-    }
+    document.addEventListener('htmx:beforeSwap', onHtmxSwap);
     window.addEventListener('beforeunload', onBeforeUnload);
     document.addEventListener('click', onGenerateClick, true);
 })();

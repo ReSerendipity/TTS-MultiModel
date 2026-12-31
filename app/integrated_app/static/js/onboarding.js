@@ -13,12 +13,12 @@
        各写各的，导致看过 5 步引导的老用户又被顶上一个静态提示条。统一到 LS_KEY，并迁移旧标记。 */
     (function migrateLegacyKeys() {
         try {
-            if (!localStorage.getItem(LS_KEY) &&
-                (localStorage.getItem('tts_onboarded_v1') || localStorage.getItem('app_onboarded'))) {
-                localStorage.setItem(LS_KEY, '1');
+            if (!window.safeStorage.get(LS_KEY) &&
+                (window.safeStorage.get('tts_onboarded_v1') || window.safeStorage.get('app_onboarded'))) {
+                window.safeStorage.set(LS_KEY, '1');
             }
-            localStorage.removeItem('tts_onboarded_v1');
-            localStorage.removeItem('app_onboarded');
+            window.safeStorage.remove('tts_onboarded_v1');
+            window.safeStorage.remove('app_onboarded');
         } catch (e) { /* localStorage 不可用时静默降级 */ }
     })();
 
@@ -29,11 +29,11 @@
 
     /* P2-8 X-05 FIX: 无论是否已引导，都挂载 TTS_replayOnboarding；
        localStorage 闸门仅用于控制"是否自动启动引导展示" */
-    const hasOnboarded = !!localStorage.getItem(LS_KEY);
+    const hasOnboarded = !!window.safeStorage.get(LS_KEY);
 
     /* ===== 重放函数始终挂载到 window ===== */
     window.TTS_replayOnboarding = function() {
-        localStorage.removeItem(LS_KEY);
+        window.safeStorage.remove(LS_KEY);
         if (document.getElementById('onboarding-overlay')) return;
         boot();
     };
@@ -116,12 +116,12 @@
         document.body.appendChild(card);
         renderStep(steps, 0, card, spotlight);
 
-        const close = () => { mask.remove(); spotlight.remove(); card.remove(); localStorage.setItem(LS_KEY, '1'); };
+        const close = () => { mask.remove(); spotlight.remove(); card.remove(); window.safeStorage.set(LS_KEY, '1'); };
         mask.addEventListener('click', close);
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); }, { once: true });
 
         window.TTS_replayOnboarding = () => {
-            localStorage.removeItem(LS_KEY);
+            window.safeStorage.remove(LS_KEY);
             if (document.getElementById('onboarding-overlay')) return;
             boot();
         };
