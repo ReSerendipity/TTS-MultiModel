@@ -1,8 +1,8 @@
 # Trivy 忽略清单 —— 只用于"已接受风险"的镜像漏洞豁免。
 #
-# 现状（2026-10-29 复审后）：血统已整组迁到 transformers 5.20.2（PR #238），OSV 对
-# transformers@5.20.2 与 accelerate@1.15.0 返回 0 公告 → 原先的 transformers 系豁免
-# （3 条 CVE 绑 4.52.4）全部注销，证据与联动变更见 docs/SECURITY_DEPENDABOT_TRIAGE.md §1c。
+# 现状（2026-12-31 到期复审后）：血统已迁到 transformers 5.25.1（修复 CVE-2026-145808），
+# OSV 对 transformers@5.25.1 与 accelerate@1.15.0 返回 0 公告 → 原先的 transformers 系豁免
+# （3 条 CVE 绑 4.52.4）全部注销，证据与联动变更见 docs/SECURITY_DEPENDABOT_TRIAGE.md §1c/§1d。
 # 本清单唯一幸存的暴露面是 **protobuf 3.19.6**：descript-audiotools==0.7.2（indextts 引擎
 # 依赖）强制 protobuf<3.20，锁与镜像都解析到 3.19.6；3.x 无官方修复分支（修复线在
 # 4.25.8 / 5.29.x），audiotools 放开上界前只能逐条豁免。
@@ -23,19 +23,22 @@ vulnerabilities:
   # 引擎依赖）强制 protobuf<3.20，镜像解析到 3.19.6。可达性：app/ 对 google.protobuf 零命中，
   # protobuf 仅被 tensorboardX 生成物消费（训练实验链、本机自产 event 文件），无不可信 wire
   # 输入面。分诊依据 §1 A19（已接受风险 + 复点）。
+  # 2026-12-31 到期复审：PyPI 最新 descript-audiotools 仍为 0.7.2 且硬钉 protobuf<3.20；
+  # OSV 对 protobuf@3.19.6 仍报同 4 条记录，可达性未变 → 展期至 2027-03-31 并保留门禁。
   - id: CVE-2025-4565
     package:
       name: protobuf
       version: "3.19.6"
-    expiration: "2026-12-31T00:00:00Z"
+    expiration: "2027-03-31T00:00:00Z"
 
   # CVE-2026-0994（PYSEC-2026-1805 / GHSA-7gcm-g887-7qv7，HIGH，修复于 5.29.6/6.33.5）：
   # protobuf JSON 递归深度绕过。可达性与分诊依据同 A19/上一条（§1 A20）。
+  # 2026-12-31 到期复审：同 A19，展期至 2027-03-31。
   - id: CVE-2026-0994
     package:
       name: protobuf
       version: "3.19.6"
-    expiration: "2026-12-31T00:00:00Z"
+    expiration: "2027-03-31T00:00:00Z"
 
   # CVE-2025-47273（GHSA 系，HIGH，修复于 78.1.1）：setuptools PackageIndex 路径穿越。
   # 【Trivy 误报，非已接受风险】镜像内 setuptools 物理版本是 84.2.1 ≥ 修复版 78.1.1，
@@ -44,8 +47,9 @@ vulnerabilities:
   # 全镜像无任何 setuptools-70.3.0 安装记录、PBS install_only tarball（SHA256 实测匹配）
   # 零 setuptools 条目；Trivy 自己列出的受影响文件就是 84.2.1 的 METADATA 路径。
   # 登记目的是放行扫描器归因 bug，到期复审：Trivy 升级后若归因修正，此条自然失效。
+  # 2026-12-31 到期复审：OSV 对 setuptools@84.2.1 返回 0 公告，误报结论不变 → 展期至 2027-03-31。
   - id: CVE-2025-47273
     package:
       name: setuptools
       version: "70.3.0"
-    expiration: "2026-12-18T00:00:00Z"
+    expiration: "2027-03-31T00:00:00Z"
