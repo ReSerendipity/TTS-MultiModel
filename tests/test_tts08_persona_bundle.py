@@ -56,6 +56,23 @@ def test_zip_slip_and_bad_schema_rejected(tmp_path):
         import_bundle(slip, tmp_path / "out")
 
 
+def test_export_rejects_traversal_names_and_only_exports_listed_dir(tmp_path):
+    src = tmp_path / "src"
+    src.mkdir()
+    _wav(src / "voice_a.wav")
+    _wav(tmp_path / "outside.wav")
+    with pytest.raises(BundleError):
+        export_bundle(["../outside"], src, tmp_path / "bad1.zip")
+    with pytest.raises(BundleError):
+        export_bundle(["voice_a/../outside"], src, tmp_path / "bad2.zip")
+    with pytest.raises(BundleError, match="缺少 wav"):
+        export_bundle(["voice_b"], src, tmp_path / "bad3.zip")
+    manifest = export_bundle(["voice_a"], src, tmp_path / "ok.zip")
+    assert manifest["personas"] == [{"name": "voice_a", "files": ["voice_a.wav"]}]
+    with pytest.raises(BundleError, match="缺少 wav"):
+        export_bundle(["voice_a"], tmp_path / "missing-dir", tmp_path / "missing.zip")
+
+
 def test_schema_is_json_schema():
     data = schema()
     assert data["properties"]["schema"]["const"] == "tts-persona-bundle/1"
