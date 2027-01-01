@@ -48,13 +48,18 @@ def _safe_name(name: str) -> str:
 def export_bundle(names: list[str], persona_dir: str | Path, output_path: str | Path) -> dict:
     root = Path(persona_dir)
     selected = [_safe_name(name) for name in names]
+    # 只从 persona_dir 实际列出的文件里按文件名查表：name 经 _safe_name 校验后仅作为键，
+    # 不再拼进文件系统路径（路径全部来自目录枚举，导出范围也自然局限在音色目录内）。
+    available: dict[str, Path] = {}
+    if root.is_dir():
+        available = {entry.name: entry for entry in root.iterdir() if entry.is_file()}
     manifest: dict[str, Any] = {"schema": SCHEMA, "created_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "personas": []}
     with zipfile.ZipFile(output_path, "w", zipfile.ZIP_DEFLATED) as zf:
         for name in selected:
             files = []
             for suffix in (".wav", ".txt", ".metadata.json", ".pt"):
-                path = root / f"{name}{suffix}"
-                if path.is_file():
+                path = available.get(f"{name}{suffix}")
+                if path is not None:
                     arc = f"personas/{path.name}"
                     zf.write(path, arc)
                     files.append(path.name)
