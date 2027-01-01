@@ -25,7 +25,7 @@ click==8.5.0
 descript-audiotools==0.7.2
 colorama==0.4.6
 crcmod==1.7
-cryptography==50.0.2  # GOTCHAS #98：WinPython 7z 解 NSIS 后预装 cryptography 丢失 -> Ed25519 验签不可用 -> 自检误报缺少有效签名，便携包必须显式钉装
+cryptography==51.0.1  # GOTCHAS #98：WinPython 7z 解 NSIS 后预装 cryptography 丢失 -> Ed25519 验签不可用 -> 自检误报缺少有效签名，便携包必须显式钉装
 decorator==5.3.1
 einops==0.8.2
 fastapi==0.143.0
