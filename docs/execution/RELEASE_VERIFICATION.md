@@ -17,8 +17,10 @@
 
 ## 已知口径偏差
 
-- 本 Release 资产未附 `SHA256SUMS.txt`（当前为单产物 `*.exe.sha256`，与 §10.1 字面「Release 资产须附 `SHA256SUMS.txt`」存在差异）；是否按家族口径修订条款或补 `SHA256SUMS.txt`，待治理侧裁决。
+- 本 Release（v2.12.6）资产未附 `SHA256SUMS.txt`，且 v2.11.0–v2.12.6 手工发版资产均缺 `SHA256SUMS.txt` 与签名产物（仅 `.exe` + `.exe.sha256`）。
+- **2027-01-01 本地整改（未推送/未发版）**：`desktop-installer.yml` 已补生成 `SHA256SUMS.txt` 并用 `family-release` SSH Ed25519 签出 `SHA256SUMS.txt.sig`，与 exe / `.exe.sha256` / `.exe.sha256.sig` 共 5 个资产上传；`release-please.yml` 的 `build-release` 已统一产出 `SHA256SUMS.txt`（+ `.sig`）。上述修复自下一次发版生效；历史 v2.12.6 资产是否补挂、旧 draft 是否清理属 owner 裁决事项，记录在 2027-01-01 审查报告待确认清单。
 
 ## 待办
 
 - 真机 `/S` 安装、启动、自更新链路冒烟待补，完成后在本文件追加记录。
+- 历史 Release（v2.11.0–v2.12.6）资产缺口：待 owner 裁决是否补挂 `SHA256SUMS.txt` / 签名产物或仅在新版本起执行。

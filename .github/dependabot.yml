@@ -51,6 +51,7 @@ updates:
   - package-ecosystem: pip
     directory: "/configs"
     schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
     labels: [dependencies]
     ignore:
       - dependency-name: "transformers"
@@ -73,6 +74,23 @@ updates:
     cooldown: { default-days: 7 }
     open-pull-requests-limit: 5
     labels: [dependencies]
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+        patterns: ["*"]
+  # desktop/src-tauri 的 Rust crate 依赖（Cargo.toml / Cargo.lock）。
+  # 模板示例目录是 /src-tauri，本仓 Tauri 壳位于 desktop/，实际目录为 /desktop/src-tauri。
+  # major 跳版单独开 PR 逐个评审（沿用 §19 口径），minor/patch 合并为单 PR。
+  - package-ecosystem: "cargo"
+    directory: "/desktop/src-tauri"
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 5
+    labels: [dependencies]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         applies-to: version-updates

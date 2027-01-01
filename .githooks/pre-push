@@ -10,7 +10,7 @@
 #   check_local.py 的快检层对**全仓**执行 `ruff format --check .`，而本仓 lint/格式
 #   门禁的权威范围是 `^(app/integrated_app|scripts|tests)/`（见 .pre-commit-config.yaml
 #   里 ruff / ruff-format 的 files 过滤，以及 precheck.ps1 的 Step 参数）。范围不一致
-#   会把仓外既有偏差（实测 docs/ci/apply_branch_protection.py 未格式化）变成误报阻断；
+#   会把仓外既有偏差（实测 scripts/ci/apply_branch_protection.py 未格式化）变成误报阻断；
 #   且它在 ruff format 返回 1 时回退去调 black（本仓 venv 未装 black），报错会是
 #   「No module named black」而不是「格式待修」。接进来只是把一种不一致换成另一种，
 #   并给干净克隆凭空加一道会误红的闸，故此处保持「行为可见 + 人工授权」的边界。

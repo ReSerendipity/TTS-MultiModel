@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""分支保护**声明镜像**的漂移检测 / 幂等应用（单一来源 docs/ci/branch-protection.json）。
+"""分支保护**声明镜像**的漂移检测 / 幂等应用（单一来源 scripts/ci/branch-protection.json）。
 
 口径：live 为准，JSON 是 live 的镜像 —— 不是愿望清单。
 发现漂移时先确认哪个是你想要的，改 JSON 再回来跑本脚本；反过来用 `--apply`
@@ -7,9 +7,9 @@
 `DCO Check`，`--apply` 会把这条必需检查摘掉）。
 
 用法：
-    python docs/ci/apply_branch_protection.py                     # 只读漂移检测
-    python docs/ci/apply_branch_protection.py --apply             # 幂等写入远端
-    python docs/ci/apply_branch_protection.py --apply \\
+    python scripts/ci/apply_branch_protection.py                     # 只读漂移检测
+    python scripts/ci/apply_branch_protection.py --apply             # 幂等写入远端
+    python scripts/ci/apply_branch_protection.py --apply \\
         --allow-drop-contexts "A|B"                               # 非交互环境里显式批准摘掉 A、B
 
 退出码：0 = 无漂移；1 = 有漂移（或已执行 --apply）；2 = 判不了（保护或某项读不到）。
@@ -36,9 +36,7 @@ REVIEWS_ERROR = "read-error"
 
 def gh(args: list[str]) -> tuple[int, str, str]:
     """调用 gh api，返回 (returncode, stdout, stderr)。"""
-    r = subprocess.run(
-        ["gh", "api", *args], capture_output=True, text=True, check=False, encoding="utf-8"
-    )
+    r = subprocess.run(["gh", "api", *args], capture_output=True, text=True, check=False, encoding="utf-8")
     return r.returncode, (r.stdout or "").strip(), (r.stderr or "").strip()
 
 
@@ -86,9 +84,7 @@ def context_changes(live_ctx: list[str], want_ctx: list[str]) -> tuple[list[str]
     return sorted(want - live), sorted(live - want)
 
 
-def drops_confirmed(
-    drop: list[str], allow_arg: str | None, isatty: bool, typed: str | None = None
-) -> tuple[bool, str]:
+def drops_confirmed(drop: list[str], allow_arg: str | None, isatty: bool, typed: str | None = None) -> tuple[bool, str]:
     """摘掉必需检查必须逐字批准；新增/不变不需要额外批准。
 
     typed 传给定时任务/测试用；交互终端下从 stdin 读。非交互且没带 --allow-drop-contexts
@@ -199,13 +195,17 @@ def main() -> int:
         return 0
 
     print("[DRIFT]", slug, "->", ", ".join(drift) or "(仅无法判定项)")
-    print(f"  必需检查：live {len(live_ctx)} 条 -> 声明 {len(want['required_status_checks']['contexts'])} 条"
-          f"| 将新增 {add or '无'} | 将摘掉 {drop or '无'}")
+    print(
+        f"  必需检查：live {len(live_ctx)} 条 -> 声明 {len(want['required_status_checks']['contexts'])} 条"
+        f"| 将新增 {add or '无'} | 将摘掉 {drop or '无'}"
+    )
     if reviews[0] == REVIEWS_OK and reviews[1] is not None:
         live_pr, want_pr = reviews[1], want["required_pull_request_reviews"]
-        print(f"  审批：live count={live_pr.get('required_approving_review_count')} "
-              f"dismiss_stale={live_pr.get('dismiss_stale_reviews')} -> 声明 count="
-              f"{want_pr['required_approving_review_count']} dismiss_stale={want_pr['dismiss_stale_reviews']}")
+        print(
+            f"  审批：live count={live_pr.get('required_approving_review_count')} "
+            f"dismiss_stale={live_pr.get('dismiss_stale_reviews')} -> 声明 count="
+            f"{want_pr['required_approving_review_count']} dismiss_stale={want_pr['dismiss_stale_reviews']}"
+        )
     if not args.apply:
         return 1
 

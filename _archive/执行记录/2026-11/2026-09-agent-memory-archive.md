@@ -1,3 +1,5 @@
+> 归档日：2026-11-08 ｜ 原路径：docs/runbooks/2026-09-agent-memory-archive.md ｜ 结论：把 `.workbuddy` 等即将清理的会话记忆里仍有长期价值的事实按主题固化入库 ｜ 正文未改，不作执行依据
+
 # 2026-09 Agent 工作记忆归档（TTS_MultiModel）
 
 > 入库目的：把 `.workbuddy/`、`.workbuddy-ai/`、`.zcode/` 中即将清理的会话记忆里**仍有长期价值**的事实固化到仓库文档，原始文件随后删除。

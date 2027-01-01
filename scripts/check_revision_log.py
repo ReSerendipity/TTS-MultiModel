@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ledger integrity check for docs/agents/REVISION_LOG.md (iron law #5 append guard).
+"""Ledger integrity check for local/agents/REVISION_LOG.md (iron law #5 append guard).
 
 Machine-checks the three append-protocol invariants of the self-evolution
 revision ledger:
@@ -25,7 +25,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-DEFAULT_LEDGER = Path(__file__).resolve().parents[1] / "docs" / "agents" / "REVISION_LOG.md"
+DEFAULT_LEDGER = Path(__file__).resolve().parents[1] / "local" / "agents" / "REVISION_LOG.md"
 # A pipe only ends a cell when not escaped as `\|` (markdown table convention).
 CELL_SPLIT = re.compile(r"(?<!\\)\|")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")

@@ -12,7 +12,8 @@ name: Desktop Installer (Windows)
 #   - push tag v*：新版本自动出包；Release 不存在时只留 workflow artifact。
 #
 # 产物（约 300 MB 级，不含 torch 与模型权重）：
-#   TTSMultiModel-Setup-v<ver>.exe + .exe.sha256
+#   TTSMultiModel-Setup-v<ver>.exe + .exe.sha256 + .exe.sha256.sig
+#   + SHA256SUMS.txt + SHA256SUMS.txt.sig（§10.1 校验清单 + family-release SSH Ed25519 签名）
 
 on:
   workflow_dispatch:
@@ -187,12 +188,22 @@ jobs:
           Copy-Item -LiteralPath "scripts/installer/TTSMultiModel-Setup-v$ver.exe" -Destination $exe -Force
           $sha = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
           [IO.File]::WriteAllText("$exe.sha256", "$sha  $([IO.Path]::GetFileName($exe))`n", (New-Object System.Text.UTF8Encoding($false)))
+          # §10.1：Release 资产须附 SHA256SUMS.txt（LF 清单，覆盖安装器 exe 与 .exe.sha256）。
+          $sums = Join-Path $out 'SHA256SUMS.txt'
+          $shaFile = "$exe.sha256"
+          $sumLines = @(
+            "$sha  $([IO.Path]::GetFileName($exe))",
+            "$((Get-FileHash -LiteralPath $shaFile -Algorithm SHA256).Hash.ToLowerInvariant())  $([IO.Path]::GetFileName($shaFile))"
+          )
+          [IO.File]::WriteAllText($sums, ($sumLines -join "`n") + "`n", (New-Object System.Text.UTF8Encoding($false)))
           # FAM-07：更新器只信任 family-release-2026 的 Ed25519 签名；缺签名直接拒绝发布。
           if (-not $env:FAMILY_RELEASE_SSH_KEY_B64) { throw '缺少 FAMILY_RELEASE_SSH_KEY_B64，拒绝发布未签名更新' }
           $key = Join-Path $env:RUNNER_TEMP 'family-release-ssh'
           [IO.File]::WriteAllBytes($key, [Convert]::FromBase64String($env:FAMILY_RELEASE_SSH_KEY_B64))
           & ssh-keygen -Y sign -f $key -n family-release "$exe.sha256"
           if ($LASTEXITCODE -ne 0 -or -not (Test-Path "$exe.sha256.sig")) { throw 'SHA256 签名失败' }
+          & ssh-keygen -Y sign -f $key -n family-release $sums
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path "$sums.sig")) { throw 'SHA256SUMS.txt 签名失败' }
           Remove-Item -LiteralPath $key -Force
           Get-ChildItem -LiteralPath $out | Select-Object Name, Length | Format-Table
 
@@ -208,7 +219,9 @@ jobs:
           $assets = @(
             "TTSMultiModel-Setup-v$ver.exe",
             "TTSMultiModel-Setup-v$ver.exe.sha256",
-            "TTSMultiModel-Setup-v$ver.exe.sha256.sig"
+            "TTSMultiModel-Setup-v$ver.exe.sha256.sig",
+            "SHA256SUMS.txt",
+            "SHA256SUMS.txt.sig"
           )
 
           $existing = gh release view $tag --json assets --jq '.assets[].name' 2>$null

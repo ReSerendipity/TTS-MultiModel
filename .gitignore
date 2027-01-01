@@ -388,6 +388,7 @@ AGENTS.md
 !/local/agents/
 /local/agents/*
 !/local/agents/GOTCHAS.md
+!/local/agents/GOTCHAS-*.md
 !/local/agents/REVISION_LOG.md
 FIX_LOG.md
 docs/FILEMAP.md
@@ -412,7 +413,8 @@ data/
 # 注意：不要在此目录加 ! 白名单。org 自净化门禁（ReSerendipity/.github self-purify.yml，
 # 规则见 §7.1 / ADR-0008，2026-10-24 起默认阻断）明确禁止 docs/{plans,project,_devarchive,
 # agents,execution}/ 被 git 跟踪，白名单会让 CI 直接红灯（2026-11-21 实证）。
-# 需要沉淀的坑点请放 docs/GOTCHAS.md（docs 根，允许入库）。
+# 需要沉淀的坑点请追加到唯一活跃台账 local/agents/GOTCHAS.md（ADR-0019 入库台账，分片 GOTCHAS-*.md 一并入库）；
+# docs/GOTCHAS.md 已于 2027-01-01 合并归档，docs/agents/GOTCHAS.md 停更。
 docs/agents/*
 
 # --- 2026-09-06 目录整理补齐（方案 A：路径不动，仅排除）---

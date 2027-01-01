@@ -22,4 +22,4 @@
 
 # === 项目脚本 ===
 # start.bat 和 start_app.bat 的校验值由 GitHub Release 流程生成
-# 参见 .github/workflows/release-please.yml 中的 SHA256SUMS.scripts
+# 参见 .github/workflows/release-please.yml 中的 SHA256SUMS.scripts.txt

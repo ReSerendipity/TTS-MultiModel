@@ -67,6 +67,7 @@ root_allowlist:
   - .mailmap
   - .pre-commit-config.yaml
   - CHANGELOG.md
+  - CHANGELOG-2026-part1.md
   - Dockerfile
   - LICENSE
   - NOTICE
