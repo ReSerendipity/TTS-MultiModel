@@ -74,7 +74,7 @@ dependencies = [
     #   transformers 5.25 要求 Python>=3.11（项目下限随之上调，CI 矩阵移除 3.10）；
     #   tokenizers 0.23.3 仍满足其 >=0.23.1,<0.24 约束。默认锁集不再安装旧版 transformers。
     # tests/test_dependency_consistency.py 会核对：本声明与 requirements-lock.txt 的钉版互相满足。
-    "transformers>=5.25.0,<5.26",
+    "transformers>=5.25.0,<5.28",
     "tokenizers>=0.23.3,<0.24",
     # === AI 生态 ===
     "funasr>=1.0.0",

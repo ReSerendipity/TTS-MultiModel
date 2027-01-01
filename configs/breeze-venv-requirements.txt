@@ -7,5 +7,5 @@
 #
 # 安全约束：此环境仅加载本地权重（HF_HUB_OFFLINE=1 / TRANSFORMERS_OFFLINE=1），
 # 不启用 trust_remote_code；任何版本调整必须先做真机试听与安全分诊。
-transformers==4.57.3
+transformers==5.27.1
 qwen-tts==0.1.1
