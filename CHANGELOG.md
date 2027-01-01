@@ -3,6 +3,54 @@
 > 说明：以下历史条目中提及的 `AGENTS.md` 为**本地维护、不随仓库分发**的资产（`.gitignore` 已忽略）；条目仅为变更发生时的历史记录，clone 读者无需在仓库中查找该文件。同理，条目中提及的 `docs/project/`、`docs/_devarchive/`、`docs/reports/`、`docs/agents/` 等本地文档路径已于 2026-11-04 迁至 `local/docs-archive/`（本地归档，未随仓库发布），条目内路径按迁移前写法原样保留。
 > 分片约定（2027-01-01）：本文件为现行片（`[Unreleased]` + `v2.8.0` 起版本）；旧版本（≤ `v2.7.0`）已移至 [`CHANGELOG-2026-part1.md`](CHANGELOG-2026-part1.md)，正文未改。
 
+## [2.13.0](https://github.com/ReSerendipity/TTS-MultiModel/compare/v2.12.6...v2.13.0) (2027-01-01)
+
+
+### Features
+
+* **persona:** 克隆与导演页接入已保存音色下拉 ([3a7e657](https://github.com/ReSerendipity/TTS-MultiModel/commit/3a7e657158783ee7dd500ace2463b5badfa9ec5c))
+* **persona:** 新增音色 × 四主引擎适配矩阵端点与表格徽章 ([bc3ce98](https://github.com/ReSerendipity/TTS-MultiModel/commit/bc3ce980337c867eed9f8443374f9a62f2fbd79a))
+* **training:** 训练检查点状态与恢复增强，模型校验流程收敛 ([cc6ccda](https://github.com/ReSerendipity/TTS-MultiModel/commit/cc6ccda73db3ab3f04726ee2fa7671bf2605c306))
+* **web:** 主题三态、自托管标题字体按需加载与静态资源指纹 ([7160c73](https://github.com/ReSerendipity/TTS-MultiModel/commit/7160c730e53c88845401f3dff914efbd7943426e))
+* **web:** 弹窗可访问性、标签页缓存与前端体积预算门禁 ([db90d46](https://github.com/ReSerendipity/TTS-MultiModel/commit/db90d461e3911ff5d37a5a92f80c3a309b858743))
+* 家族版本/许可契约、generate 工具拆分与 Voicebox VC 更新 ([8ef8d55](https://github.com/ReSerendipity/TTS-MultiModel/commit/8ef8d5513679cc6ff938da0a240d5e93c06bb0a8))
+
+
+### Bug Fixes
+
+* **ci:** derive attestation subject-name from IMAGE_NAME instead of hardcoding ([e040211](https://github.com/ReSerendipity/TTS-MultiModel/commit/e0402118e85a820116ed97e49d8080d507317b28))
+* **ci:** verify-relaunch 加 checkout + gh --repo，修 release download 无 git 上下文 ([62e7b0e](https://github.com/ReSerendipity/TTS-MultiModel/commit/62e7b0edb53ff0060acf33b0c3b76652dfbd3987))
+* **ci:** 修正镜像 attestation 的 subject-name 引用 ([2211c7f](https://github.com/ReSerendipity/TTS-MultiModel/commit/2211c7f9c51292311459be9c911106fb06109fe0))
+* **ci:** 验收脚本改用 appPid 避开只读变量冲突 ([35ced03](https://github.com/ReSerendipity/TTS-MultiModel/commit/35ced03a9646e61e88f267ad23556a9ffe897a8c))
+* **cli:** 让 legacy design 的 --json 返回结构化结果 ([3a8d959](https://github.com/ReSerendipity/TTS-MultiModel/commit/3a8d95981b2849eeda9fdb41c7c9e5a200460f84))
+* **desktop:** 按实际后端端口动态授权 IPC 并清理启动页死代码 ([9f4dc4f](https://github.com/ReSerendipity/TTS-MultiModel/commit/9f4dc4f2a9763b8c4f5edaa7a0182e2fcc0679b1))
+* **generate:** 补回 utils_common 共享依赖导入，恢复拆分后的命名空间兼容 ([3a783e5](https://github.com/ReSerendipity/TTS-MultiModel/commit/3a783e596dfb9533f4845d67f58bb3cf890ae155))
+* **integrity:** unify model checksum manifest path and generator ([7ae9e58](https://github.com/ReSerendipity/TTS-MultiModel/commit/7ae9e580990876cb303132ff42d47eef6275b5d9))
+* **metadata:** 项目 URLs 指向现仓名与 main 分支 ([dcb0dd6](https://github.com/ReSerendipity/TTS-MultiModel/commit/dcb0dd61099b1efd286aaeb4e118a541da7bb196))
+* **persona:** 音色 bundle 导出改走目录白名单查表，消除 py/path-injection 告警 ([#277](https://github.com/ReSerendipity/TTS-MultiModel/issues/277)) ([a718704](https://github.com/ReSerendipity/TTS-MultiModel/commit/a718704768ff1163b97c407789c5528a8617c0ed))
+* **security:** 收口 P0 认证/依赖/内容安全/设置白名单缺口 ([e097092](https://github.com/ReSerendipity/TTS-MultiModel/commit/e097092671405a96ec9efe52f365bc09498472d1))
+* **security:** 收口 P1 路径/并发/限流/Tauri 加固缺口 ([2f75254](https://github.com/ReSerendipity/TTS-MultiModel/commit/2f752543d8af1d68e36b69508bc606c9a817df19))
+* sync official URLs and re-sign integrity manifest for TTS-Turbo ([fece2b6](https://github.com/ReSerendipity/TTS-MultiModel/commit/fece2b6b078094628824c704d430d94730197039))
+* **vendor:** 兼容新 torch 缺失 jit.script 的回退路径 ([107690a](https://github.com/ReSerendipity/TTS-MultiModel/commit/107690a8f8a25cd98461825facf6e4115b56866a))
+* **web:** 作用域化表单监听、safeStorage、事件驱动轮询与错误片段净化 ([2b773e4](https://github.com/ReSerendipity/TTS-MultiModel/commit/2b773e434ca9099a26e675f44fd7501a686aad79))
+* **web:** 补齐主题三态多语言词条并豁免 tab_cache 高亮调用 ([461755b](https://github.com/ReSerendipity/TTS-MultiModel/commit/461755b6fc23bc538a96f35d447725248ab548b2))
+* **web:** 许可横幅显示时收缩 app-shell，修复侧边栏页脚被顶出视口 ([cfa1a6b](https://github.com/ReSerendipity/TTS-MultiModel/commit/cfa1a6ba95f493e2430f91bf3c5e34c21a982dc6))
+* **web:** 静态资源指纹 SHA1 显式声明非安全用途 ([3d96e07](https://github.com/ReSerendipity/TTS-MultiModel/commit/3d96e071bf1ce2e2e23cdc8b06bdeb3853e6a20b))
+* 仓库/产品名由 TTS-Turbo 回退为 TTS-MultiModel ([fb40aab](https://github.com/ReSerendipity/TTS-MultiModel/commit/fb40aab263d193364c98909823858288f91bc800))
+* 收口 P2 水印/性能/类型/一致性技术债 ([b50b253](https://github.com/ReSerendipity/TTS-MultiModel/commit/b50b2531474977de870b391d04b1eaa8027dad69))
+* 收敛 mypy 棘轮新增错误至基线以内 ([24334fa](https://github.com/ReSerendipity/TTS-MultiModel/commit/24334fa9b767c9e277d374a1ad4e775c1f0649fb))
+* 补回 t452 切片与 utils_common 被 lint 误删的依赖导入 ([b6b295c](https://github.com/ReSerendipity/TTS-MultiModel/commit/b6b295c1de71f07be2b013bd5603004d5165a558))
+* 补回拆分后的跨模块导入并豁免 t452 切片的类型检查 ([54fdbde](https://github.com/ReSerendipity/TTS-MultiModel/commit/54fdbdea777de2436912c3e59b6324f40988b991))
+
+
+### Documentation
+
+* **governance:** 完成 A4 治理整改 ([eabb203](https://github.com/ReSerendipity/TTS-MultiModel/commit/eabb20339de6f07de40a2a2d877106ec6c45b0cd))
+* **ledger:** 记录盘符可移植闸的标定结果（通用模式未上线） ([5e98b88](https://github.com/ReSerendipity/TTS-MultiModel/commit/5e98b881ea79117a61a7762c3c3cd55adea4eee1))
+* **security:** 补私密报告直达链接并按实际发布线校正支持版本 ([41146c7](https://github.com/ReSerendipity/TTS-MultiModel/commit/41146c7a5d7478b5ca6f2de14c38a6bdcc20281a))
+* sync repo and ghcr image URLs after rename to TTS-Turbo ([c93786e](https://github.com/ReSerendipity/TTS-MultiModel/commit/c93786e6e324ece78dbb0fc06aa53773a6421ccd))
+* 将 TTS-06 架构与运维边界文档纳入版本控制 ([61677c5](https://github.com/ReSerendipity/TTS-MultiModel/commit/61677c5e5cf696bef03f9e3f77ffaeb539b24b93))
+
 ## [Unreleased]
 
 ### Added / Changed / Fixed
