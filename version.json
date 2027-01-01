@@ -1,12 +1,12 @@
 {
   "version": "2.13.0",
-  "release_date": "2026-11-23",
+  "release_date": "2027-01-01",
   "minimum_shell_version": "2.2.2",
-  "changelog": "2.12.6：补齐桌面自更新最后一环——安装完自动重启应用。更新器传 /S /RELAUNCH 静默安装并有序退出，NSIS 安装段检测标志后自动拉起主程序，实现「点一下→退出→自动安装→自动回来」的完整闭环；不再依赖 KillRunning 强杀。",
+  "changelog": "2.13.0：新增已保存音色下拉与音色 × 四主引擎适配矩阵，增强训练检查点状态与恢复，Web 端补齐主题三态、自托管标题字体、弹窗可访问性与静态资源指纹，并收口 P0/P1/P2 安全、路径与稳定性缺口。",
   "name": "TTS-MultiModel",
   "versions": {
-    "python": "2.12.6",
-    "shell": "2.12.6",
-    "installer": "2.12.6"
+    "python": "2.13.0",
+    "shell": "2.13.0",
+    "installer": "2.13.0"
   }
 }
