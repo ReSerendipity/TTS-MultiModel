@@ -29,7 +29,7 @@ jobs:
     # 曾经这里是 continue-on-error: true：发版空转与发版失败在 UI 上无法区分，
     # v2.2.2 因此在三次「绿色」的 main push 后始终没有 Release。不要再加回来。
     # build-release 靠 needs.release-please.outputs.* 把关，**但这个 job 此前从未声明 outputs: 块**
-    # → 引用恒为空 → 即便 RP 正常发了版，sdist/wheel + SHA256SUMS 那一步也永远不跑
+    # → 引用恒为空 → 即便 RP 正常发了版，sdist/wheel + SHA256SUMS.txt 那一步也永远不跑
     # （后面 `tag_name: needs.release-please.outputs.tag_name` 同样取不到值）。
     # 输出名按官方文档为下划线式：release_created / tag_name / version / pr。
     outputs:
@@ -190,18 +190,32 @@ jobs:
       - name: Check package metadata
         run: twine check dist/*
 
-      # P1 安全修复：生成发布物 SHA256 校验文件
-      - name: Generate SHA256SUMS for release artifacts
+      # P1 安全修复：生成发布物 SHA256 校验文件（§10.1 固定名 SHA256SUMS.txt）
+      - name: Generate SHA256SUMS.txt for release artifacts
         run: |
           cd dist
-          sha256sum *.whl *.tar.gz > SHA256SUMS
-          cat SHA256SUMS
+          sha256sum *.whl *.tar.gz > SHA256SUMS.txt
+          cat SHA256SUMS.txt
 
-      # P1 安全修复：生成关键脚本 SHA256 校验文件
+      # P1 安全修复：生成关键脚本 SHA256 校验文件（与发布物同放 dist/）
       - name: Generate SHA256SUMS for scripts
         run: |
-          sha256sum start.bat app/start_app.bat app/clean_launch.py > SHA256SUMS.scripts
-          cat SHA256SUMS.scripts
+          sha256sum start.bat app/start_app.bat app/clean_launch.py > dist/SHA256SUMS.scripts.txt
+          cat dist/SHA256SUMS.scripts.txt
+
+      # §10.1 防伪造：family-release SSH Ed25519 分离签名（SHA256SUMS.txt.sig）
+      - name: Sign SHA256SUMS.txt (family-release SSH Ed25519)
+        env:
+          FAMILY_RELEASE_SSH_KEY_B64: ${{ secrets.FAMILY_RELEASE_SSH_KEY_B64 }}
+        run: |
+          set -eu
+          test -n "${FAMILY_RELEASE_SSH_KEY_B64:-}" || { echo "::error::缺少 FAMILY_RELEASE_SSH_KEY_B64，拒绝发布未签名校验清单"; exit 1; }
+          key="$RUNNER_TEMP/family-release-ssh"
+          umask 077
+          printf '%s' "$FAMILY_RELEASE_SSH_KEY_B64" | base64 -d > "$key"
+          ssh-keygen -Y sign -f "$key" -n family-release dist/SHA256SUMS.txt
+          rm -f "$key"
+          test -f dist/SHA256SUMS.txt.sig
 
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
@@ -209,22 +223,23 @@ jobs:
           files: |
             dist/*.whl
             dist/*.tar.gz
-            dist/SHA256SUMS
-            SHA256SUMS.scripts
+            dist/SHA256SUMS.txt
+            dist/SHA256SUMS.txt.sig
+            dist/SHA256SUMS.scripts.txt
           tag_name: ${{ needs.release-please.outputs.tag_name }}
           generate_release_notes: true
           body: |
             ## 🔐 完整性验证
 
-            下载发布物后，请验证 SHA256 校验和：
+            下载发布物后，请验证 SHA256 校验和（`SHA256SUMS.txt.sig` 为 family-release SSH Ed25519 分离签名）：
 
             ```bash
             # Linux/macOS
-            sha256sum -c SHA256SUMS
+            sha256sum -c SHA256SUMS.txt
 
             # Windows PowerShell
             Get-FileHash -Algorithm SHA256 dist/*.whl
-            #对比 SHA256SUMS 文件中的值
+            #对比 SHA256SUMS.txt 文件中的值
             ```
 
             ---

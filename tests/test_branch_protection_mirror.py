@@ -1,4 +1,4 @@
-"""docs/ci/apply_branch_protection.py 的判据测试（全部离线，不碰网络、不写远端）。
+"""scripts/ci/apply_branch_protection.py 的判据测试（全部离线，不碰网络、不写远端）。
 
 锁三件事，都是 2026-09-27 实测踩过的：
 
@@ -17,8 +17,8 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SCRIPT = REPO_ROOT / "docs" / "ci" / "apply_branch_protection.py"
-MIRROR = REPO_ROOT / "docs" / "ci" / "branch-protection.json"
+SCRIPT = REPO_ROOT / "scripts" / "ci" / "apply_branch_protection.py"
+MIRROR = REPO_ROOT / "scripts" / "ci" / "branch-protection.json"
 
 _spec = importlib.util.spec_from_file_location("apply_branch_protection", SCRIPT)
 assert _spec and _spec.loader
@@ -32,7 +32,7 @@ LIVE_CTX = [
     "Typecheck (mypy ratchet) / Typecheck (mypy ratchet)",
     "DCO Check",
     # 2026-10-07 起 live 第 5 条：release-gate 以 check-suite（workflow name）匹配，
-    # PR 上实测 pass（#183），见 docs/ci/branch-protection.json 的 _measured_at 注。
+    # PR 上实测 pass（#183），见 scripts/ci/branch-protection.json 的 _measured_at 注。
     "release-gate",
 ]
 REVIEWS_1 = {

@@ -1,4 +1,11 @@
-"""追加数据治理实施阶段的 GOTCHAS / SOPS / REVISION_LOG。"""
+"""历史一次性脚本（已退役，2026-09-05 数据治理阶段产物；勿再运行）。
+
+台账落点已迁移（2027-01-01 审查整改）：
+- 活跃 GOTCHAS：local/agents/GOTCHAS.md（6 列标准格式，分片见卷首索引）；
+- 活跃 REVISION_LOG：local/agents/REVISION_LOG.md（ADR-0019 入库台账）；
+- 旧 SOPS 归档：local/docs-archive/agents/SOPS.md（本机未入库）。
+本文件保留为历史证据，不随现行台账流程执行。
+"""
 
 from datetime import date
 from pathlib import Path

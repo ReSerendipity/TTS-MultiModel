@@ -43,7 +43,7 @@ Six open-source TTS engines — voice cloning, voice design, multi-character scr
 
 ### 系统架构
 
-![系统架构](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-6-20261112.svg)
+![系统架构](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-6-20261223.svg)
 
 客户端（Web UI / CLI / OpenAI 兼容 API）→ FastAPI 引擎注册表 → 六套本地引擎 → SQLite 历史 / outputs / personas。
 
@@ -53,7 +53,7 @@ Six open-source TTS engines — voice cloning, voice design, multi-character scr
 
 **首次启动引导（onboarding）**
 
-![首次启动引导](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-shot-0-guide-20261112.png)
+![首次启动引导](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-shot-0-guide-20261223.png)
 
 首次引导完成后进入声音设计工作台：左侧引擎与模式导航，中间为合成文本、语言、描述创建/已保存音色、声音描述与音色标签，右侧为结果音频区。
 
@@ -66,7 +66,7 @@ Six open-source TTS engines — voice cloning, voice design, multi-character scr
 
 | 剧本工坊（多人对话） | 历史记录 |
 |---|---|
-| ![剧本工坊](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-shot-3-batch-20261026.png) | ![历史记录](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-shot-4-history-20261026.png) |
+| ![剧本工坊](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-shot-3-batch-20261223.png) | ![历史记录](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-shot-4-history-20261026.png) |
 | 按 `[角色名] 台词` 格式批量配音，可映射角色音色。 | SQLite 记录生成历史，支持搜索、筛选、分页。 |
 
 ### 快速开始
@@ -230,6 +230,7 @@ tts-multimodel generate design --text "你好" --control "calm male voice" --jso
 - 引擎接口与能力矩阵：[docs/ENGINE_CAPABILITIES.md](docs/ENGINE_CAPABILITIES.md)
 - 模型卡片与许可：[docs/model-cards/](docs/model-cards/README.md)
 - 运行手册与回滚：[docs/SRE_RUNBOOK.md](docs/SRE_RUNBOOK.md)、[docs/rollback_sop.md](docs/rollback_sop.md)
+- 发布与更新（FAM-07/08/09）：[docs/release-governance.md](docs/release-governance.md)
 - 治理规范：[ReSerendipity/.github/governance](https://github.com/ReSerendipity/.github/tree/main/governance)
 
 ### 贡献、安全与支持
@@ -271,7 +272,7 @@ The **code is Apache-2.0 and ships with no model weights**. You download weights
 
 ### Architecture
 
-![Architecture](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-6-20261112.svg)
+![Architecture](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-6-20261223.svg)
 
 Clients (web UI / CLI / OpenAI-compatible API) → FastAPI engine registry → six local engines → SQLite history / outputs / personas.
 
@@ -281,7 +282,7 @@ Captured live from source: `python app/clean_launch.py` on `http://127.0.0.1:786
 
 **First-run onboarding**
 
-![First-run onboarding](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-shot-0-guide-20261112.png)
+![First-run onboarding](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-shot-0-guide-20261223.png)
 
 After the first-run walkthrough, the Voice Design workbench: engine and mode navigation on the left; synthesis text, language, description tabs, voice description and timbre tags in the center; result audio panel on the right.
 
@@ -294,7 +295,7 @@ After the first-run walkthrough, the Voice Design workbench: engine and mode nav
 
 | Script workshop (multi-character) | Generation history |
 |---|---|
-| ![Script workshop](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-shot-3-batch-20261026.png) | ![History](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-shot-4-history-20261026.png) |
+| ![Script workshop](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-shot-3-batch-20261223.png) | ![History](https://gcore.jsdelivr.net/gh/ReSerendipity/TTS-MultiModel@main/docs/assets/readme-tts-multimodel-shot-4-history-20261026.png) |
 | Batch dub lines as `[character] dialogue`, map character voices. | SQLite generation history with search, filter, and pagination. |
 
 ### Quick start
@@ -373,6 +374,7 @@ The CLI currently covers VoxCPM2 `design` / `clone` / `batch`. IndexTTS synthesi
 - Engine interface & capability matrix: [docs/ENGINE_CAPABILITIES.md](docs/ENGINE_CAPABILITIES.md)
 - Model cards & licenses: [docs/model-cards/](docs/model-cards/README.md)
 - Runbook & rollback: [docs/SRE_RUNBOOK.md](docs/SRE_RUNBOOK.md), [docs/rollback_sop.md](docs/rollback_sop.md)
+- Release & update policy (FAM-07/08/09): [docs/release-governance.md](docs/release-governance.md)
 - Governance: [ReSerendipity/.github/governance](https://github.com/ReSerendipity/.github/tree/main/governance)
 
 ### Contributing, security & support
@@ -394,9 +396,3 @@ This project is a **self-hosted local tool**, not a hosted synthesis service; re
 ---
 
 **如果这个项目对你有帮助 / If this project is useful, please star it.** ⭐
-
-## 发布与更新（FAM-07/08/09）
-
-- FAM-07：Release 必须提供 `TTSMultiModel-Setup-v<ver>.exe`、对应的 `.sha256` 与 `.sha256.sig`（SSH Ed25519，`family-release-2026` / `family-release`）。更新器先验证 `.sha256` 签名，再使用其中的 hash 校验安装包；自定义扁平源必须提供 `sha256_sig_url`。缺签名拒绝更新。
-- FAM-08：`family_update.ps1` 助手备份 `app/`、等待安装结果、轮询 `http://127.0.0.1:{port}/api/health/ping`，失败回滚并重启旧版本；NSIS 在用户取消与各失败分支写入结果文件。
-- FAM-09：内置 `family_licensing.py`，提供 `/license` 与 `/api/license/*`；EULA 接受记录持久化。第三方模型许可差异见 `LICENSES/`，IndexTTS、Breeze-TTS-2 不可直接商用。

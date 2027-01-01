@@ -1,3 +1,5 @@
+> 归档日：2026-11-08 ｜ 原路径：docs/runbooks/2026-11-03-f8-funasr-install.md ｜ 结论：系统 Python 补装 `funasr==1.4.16`，解除 F8 前置条件红灯 ｜ 正文未改，不作执行依据
+
 # F8 前置条件 — 系统 Python 补装 funasr 1.4.16 — 阶段 14 留痕（2026-11-03）
 
 > 工单：整改阶段 14——给本机**系统 Python**（`C:\Python312\python.exe`，3.12.10）补装 `funasr==1.4.16`，

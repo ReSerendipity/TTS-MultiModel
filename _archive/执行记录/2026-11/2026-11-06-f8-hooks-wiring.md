@@ -1,3 +1,5 @@
+> 归档日：2026-11-08 ｜ 原路径：docs/runbooks/2026-11-06-f8-hooks-wiring.md ｜ 结论：`core.hooksPath` 从 `local/hooks` 改回 `.githooks` 并做 fresh clone 双向验证 ｜ 正文未改，不作执行依据
+
 # F8 本地 git 钩子接线（2026-11-06 · 补接线 + fresh clone 验证）
 
 > 对应评估门禁：**E8**（本地环境一致且提交前有检查，P2）+ 评估发现 **F8**（本地钩子断链，P1）

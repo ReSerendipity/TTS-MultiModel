@@ -52,7 +52,7 @@
 1. 确认本批内容就绪：自动路径由 RP 生成 CHANGELOG；手工路径才把 `[Unreleased]` 收敛进 `[<新版本>]` 并改日期。`tests/test_version_consistency.py` 必须绿。
 2. 同步 §1 全部人工版本位。
 3. 二选一发版，不要同时走：
-   - **自动路径（默认）**：合入 release-please 在 main push 后自动开 / 刷新的 release PR；RP 随后打 tag、建 Release 并挂 wheel / sdist / `SHA256SUMS` 资产。
+   - **自动路径（默认）**：合入 release-please 在 main push 后自动开 / 刷新的 release PR；RP 随后打 tag、建 Release 并挂 wheel / sdist / `SHA256SUMS.txt`（+ `SHA256SUMS.txt.sig`）资产。
      - release PR 由 bot 用 `GITHUB_TOKEN` 推 commits，GitHub 不级联触发 workflow，故 PR 上看不到 CI；合并前**本地跑** `python scripts/check_release_readiness.py --root <检出>`（`release-gate` 会把结论以 commit status `release-gate` 打在 release 分支 head 上；加成必需检查是仓库所有者的一键决定）。
      - RP 用 `GITHUB_TOKEN` 打的 tag 不级联，`docker-publish.yml` 的 tag 腿不会自动跑，semver 镜像 tag（`:X.Y.Z`）缺失；**合完立刻** `gh workflow run docker-publish.yml --ref v<X.Y.Z>`，再 `gh run list --workflow docker-publish.yml --branch v<X.Y.Z>` 确认 completed/success，最后回头核 `deployment.yaml` 指的 tag 真存在——顺序反了就是「清单自称能上线、实际拉不到镜像」。
    - **手工路径**：本地 `git tag v<X.Y.Z>` → `git push origin v<X.Y.Z>` → 远端建 **draft Release** 并挂资产 → 人工审核后 `published`；发完按 §1 抬 manifest。
@@ -65,9 +65,11 @@
 
 | 产物 | 构建位置 | 标签 / 命名 | 完整性手段 |
 |---|---|---|---|
-| Python wheel / sdist（`tts_multimodel-*.whl` / `.tar.gz`） | **远端** | 不可变 semver `vX.Y.Z` | `SHA256SUMS.txt` |
+| Python wheel / sdist（`tts_multimodel-*.whl` / `.tar.gz`） | **远端** | 不可变 semver `vX.Y.Z` | `SHA256SUMS.txt` + `SHA256SUMS.txt.sig`（SSH Ed25519，`family-release`） |
 | ghcr 容器镜像 `ghcr.io/reserendipity/tts-multimodel` | **远端** | semver（`:X.Y.Z` / `:X.Y`）+ `:sha-<commit>`；**无 floating `latest`** | Trivy `CRITICAL,HIGH` 阻断；上线按 digest 钉版 |
-| 桌面安装包（Tauri v2 壳 / NSIS）与便携分卷 | **远端** | semver | `SHA256SUMS.txt` + Tauri ed25519 更新器签名 |
+| 桌面安装包（Tauri v2 壳 / NSIS）与便携分卷 | **远端** | semver | `SHA256SUMS.txt` + `SHA256SUMS.txt.sig`；安装器另有 `.exe.sha256` + `.exe.sha256.sig`（SSH Ed25519，`family-release`，供更新器校验） |
+
+- **签名口径（2027-01-01 校正）**：本仓防伪造实际采用 `family-release` **SSH Ed25519** 分离签名（`ssh-keygen -Y sign -n family-release`，`desktop-installer.yml` 签 `.exe.sha256` 与 `SHA256SUMS.txt`，`release-please.yml` 签 `SHA256SUMS.txt`；更新器/更新助手按 `family-release-2026` 公钥验签），**不是** Tauri 原生更新器签名——与 §10.1/§10.3 模板措辞的差异是否对齐，待 owner 裁决（2027-01-01 审查报告 T 系列）。`SHA256SUMS.txt` 必须是 LF 清单。历史 v2.11.0–v2.12.6 手工 Release 资产仅 `.exe` + `.exe.sha256`，缺 `SHA256SUMS.txt` 与签名产物（记录见 `docs/execution/RELEASE_VERIFICATION.md`）；workflow 修复自下一次发版生效，平台侧是否补挂旧版资产由 owner 裁决。
 
 - 容器镜像：推 `ghcr.io`，`permissions: packages: write`，用 `GITHUB_TOKEN` 登录；tag 取 semver + 构建 `sha`，**不得以 `latest` 作发布基线**（本仓现状：`type=raw,value=latest,enable={{is_default_branch}}` 已于 2026-10-18 移除，§10.3 差异清零；历史 `:latest` tag 仍留在 GHCR 上，但不再更新、不作下游引用基线）。
 - 镜像引用必须全小写（镜像名 `tts-multimodel` 由 `${{ github.repository }}` 小写得来；2026-09-30 仓库由 `TTS_MultiModel` 改名 `TTS-MultiModel`，2.4.0 起新镜像推 `tts-multimodel`，改名前的旧包 `tts_multimodel` 仅作历史留存、不作引用基线；镜像名与 tag 形状由 `tests/test_image_name_consistency.py` 钉）；镜像内不含模型权重（`.dockerignore` 排除 `model/`），运行时挂载。
@@ -102,6 +104,12 @@
 
 ---
 
+## 8. 家族发布约定（FAM-07/08/09，2027-01-01 自 README 移入并校正）
+
+- **FAM-07（桌面更新信任链）**：Release 必须提供 `TTSMultiModel-Setup-v<ver>.exe`、对应的 `.sha256` 与 `.sha256.sig`（SSH Ed25519，`family-release-2026` / `family-release`），并附 `SHA256SUMS.txt` 与 `SHA256SUMS.txt.sig`。更新器先验证 `.sha256` 签名，再使用其中的 hash 校验安装包；自定义扁平源必须提供 `sha256_sig_url`；缺签名拒绝更新。签名密钥经 Actions Secret `FAMILY_RELEASE_SSH_KEY_B64` 在远端注入，不入库。
+- **FAM-08（更新助手）**：`family_update.ps1` 备份 `app/`、等待安装结果、轮询 `http://127.0.0.1:{port}/api/health/ping`，失败回滚并重启旧版本；NSIS 在用户取消与各失败分支写入结果文件。
+- **FAM-09（许可）**：内置 `family_licensing.py`，提供 `/license` 与 `/api/license/*`；EULA 接受记录持久化。第三方模型许可差异见 `LICENSES/`，IndexTTS、Breeze-TTS-2 不可直接商用。
+
 ## 差异点采集清单（本仓取值）
 
 | 占位符 | 本仓取值 |
@@ -110,9 +118,9 @@
 | 其它需同步版本位 | 见 §1 清单（共 11 处，以测试实际返回为准） |
 | 版本一致性校验入口 | `tests/test_version_consistency.py::test_all_version_sites_agree` |
 | 自动化方式 | release-please（自动位 + 人工补齐），手工 tag 备用路径 |
-| 发布 workflow 文件名 | `release-please.yml` / `release-gate.yml` / `docker-publish.yml`；Release 资产由 RP 建 Release 时挂（build-release 腿） |
+| 发布 workflow 文件名 | `release-please.yml` / `desktop-installer.yml` / `release-gate.yml` / `docker-publish.yml`；Release 资产由 release-please `build-release` 挂 wheel/sdist/`SHA256SUMS.txt`（+`.sig`），`desktop-installer.yml` 挂安装器 5 件（exe/`.exe.sha256`/`.exe.sha256.sig`/`SHA256SUMS.txt`/`SHA256SUMS.txt.sig`） |
 | 产物形态与标签规则 | wheel / sdist；ghcr semver + sha；Tauri / NSIS 安装包（见 §4 表） |
-| 完整性手段 | `SHA256SUMS.txt` + Tauri ed25519 更新器签名 + Trivy 阻断 |
+| 完整性手段 | `SHA256SUMS.txt`（+ `SHA256SUMS.txt.sig`，`family-release` SSH Ed25519 签名）+ 更新器 `.exe.sha256.sig` 验签 + Trivy 阻断 |
 | 回滚判定阈值 | 成功率跌破 SLO / readiness degraded / P0-P1 / 契约断裂（`docs/rollback_sop.md`） |
 | 回滚后验证命令 | `curl /api/health/ping`、`curl /api/health/ready`（`docs/SRE_RUNBOOK.md`） |
 | 技术栈 | Python（FastAPI）+ 前端 + Tauri v2 桌面壳 + K8s 部署 |

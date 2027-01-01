@@ -2,7 +2,7 @@
 
 > **来源**：家族通用 DOD 模板 `.spec_audit/family_DOD.md`（源自 SpiritPal definition-of-done.md 泛化；该家族模板已归档，2026-09-17 起按本仓本地化内容维护），本仓本地化。
 > **适用范围**：TTS_MultiModel 全项目所有功能开发任务。
-> **关于 `AGENTS.md` 与代理指引资产层**：下文多处引用的 `AGENTS.md`、`local/docs-archive/agents/**`（含 `GOTCHAS.md` / `SOPS.md` / `CODE_STYLE.md` / `REVISION_LOG.md`）、`.qoder/{rules,skills,commands}`、`LOCAL_RULES.md`、`FIX_LOG.md`、`precheck.ps1` 均为**本地维护、不随仓库分发**的资产（`.gitignore` 已忽略，`git ls-files` 查不到），clone 本仓的读者无需查找这些文件，相关约束以本文条目正文为准；它们缺失属预期，不是文档链失效。
+> **关于 `AGENTS.md` 与代理指引资产层**：下文多处引用的 `AGENTS.md`、`local/docs-archive/agents/**`（含 `SOPS.md` / `CODE_STYLE.md` 等本地归档）、`.qoder/{rules,skills,commands}`、`LOCAL_RULES.md`、`FIX_LOG.md`、`precheck.ps1` 均为**本地维护、不随仓库分发**的资产（`.gitignore` 已忽略，`git ls-files` 查不到），clone 本仓的读者无需查找这些文件，相关约束以本文条目正文为准；它们缺失属预期，不是文档链失效。**例外**：活跃踩坑台账 `local/agents/GOTCHAS.md`（+ `GOTCHAS-2026-part1/part2.md`）与 `local/agents/REVISION_LOG.md` 为 ADR-0019 登记的入库台账路径（2027-01-01 起），`docs/GOTCHAS.md` 已归档、`docs/agents/GOTCHAS.md` 已停更。
 
 ---
 
@@ -52,7 +52,7 @@
 
 - [ ] `AGENTS.md` 已同步（本地维护、不随仓库分发；目录结构 / 模块边界 / 配置 / 环境变量）
 - [ ] 新增模块在 `local/docs-archive/project/ARCHITECTURE.md` 有对应条目（该文件本地维护、不随仓库分发；本地 AGENTS.md §3 是其同源副本，同样不随仓库分发）
-- [ ] 踩坑已追加到 `local/docs-archive/agents/GOTCHAS.md`（触发/现象/做法/日期；本地维护、不随仓库分发，台账落点见 AGENTS.md 铁律 #2）
+- [ ] 踩坑已按 6 列格式追加到唯一活跃台账 `local/agents/GOTCHAS.md`（坑点标题 / 触发场景 / 现象报错 / 正确做法 / 首次发现日期；ADR-0019 入库台账，分片见卷首索引，台账落点见 AGENTS.md 铁律 #2）
 - [ ] `CHANGELOG.md` 已记录变更（type 对应 Added/Fixed/…）
 - [ ] `python scripts/check_spec_refs.py` 输出 `SPEC_REFS STATE=CHECKED` 且无新增 HARD 项（判定口径见 `.github/scripts/spec_refs_gate.sh`；`STATE=SKIPPED` 表示本轮一条都没查，退出码同样是 0，不得勾这一项）
 
@@ -94,7 +94,7 @@
 | 9 | 连续切换 6 次后查 `/api/system/health` 与 `nvidia-smi` | 空闲显存回到切换前水平（±0.5GB），无单调递增趋势（长时泄漏哨兵） |
 | 10 | `curl` 直连 `/v1/audio/speech`（不带 Cookie/授权声明） | 返回机器可读 JSON 错误（**不是** HTML 片段）—— 验证错误渲染分流没把 API 客户端带进 HTML 分支 |
 
-**收尾**：把发现的任何"只在真机上暴露"的问题按铁律 #2 记进 `local/docs-archive/agents/GOTCHAS.md`（本地归档，未随仓库发布），
+**收尾**：把发现的任何"只在真机上暴露"的问题按铁律 #2 记进 `local/agents/GOTCHAS.md`（ADR-0019 入库活跃台账；`docs/GOTCHAS.md` 已归档、`docs/agents/GOTCHAS.md` 已停更），
 并在本表下方补一行该次验证的版本号与结论。
 
 ### 5.2 能自动化掉的"看得见/听得着"（先跑这三条，再决定哪些还要人做）

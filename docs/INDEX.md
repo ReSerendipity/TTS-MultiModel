@@ -1,6 +1,6 @@
 # 文档索引（docs/INDEX）
 
-> 最后核对：2026-11-10　｜　维护：文档整理工单 WO-DOC-B01
+> 最后核对：2027-01-01　｜　维护：文档整理工单 WO-DOC-B01
 > 本文件是 `docs/` 与全仓文档的**机器可读总索引**；[`README.md`](README.md) 保留为人类阅读的分层导读（安全/许可/规范/运维分组）。
 > 面向最终用户的使用说明见根 [`README.md`](../README.md)。
 
@@ -12,9 +12,9 @@
 | 历史 | 时点记录（演练留痕、审计快照、已完成的批次报告），只作追溯 |
 | 废弃 | 已被后继文档取代，或文件自身声明作废 |
 
-文档总数 **320（`git ls-files` 口径）**；不含 `.qoder-snapshots/`（17）与 `local/docs-archive/`（本地归档）。
+文档计数（截至 2027-01-01，`git ls-files` 口径）：全仓 tracked Markdown **81 篇**；`docs/` **37 篇**（根 27 + ADR 6 + runbooks 2 + model-cards 1 + execution 1）；仓根入口 6 篇；`_archive/` 17 篇；`local/agents/` 4 篇（ADR-0019 入库台账）。不含 `.qoder-snapshots/` 与本地 `local/docs-archive/`。
 
-索引范围：`docs/` 全部 Markdown 逐个列出（23 篇根 + 6 篇 ADR + 2 篇 runbooks + 1 篇模型卡索引 = 32 篇 tracked）；仓根入口文档逐个列出；`local/`、`_archive/`、`output/`、`.qoder/`、`model/`、`reference_repos/` 为本地归档 / 运行产物 / 第三方副本，只到目录级。
+索引范围：`docs/` 下 tracked Markdown 37 篇（根 27 + 6 ADR + 2 runbooks + 1 模型卡 + 1 execution）按状态逐个列出；仓根入口文档逐个列出；`local/`、`_archive/`、`output/`、`.qoder/`、`model/`、`reference_repos/` 为本地归档 / 运行产物 / 第三方副本，只到目录级。
 
 ## 一、入口文档（仓根）
 
@@ -22,7 +22,8 @@
 |---|---|---|---|
 | [`README.md`](../README.md) | 面向用户的项目说明：六引擎能力、界面截图、安装、模型许可与 FAQ（中英双语） | 现行 | 2026-11-10 |
 | `AGENTS.md` | 编码代理在本仓的执行契约（本地文件，未随仓库分发） | 现行 | 2026-11-10 |
-| [`CHANGELOG.md`](../CHANGELOG.md) | 版本变更记录（Keep-a-Changelog 体例） | 现行 | 2026-11-10 |
+| [`CHANGELOG.md`](../CHANGELOG.md) | 版本变更记录（Keep-a-Changelog 体例；卷首含历史分片索引） | 现行 | 2027-01-01 |
+| [`CHANGELOG-2026-part1.md`](../CHANGELOG-2026-part1.md) | 2026 旧版本变更记录分片（≤2.7.0；2027-01-01 按 §18.4 拆分） | 历史 | 2027-01-01 |
 | `FIX_LOG.md` | 缺陷修复流水（按编号记录现象、根因、改动与验证；本地文件，未随仓库分发） | 现行 | 2026-11-10 |
 | `LOCAL_RULES.md` | 本机环境相关的本地约定（路径、启动、模型放置；本地文件，未随仓库分发） | 现行 | 2026-11-10 |
 | [`docs/README.md`](README.md) | docs 分层导读：安全 / 用户许可 / 工程规范 / 运维 / 发布治理分组的常用入口 | 现行 | 2026-11-10 |
@@ -32,12 +33,12 @@
 ## 二、docs/ 根（安全、规范、运维、发布）
 
 | [`CODING_STANDARDS.md`](CODING_STANDARDS.md) | 入库内容的可移植性、依赖与 Git 卫生约束 | 现行 | 2026-11-10 |
-| [`ENGINE_CAPABILITIES.md`](ENGINE_CAPABILITIES.md) | 七引擎统一接口、真实能力矩阵、目录职责与运行/测试命令 | 现行 | 2026-11-28 |
+| [`ENGINE_CAPABILITIES.md`](ENGINE_CAPABILITIES.md) | 六引擎统一接口、真实能力矩阵、目录职责与运行/测试命令 | 现行 | 2027-01-01 |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | 真实数据流、引擎生命周期、失败模式与 Voicebox/OpenVoice 命名基线（TTS-06） | 现行 | 2026-12-05 |
 | [`TTS_MULTIMODEL_REVIEW_2026-11-28.md`](TTS_MULTIMODEL_REVIEW_2026-11-28.md) | 四块代码审查、checkpoint MVP、安全审计与结构梳理报告 | 历史（审查快照） | 2026-11-28 |
 | [`DOD.md`](DOD.md) | 完成定义（Definition of Done） | 现行 | 2026-11-10 |
 | [`EXCEPTION_SUPPRESSION_LEDGER.md`](EXCEPTION_SUPPRESSION_LEDGER.md) | 异常吞没（except…: pass）分级台账与治理进度 | 现行 | 2026-11-10 |
-| [`GOTCHAS.md`](GOTCHAS.md) | 踩坑记录（触发场景 / 现象 / 正确做法），当前含 transformers 5.x 迁移与引擎依赖 7 条 | 现行 | 2026-11-21 |
+| [`GOTCHAS.md`](../_archive/执行记录/2027-01/GOTCHAS.md) | 历史踩坑记录（2026-11-21，7 条；已合并入唯一活跃台账 `local/agents/GOTCHAS.md` #235–#241 并于 2027-01-01 归档） | 历史 | 2027-01-01 |
 | [`PRIVACY_POLICY.md`](PRIVACY_POLICY.md) | TTS MultiModel 隐私政策 | 现行 | 2026-11-10 |
 | [`README.md`](README.md) | docs 分层导读（安全 / 许可 / 规范 / 运维 / 发布治理分组） | 现行 | 2026-11-10 |
 | [`SECURITY.md`](SECURITY.md) | 安全政策与漏洞披露渠道（GitHub 只认仓根 SECURITY.md / .github 策略入口，本文件为规范正文） | 现行 | 2026-11-10 |
@@ -53,7 +54,8 @@
 | [`USER_AGREEMENT.md`](USER_AGREEMENT.md) | TTS MultiModel 用户协议（User Agreement） | 现行 | 2026-11-10 |
 | [`agent-contract.md`](agent-contract.md) | 本文件由 ReSerendipity/.github 统一维护，仓内副本必须与模板逐字节一致； | 现行 | 2026-11-10 |
 | [`qoder-snapshot.md`](qoder-snapshot.md) | .qoder 本地资产层：快照 / 回退点机制 | 现行 | 2026-11-10 |
-| [`release-governance.md`](release-governance.md) | 发布 / 回滚 规范（本仓本地化版） | 现行 | 2026-11-10 |
+| [`release-governance.md`](release-governance.md) | 发布 / 回滚 规范（本仓本地化版） | 现行 | 2027-01-01 |
+| [`execution/RELEASE_VERIFICATION.md`](execution/RELEASE_VERIFICATION.md) | 发布验证记录（§10.5；v2.12.6 资产与口径偏差记录） | 现行 | 2027-01-01 |
 | [`rollback_sop.md`](rollback_sop.md) | 回滚 SOP（自动化回滚 / 版本化回滚） | 现行 | 2026-11-10 |
 | [`发布与分发-单文件安装包.md`](发布与分发-单文件安装包.md) | 发布与分发：单文件安装包 + 环境/模型自助下载 | 现行 | 2026-11-10 |
 | [`README.md`](model-cards/README.md) | 模型卡目录（六卡已入库；OpenVoice / Step-Audio-EditX 待补） | 现行 | 2026-11-10 |
@@ -80,8 +82,8 @@
 
 | 目录 | 用途 | 状态 | 核对日期 |
 |---|---|---|---|
-| [`local/`](../local/) | 本地维护层：`agents/` 台账 11 件、`hooks/`、`docs-archive/` 183 个被忽略文件的本地归档（2026-11-04 由 `docs/` 迁出） | 现行 | 2026-11-10 |
-| [`_archive/`](../_archive/) | 历史归档：`执行记录/2026-11/` 13 篇演练与批次留痕 + `INDEX.md` | 历史 | 2026-11-10 |
+| [`local/`](../local/) | 本地维护层 + 入库台账：`agents/` 4 篇（GOTCHAS.md + 两个 2026 分片 + REVISION_LOG.md，ADR-0019 入库）、`hooks/`、`docs-archive/` 本地归档（2026-11-04 由 `docs/` 迁出） | 现行 | 2027-01-01 |
+| [`_archive/`](../_archive/) | 历史归档：`执行记录/2026-11/` 15 篇 + `执行记录/2027-01/` 1 篇（GOTCHAS.md 历史原文）+ `INDEX.md` = 17 篇 tracked Markdown | 历史 | 2027-01-01 |
 | `output/` | PR / Issue / 发布核对的过程记录（17 篇），非正式文档（本地目录，未随仓库分发） | 历史 | 2026-11-10 |
 | `.qoder/` | 本地 AI 工具资产（commands / rules / skills），17 篇；另有 `.qoder-snapshots/` 快照副本（本地目录，未随仓库分发） | 现行 | 2026-11-10 |
 | `model/` | 各引擎模型卡与权重占位（`*/README.md` 为上游模型卡，随权重分发；本地目录，未随仓库分发） | 现行 | 2026-11-10 |
