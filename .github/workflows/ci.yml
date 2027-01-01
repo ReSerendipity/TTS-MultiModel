@@ -25,7 +25,7 @@ jobs:
     # 不存在「只有 CI 红」的假阳性来源。原先的 continue-on-error 让 lint job
     # 长期等于没有（它一直是绿的，因为 mypy 那一步的失败被整 job 吞掉了）。
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Version consistency (tag)
         if: startsWith(github.ref, 'refs/tags/')
         run: python scripts/version_check.py --tag "${{ github.ref_name }}"
@@ -155,7 +155,7 @@ jobs:
       fail-fast: false
 
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Version consistency (tag)
         if: startsWith(github.ref, 'refs/tags/')
         run: python scripts/version_check.py --tag "${{ github.ref_name }}"
@@ -300,7 +300,7 @@ jobs:
     needs: test
     # 2026-08-31 治理修复（P1-1）：移除 continue-on-error，构建失败应真实阻断
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Version consistency (tag)
         if: startsWith(github.ref, 'refs/tags/')
         run: python scripts/version_check.py --tag "${{ github.ref_name }}"
@@ -363,7 +363,7 @@ jobs:
     # 2026-08-31 治理修复（P1-1）：移除 continue-on-error，安全红线断言失败应真实阻断
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: 禁止 0.0.0.0 监听
         run: |
           HITS=$(grep -rn --include='*.py' --include='*.bat' --include='*.sh' --include='*.yml' \

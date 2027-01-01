@@ -53,7 +53,7 @@ jobs:
       SMOKE_TOKEN: ci-smoke-token-not-a-real-secret
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # 与 docker-build.yml 同款磁盘腾挪：base 镜像展开约 25GB，runner 仅剩约 31G
       - name: Free disk space

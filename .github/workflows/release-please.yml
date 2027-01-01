@@ -41,7 +41,7 @@ jobs:
       GIT_COMMITTER_NAME: ReSerendipity
       GIT_COMMITTER_EMAIL: 259081123+ReSerendipity@users.noreply.github.com
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # RP 靠 tag 定位"上一个 release"。默认 fetch-depth=1 拿不到 tag，
           # 于是它看不见已发布版本 → 静默判定"无事可做"（这正是空转的一半成因）。
@@ -162,7 +162,7 @@ jobs:
       # release（v2.9.0 发布时实际发生：2.8.0 wheel 挂上 v2.9.0）。强制 checkout
       # release tag 本身 + 构建后校验制品版本与 tag 一致，让这类错版在 CI 内
       # 硬失败而不是污染 release。
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.release-please.outputs.tag_name }}
 
@@ -255,7 +255,7 @@ jobs:
       contents: read
       statuses: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Python 3.12
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
