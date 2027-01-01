@@ -84,7 +84,7 @@ pygments==2.21.0
 pynndescent==0.6.0
 python-multipart==0.0.32
 pyyaml==6.0.3
-rapidfuzz==3.14.5
+rapidfuzz==4.0.1
 regex==2026.9.29
 requests==2.34.2
 rich==15.0.0
