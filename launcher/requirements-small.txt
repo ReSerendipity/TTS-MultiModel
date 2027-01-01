@@ -101,7 +101,7 @@ sympy==1.14.0
 tensorboardX==2.5.1
 threadpoolctl==3.7.0
 tiktoken==0.14.0
-tokenizers==0.23.3
+tokenizers==1.0.1
 torch-complex==0.4.4
 tqdm==4.70.1
 transformers==5.25.1
